@@ -122,58 +122,65 @@ export async function createUnit(
   );
 }
 
-/** Changes the name or the short name, which is part of the unit's path in rules. */
-export async function renameUnit(
+/** What can be changed about a unit. */
+export type UnitChanges = Partial<Pick<OrgUnit, "name" | "slug" | "parentId">>;
+
+/**
+ * Changes what is given: the name, the short name, which is part of the unit's path in rules, and
+ * the place in the tree. A unit moves with everything below it; `null` puts it at the top.
+ */
+export async function updateUnit(
   database: Database,
   access: Access,
   queue: JobQueue,
-  { unitId, ...names }: { unitId: string } & Pick<OrgUnit, "name" | "slug">,
+  unitId: string,
+  { parentId, ...names }: UnitChanges,
 ): Promise<void> {
   await explainRefusal(() =>
     database.transaction(async (repositories) => {
       const { orgUnits, auditLog } = repositories;
       const unit = await requireUnit(orgUnits, unitId);
-      authorize(access, "update", protectedUnit(unit));
-      if (unit.name === names.name && unit.slug === names.slug) return;
-      await keepUnitsOfRules(repositories, () => orgUnits.update(unitId, names));
-      await auditLog.record({
-        actorId: access.userId,
-        action: "unit.renamed",
-        targetType: "OrgUnit",
-        targetId: unitId,
-        details: names,
-      });
+      const renames = names.name !== undefined || names.slug !== undefined;
+      if (renames || parentId === undefined) authorize(access, "update", protectedUnit(unit));
+      if (parentId !== undefined) {
+        authorize(access, "move", protectedUnit(unit), protectedUnit({ id: unitId, parentId }));
+      }
+      const wanted = { name: unit.name, slug: unit.slug, ...names };
+      const isRenamed = wanted.name !== unit.name || wanted.slug !== unit.slug;
+      const isMoved = parentId !== undefined && parentId !== unit.parentId;
+      if (!isRenamed && !isMoved) return;
+      if (isMoved && parentId !== null) await requireUnit(orgUnits, parentId);
+      await keepUnitsOfRules(repositories, () =>
+        orgUnits.update(unitId, { ...(isRenamed && wanted), ...(isMoved && { parentId }) }),
+      );
+      const record = (action: string, details: Record<string, string | null>) =>
+        auditLog.record({
+          actorId: access.userId,
+          action,
+          targetType: "OrgUnit",
+          targetId: unitId,
+          details,
+        });
+      if (isRenamed) await record("unit.renamed", wanted);
+      if (isMoved) await record("unit.moved", { parentId });
     }),
   );
   await ifPossible(queue.requestPublish());
 }
 
-/** Puts a unit with everything below it under another one, or at the top with `null`. */
-export async function moveUnit(
+export const renameUnit = (
+  database: Database,
+  access: Access,
+  queue: JobQueue,
+  { unitId, ...names }: { unitId: string } & Pick<OrgUnit, "name" | "slug">,
+): Promise<void> => updateUnit(database, access, queue, unitId, names);
+
+export const moveUnit = (
   database: Database,
   access: Access,
   queue: JobQueue,
   { unitId, parentId }: { unitId: string; parentId: string | null },
-): Promise<void> {
-  await explainRefusal(() =>
-    database.transaction(async (repositories) => {
-      const { orgUnits, auditLog } = repositories;
-      const unit = await requireUnit(orgUnits, unitId);
-      authorize(access, "move", protectedUnit(unit), protectedUnit({ id: unitId, parentId }));
-      if (unit.parentId === parentId) return;
-      if (parentId !== null) await requireUnit(orgUnits, parentId);
-      await keepUnitsOfRules(repositories, () => orgUnits.update(unitId, { parentId }));
-      await auditLog.record({
-        actorId: access.userId,
-        action: "unit.moved",
-        targetType: "OrgUnit",
-        targetId: unitId,
-        details: { parentId },
-      });
-    }),
-  );
-  await ifPossible(queue.requestPublish());
-}
+): Promise<void> => updateUnit(database, access, queue, unitId, { parentId });
 
 /** Deletes a unit that has nothing below it. Rights on it end, and its events lose their unit. */
 export async function deleteUnit(
