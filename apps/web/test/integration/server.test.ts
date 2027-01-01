@@ -5,6 +5,9 @@ import { fileURLToPath } from "node:url";
 
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 
+import messages from "../../messages/de.json";
+import { adminGroups } from "../../src/admin/areas.ts";
+
 const entry = fileURLToPath(new URL("../../.next/standalone/apps/web/server.js", import.meta.url));
 
 let server: ChildProcess;
@@ -52,7 +55,29 @@ test("the web process answers the health endpoint", async () => {
 
 test("the start page is served in German", async () => {
   const response = await fetch(baseUrl);
+  const html = await response.text();
 
   expect(response.status).toBe(200);
-  expect(await response.text()).toContain('<html lang="de">');
+  expect(html).toContain('<html lang="de">');
+  expect(html).toContain("Es sind noch keine Veranstaltungen veröffentlicht.");
+  expect(html).toMatch(/Heute ist (\p{L}+tag|Mittwoch), \d{1,2}\. \p{L}+ \d{4}\./u);
+});
+
+test.each(adminGroups.flatMap((group) => group.areas))(
+  "the administration area %s is served in German",
+  async (area) => {
+    const response = await fetch(`${baseUrl}/admin/${area}`);
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain(
+      `<title>${messages.admin.areas[area].title} – calmeleon</title>`,
+    );
+  },
+);
+
+test("an unknown address is answered in German", async () => {
+  const response = await fetch(`${baseUrl}/nirgendwo`);
+
+  expect(response.status).toBe(404);
+  expect(await response.text()).toContain("Seite nicht gefunden");
 });

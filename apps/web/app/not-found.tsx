@@ -16,7 +16,7 @@ export default function NotFound() {
   return (
     <Main>
       <PageHeader title={t("title")} description={t("description")} />
-      <Link href="/">{t("toStart")}</Link>
+      <Link href="/" className="underline">{t("toStart")}</Link>
     </Main>
   );
 }
