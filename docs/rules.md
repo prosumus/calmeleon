@@ -1,13 +1,15 @@
 # Rules
 
-Rules are edited graphically. Behind the editor, a rule set is one document with four sections, applied in this order: `filter`, `transform`, `organiser`, `duplicates`. It is shown here as YAML, which is also the import and export format. Nothing here is implemented yet.
+Rules are edited graphically. Behind the editor, a rule set is one document with four sections, applied in this order: `filter`, `transform`, `organiser`, `duplicates`. It is shown here as YAML, which is also the import and export format.
+
+> **State:** checking a rule set and running `filter`, `transform` and `organiser` is implemented in `packages/core/src/rules/`. The sync does not call it yet, `duplicates` rules are checked but not run, and the editor is still missing.
 
 ```yaml
 version: 1
 
 filter:
   - name: Drop internal meetings
-    when: { any: [{ title: { matches: '\bintern\b' } }, { categories: { equals: "Internal" } }] }
+    when: { any: [{ title: { containsWord: "intern" } }, { categories: { equals: "Internal" } }] }
     action: drop
 
 transform:
@@ -42,10 +44,24 @@ duplicates:
 
 | Fields | `title`, `description`, `location`, `organizer` (name and address), `contact`, `categories`, `url`, `source` |
 |---|---|
-| Operators | `equals`, `contains`, `matches` (regular expression, RE2 syntax), `exists` |
+| Operators | `equals`, `contains`, `containsWord`, `matches` (regular expression, [RE2 syntax](https://github.com/google/re2/wiki/Syntax)), `exists` (`true` or `false`) |
 | Combination | `all`, `any`, `not` |
 
-Comparisons ignore case. `contains` also finds parts of words: "intern" would match "Internationales Winterfest". Use `matches` with `\b` for whole words. Several fields in one condition must all apply.
+- Comparisons ignore case.
+- `contains` also finds parts of words: "intern" matches "Internationales Winterfest". `containsWord` finds only whole words or phrases.
+- Do not use `\b` in `matches` for whole words. In RE2 syntax it treats umlauts as the end of a word, so `\bübung\b` never matches and `\bgr\b` matches "Größe".
+- Each field takes exactly one operator. Several fields in one condition must all apply.
+- `all`, `any`, `not` and `expression` stand alone in a condition. To combine them with fields, put both into `all`.
+- `categories` and `organizer` have several values; a condition applies if one of them fits. For `organizer` these are the name and the address without `mailto:`.
+- A field without a value fits only `exists: false`.
+
+## Filtering and transforming
+
+The first `filter` rule that applies drops the event. `drop` is the only action.
+
+Every `transform` rule that applies changes the event, from top to bottom; later rules and sections see the result. `set` names one or more fields except `source`. In each, every occurrence of the pattern in `replace` is replaced by `with`, where `$1` stands for the first group in brackets. Afterwards texts are trimmed, and an emptied field counts as missing. For `organizer` only the name changes. A text that is or would become longer than 100,000 characters stays as it was, which is reported.
+
+The stored source event is never changed; rules work on a copy.
 
 ## Custom code for special cases
 
@@ -65,20 +81,28 @@ organiser:
       expression: 'title.startsWith("Economics") ? "example-org/economics" : "example-org/design"'
 ```
 
-Expressions use the field names from the table above as variables. All are text, except `categories`, which is a list. Fields missing in an event are empty text or an empty list. Unlike the operators above, CEL distinguishes upper and lower case. For regular expressions there is `matchesPattern`, for example `title.matchesPattern("^A[0-9]")`.
+Expressions use the field names from the table above as variables. All are text, except `categories`, which is a list. `organizer` is only the name here; the address is in `organizerAddress`. Fields missing in an event are empty text or an empty list. Unlike the operators above, CEL distinguishes upper and lower case. For regular expressions there is `matchesPattern`, for example `title.matchesPattern("^A[0-9]")`; `(?i)` at the start of the pattern ignores case.
+
+| Available | |
+|---|---|
+| Operators | `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `\|\|`, `!`, `? :`, `in`, `+`, `-`, `*`, `/`, `%`, `[ ]` |
+| Text | `contains`, `startsWith`, `endsWith`, `matchesPattern`, `indexOf`, `lastIndexOf`, `substring`, `split`, `trim`, `lowerAscii`, `upperAscii` (both leave umlauts as they are), `size` |
+| `categories` | `exists`, `exists_one`, `all`, `filter`, `size` |
 
 These limits apply:
 
 - It can only read the event it is given: no network, files, database or current time.
-- At most 200 elements and 10 levels of nesting. CEL has no endless loops and can only repeat over `categories`, so an expression cannot block a sync.
-- CEL's built-in `matches` is refused when saving. In the library it took 15 seconds on one hostile pattern in a trial; `matchesPattern` uses RE2 syntax through `re2js` and needed a few milliseconds.
-- It is checked when the rule set is saved, including unknown fields and the type of the result. The result is validated at run time: true or false for a condition, an existing unit for an assignment.
-- An expression that fails at run time counts as "does not apply" and is reported in the run log and the preview.
+- At most 200 elements and 10 levels of nesting.
+- `exists`, `exists_one`, `all` and `filter` work only directly on `categories` and not inside each other. All other functions of CEL are refused, among them `map`, `join` and `cel.bind`. The library has no limit on running time, and with these a short expression could run for hours or fill the memory.
+- An event with more than 100 categories or 100,000 characters makes an expression fail, and so does `matchesPattern` after reading 500,000 characters in one run.
+- CEL's built-in `matches` is refused when saving. In the library it took 15 seconds on one hostile pattern in a trial; `matchesPattern` uses RE2 syntax through `re2js` and needed a few milliseconds. Its pattern must be written in quotes, not taken from a field.
+- It is checked when the rule set is saved, including unknown fields and the type of the result. Whether a unit that an expression names exists is checked at run time.
+- An expression that fails at run time, such as `categories[0]` without categories, never makes a rule apply, not even inside `not`. The failure is reported for the run log and the preview.
 - It is stored as text in the rule document, so YAML import and export keep working.
 
 ## Assigning organisers
 
-Rules are tried from top to bottom and the first match wins. If none matches, the source's default unit applies. Without one the event stays unassigned and appears in a list for admins.
+Rules are tried from top to bottom and the first match wins. A rule whose unit does not exist (any more) or whose expression fails is reported and skipped. If none matches, the source's default unit applies. Without one the event stays unassigned and appears in a list for admins.
 
 Rules can look at more than `ORGANIZER` because many feeds leave it out or fill in the person who created the entry.
 
@@ -101,6 +125,15 @@ Within one source, `UID` plus `RECURRENCE-ID` identifies an event. Across source
 - `numbers: equal` requires the same words containing digits in both texts. Without it, "Deutschkurs A1" and "Deutschkurs B1" reach 0.93 and would be merged if they start at the same time in the same place. Every `merge` rule that uses title similarity must set it; validation enforces this. The values above are starting points, to be set against real feeds.
 
 In a merged event each field comes from the source with the highest priority that has a value. The event page names all its sources.
+
+## Checking a rule set
+
+A rule set is checked as a whole before it is saved, and all problems are reported together. Each has a stable `code`, the path in the document such as `organiser`, `2`, `when`, `title`, `matches`, and an English message. In YAML the line and column are added, in expressions the part that is wrong. All codes are in [`problems.ts`](../packages/core/src/rules/problems.ts); the UI translates them.
+
+- Unknown sections, fields and operators are refused, so a typing error cannot switch off a rule unnoticed.
+- A unit named directly must exist. A source is not checked, because deleting one would make older versions invalid.
+- At most 500 rules per section and 1,000 characters per text, 5,000 per expression.
+- YAML anchors and aliases are refused, because a small file could grow without limit through them.
 
 ## Graphical editor
 

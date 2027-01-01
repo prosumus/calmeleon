@@ -2,6 +2,7 @@ import { createApiTokenRepository, type ApiTokenRepository } from "./api-tokens.
 import { createAuditLogRepository, type AuditLogRepository } from "./audit-log.ts";
 import { createClient, type ClientOptions, type Queries } from "./client.ts";
 import { createOrgUnitRepository, type OrgUnitRepository } from "./org-units.ts";
+import { createRuleSetRepository, type RuleSetRepository } from "./rule-sets.ts";
 import { createSourceEventRepository, type SourceEventRepository } from "./source-events.ts";
 import { createSourceRepository, type SourceRepository } from "./sources.ts";
 import { createSyncRunRepository, type SyncRunRepository } from "./sync-runs.ts";
@@ -15,6 +16,7 @@ export interface Repositories {
   orgUnits: OrgUnitRepository;
   sources: SourceRepository;
   sourceEvents: SourceEventRepository;
+  ruleSets: RuleSetRepository;
   syncRuns: SyncRunRepository;
   users: UserRepository;
   unitMemberships: UnitMembershipRepository;
@@ -34,6 +36,7 @@ function createRepositories(db: Queries): Repositories {
     orgUnits: createOrgUnitRepository(db),
     sources: createSourceRepository(db),
     sourceEvents: createSourceEventRepository(db),
+    ruleSets: createRuleSetRepository(db),
     syncRuns: createSyncRunRepository(db),
     users: createUserRepository(db),
     unitMemberships: createUnitMembershipRepository(db),
