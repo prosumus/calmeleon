@@ -21,7 +21,7 @@
     "db:check": "pnpm db migration check",
     "test:unit": "vitest run --project unit",
     "test:integration": "pnpm build && vitest run --project integration",
-    "test:coverage": "pnpm build && vitest run --coverage",
+    "test:coverage": "pnpm build && vitest run --project unit --project integration --coverage",
     "test:e2e": "pnpm build && playwright test",
     "test:chart": "vitest run --project chart",
     "test:deployment": "docker build --tag calmeleon:test . && vitest run --project deployment",
