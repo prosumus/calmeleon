@@ -10,7 +10,7 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 2 | 2027-01-01 | TypeScript, Node.js, Next.js, Prisma 8, PostgreSQL, Tailwind CSS, HeroUI, REST API, Kubernetes | Given | |
 | 3 | 2027-01-01 | Code and documentation in English, UI in German, more languages later | Given | |
 | 4 | 2027-01-01 | MIT licence | Given | Already in the repository |
-| 5 | 2027-01-01 | Work is tracked in GitHub issues with their built-in states | Given | |
+| 5 | 2027-01-01 | Work is tracked in GitHub issues with GitHub's own statuses, from Backlog to Done | Given | |
 | 6 | 2027-01-01 | Unit and integration tests for everything | Given | |
 | 7 | 2027-01-01 | Everything is documented for agents and for repository users | Given | |
 | 8 | 2027-01-01 | Separate worker process, same image as the web process | Proposed | Long fetches must not depend on web requests or web replicas |
