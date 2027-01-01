@@ -9,6 +9,8 @@ Everything that is built is covered by unit **and** integration tests. A change 
 | End-to-end | The main paths through the UI, plus accessibility checks | Playwright | Every pull request, small set |
 | Deployment | Chart installs, migrations run, health checks pass | `helm lint`, kind | Changes to `deploy/` and releases |
 
+Unit tests stand next to the code as `*.test.ts`, integration tests in `<package>/test/integration/`. Integration tests of `apps/` start the built process, so `pnpm test:integration` builds first. The import boundaries have their own test in `test/boundaries.test.ts`.
+
 ## Rules
 
 - Integration tests use a real PostgreSQL. The database and Prisma are not mocked.

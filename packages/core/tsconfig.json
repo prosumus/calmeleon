@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // No Node.js types: this package must not use the platform.
+  "compilerOptions": { "types": [] },
+  "include": ["src", "test"]
+}

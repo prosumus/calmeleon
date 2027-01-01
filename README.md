@@ -7,7 +7,7 @@ calmeleon collects calendars from ICS links, cleans them up with configurable ru
 - **Merge duplicates**: the same event from several sources is published once.
 - **Publish** the result through any number of ICS links, each with its own filter.
 
-> **Status: concept.** There is no runnable application yet. Progress is tracked in the [issues](https://github.com/prosumus/calmeleon/issues), grouped by [epics](https://github.com/prosumus/calmeleon/issues?q=is%3Aissue%20type%3AEpic).
+> **Status: early development.** Web process and worker start, but have no features yet. Progress is tracked in the [issues](https://github.com/prosumus/calmeleon/issues), grouped by [epics](https://github.com/prosumus/calmeleon/issues?q=is%3Aissue%20type%3AEpic).
 
 ## Documentation
 
@@ -20,6 +20,18 @@ calmeleon collects calendars from ICS links, cleans them up with configurable ru
 | know why something was decided | [Decisions](docs/decisions.md) |
 | contribute | [CONTRIBUTING.md](CONTRIBUTING.md) and [Testing](docs/testing.md) |
 | work on this repository with a coding agent | [AGENTS.md](AGENTS.md) |
+
+## Development
+
+You need Node.js 26 and [pnpm](https://pnpm.io/installation) 12. The dev container in `.devcontainer` brings Node.js.
+
+```sh
+pnpm install
+pnpm dev      # website on http://localhost:3000, and the worker
+pnpm check    # format, lint, types, build, unit and integration tests
+```
+
+`pnpm test:unit` and `pnpm test:integration` run the tests alone, `pnpm format` formats the code. After `pnpm build`, `pnpm --filter @calmeleon/web start` and `pnpm --filter @calmeleon/worker start` run the production build. `GET /api/health` answers `{"status":"ok"}` while the web process is alive.
 
 ## Stack
 

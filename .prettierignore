@@ -1,0 +1,9 @@
+# Tables are written compactly, so that parallel changes do not conflict over padding.
+*.md
+pnpm-lock.yaml
+.next/
+dist/
+coverage/
+next-env.d.ts
+.devcontainer/
+.github/dependabot.yml

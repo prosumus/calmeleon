@@ -20,7 +20,7 @@ Versions were checked on 2027-01-01. "Tried" means the packages were installed a
 | Part | Version | Tried | Note |
 |---|---|---|---|
 | Node.js | 26 LTS | yes | Prisma 8 needs 22.18+, 24.11+ or 26+ |
-| TypeScript | **6.0.x**, not 7 | yes | 7.1 is current, but `typescript-eslint` 8.79 and `eslint-config-next` 16.5 require `<6.1.0` |
+| TypeScript | **6.0.x**, not 7 | yes | 7.1 is current, but `typescript-eslint` 8.79 requires `<6.1.0` |
 | Next.js / React | 16.5 / 19.3 | yes | App Router |
 | Prisma ORM | 8.0 | yes | Generally available for PostgreSQL only; PostgreSQL 15 or newer |
 | PostgreSQL | 18 | no (16 tried) | Community support until November 2030 |
@@ -33,7 +33,10 @@ Versions were checked on 2027-01-01. "Tried" means the packages were installed a
 | re2js | 2.13 | yes | Regular expressions in rules, without catastrophic backtracking |
 | `@huggingface/transformers` | 4.4 | yes | Language model for suggestions, on the CPU |
 | Better Auth | 1.7 | no | Login; see the note below |
-| Vitest, Testcontainers, Playwright | 5.1, 12.2, 1.66 | no | See [testing](testing.md) |
+| Vitest | 5.1 | yes | See [testing](testing.md) |
+| Testcontainers, Playwright | 12.2, 1.66 | no | See [testing](testing.md) |
+| ESLint | 10 | yes | With `typescript-eslint` and the Next.js and React Hooks plugins; `eslint-config-next` does not support ESLint 10 |
+| tsdown | 0.23 | yes | Bundles the worker |
 
 More libraries are listed in the next section.
 
@@ -60,8 +63,8 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 | Graphical rule editor | `react-querybuilder`, `@react-querybuilder/dnd`, see [rules](rules.md#graphical-editor) | yes |
 | Custom expressions in rules | `@marcbachmann/cel-js`, see [rules](rules.md#custom-code-for-special-cases) | yes |
 | Forms, filter state in the URL | `react-hook-form`, `nuqs` | no |
-| Logs, metrics | `pino`, `@prometheus-io/client` | no |
-| Import boundaries between packages | `eslint-plugin-boundaries` | no |
+| Logs, metrics | `pino`, `@prometheus-io/client` | `pino` only |
+| Import boundaries between packages | `eslint-plugin-boundaries` | yes |
 
 **What remains own code**, because it is the product itself or only a few lines:
 
@@ -81,7 +84,9 @@ deploy/helm      Helm chart
 docs             Documentation
 ```
 
-`packages/core` must not import Prisma, Next.js or network code. That keeps the rules and matching logic testable without a database, and `packages/db` is the only place that knows Prisma. pnpm workspaces tie the packages together.
+`packages/core` must not import Prisma, Next.js or network code. That keeps the rules and matching logic testable without a database, and `packages/db` is the only place that knows Prisma. pnpm workspaces tie the packages together, and lint enforces who may import what.
+
+The packages export their TypeScript source and are not built on their own. Next.js compiles them into the website (standalone output) and tsdown into the worker (`dist/main.js`). `packages/ml` and `deploy/helm` are added with their issues.
 
 ## Sync pipeline
 

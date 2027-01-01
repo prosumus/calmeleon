@@ -1,0 +1,22 @@
+{
+  "name": "@calmeleon/worker",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/main.ts",
+    "build": "tsdown",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@calmeleon/core": "workspace:*",
+    "pino": "^10.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "tsdown": "^0.23.13",
+    "typescript": "catalog:"
+  }
+}
