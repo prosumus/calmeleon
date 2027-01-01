@@ -20,3 +20,27 @@ export {
   type FeedProblemCode,
   type ParsedFeed,
 } from "./ics/parsed-feed.ts";
+export type { RuleInput } from "./rules/event-fields.ts";
+export {
+  createRuleEngine,
+  type RuleEngine,
+  type RuleEngineOptions,
+  type RuleFailure,
+  type RuleOutcome,
+  type RuleRef,
+} from "./rules/engine.ts";
+export type { RuleSetProblem, RuleSetProblemCode, TextRange } from "./rules/problems.ts";
+export {
+  parseRuleSet,
+  type Comparison,
+  type Condition,
+  type DuplicateRule,
+  type FilterRule,
+  type OrganiserRule,
+  type RuleSet,
+  type RuleSetContext,
+  type RuleSetResult,
+  type TransformRule,
+} from "./rules/rule-set.ts";
+export { unitPaths, type UnitNode } from "./rules/unit-paths.ts";
+export { formatRuleSetYaml, parseRuleSetYaml } from "./rules/yaml.ts";

@@ -56,7 +56,7 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 | REST routes, validation, OpenAPI document | `hono` with `@hono/zod-openapi`, mounted in a Next.js route | yes, outside Next.js |
 | Text similarity | `fuzzball` | yes |
 | Safe regular expressions | `re2js` | yes |
-| YAML | `yaml` | no |
+| YAML | `yaml` | yes |
 | Permissions | `@casl/ability` | yes |
 | Login | `better-auth` | see above |
 | Jobs, schedules, retries | `pg-boss` | yes |
@@ -103,7 +103,7 @@ flowchart LR
 1. **Fetch.** Conditional request (`ETag`, `Last-Modified`) with a timeout and size limit. Unchanged content ends the run. Both values are stored only after the run has succeeded; otherwise the next run would skip a file that was never processed. A feed that is not valid UTF-8 is read in the encoding the server names, otherwise as Windows-1252.
 2. **Parse.** `parseFeed` in `packages/core` cuts the file into events and lets ical.js read each one. A faulty event is skipped and listed in `problems`; a faulty file throws `FeedFormatError`, which fails the run and changes nothing. See [reading ICS](#reading-ics).
 3. **Store.** Each event is saved as delivered, keyed by source, `UID` and `RECURRENCE-ID`, with a content hash. The hash leaves out `raw`, because many servers write a new `DTSTAMP` at every request. This layer is never edited, except that attendees are dropped.
-4. **Apply rules.** The active rule set filters, normalises and assigns the organiser.
+4. **Apply rules.** The active rule set filters, normalises and assigns the organiser. `createRuleEngine` in `packages/core` prepares a rule set once and then runs it for each event; see [rules](rules.md).
 5. **Match.** Events from different sources are compared; see [rules](rules.md#duplicates).
 6. **Merge.** One published event is built per group, taking each field from the source with the highest priority that has it. Editors' corrections are applied last.
 
@@ -161,9 +161,10 @@ Feeds often break the standard. What happens then:
 | `UnitMembership` | Editing right of a user on a unit and everything below it | `userId` + `unitId` (unique), `grantedBy` |
 | `User`, `Session`, `ApiToken`, `AuditLog` | Access and traceability | token hash, role, actor, action |
 
-All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces. Only `OrgUnit`, `Source` and `SourceEvent` have repositories so far; the others get theirs with the features that use them.
+All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces. Only `OrgUnit`, `Source`, `SourceEvent` and `RuleSet` have repositories so far; the others get theirs with the features that use them.
 
 - **Names in rules.** A unit's `slug` is unique below its parent, so a unit is named by its path, such as `example-org/music`. A source's `slug` is unique.
+- **Rule sets.** A version is never changed after it is saved. Activating one archives the version before it, and the database allows only one active version.
 - **Source events** keep the delivered `VEVENT` in `raw` and the parsed fields as JSON in `data`. `recurrenceId` is an empty text instead of `NULL` for the event itself, because a unique key treats two `NULL` values as different.
 - **Times of published events.** `startsAt` and `endsAt` are always set, so one column sorts and filters all events. For an all-day event `startsOn` and `endsOn` (exclusive) hold the real dates, and the instants are only midnight in `timeZone`.
 - **Series.** A changed occurrence is an `Event` of its own with `seriesId` and `recurrenceId`.

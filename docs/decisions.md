@@ -55,3 +55,6 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 47 | 2027-01-01 | Source events are stored as delivered text plus the parsed fields as JSON, not in one column per field | Proposed | They are read only as a whole, and a new parsed field needs no migration |
 | 48 | 2027-01-01 | Published events always have instants; all-day events also have dates, which are the truth | Proposed | One column sorts and filters all events without shifting all-day events |
 | 49 | 2027-01-01 | Accept `postgres` and `tweetnacl` (Unlicense) | Proposed | The licence puts them in the public domain without conditions; only the Prisma CLI and the tests use them |
+| 50 | 2027-01-01 | `containsWord` as an additional operator for whole words | Proposed | `contains` finds "intern" in "Internationales", and `\b` in RE2 syntax does not know umlauts |
+| 51 | 2027-01-01 | Expressions may use only a list of functions, and repeat only over `categories` without nesting | Proposed | The CEL library limits the size of an expression but not its running time or memory |
+| 52 | 2027-01-01 | A failed expression makes the whole condition unknown instead of false | Proposed | With false, `not` would turn a mistake into a match and could drop events |

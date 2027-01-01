@@ -34,7 +34,8 @@ UI texts are covered by `test/ui-texts.test.ts`: it proves that lint refuses har
 | Time | Daylight saving changes, all-day events, times without a zone, series with exceptions and moved dates |
 | Fetching | `304`, timeout, oversized file, redirects, redirect to a private address, HTML instead of ICS |
 | Removal | Event disappears, source returns an empty calendar, more than half of the events vanish |
-| Custom expressions | Too large or too deep, built-in `matches`, hostile pattern in `matchesPattern`, unknown or missing field, wrong result type, unknown unit, failure at run time |
+| Rules | Every operator and combination, missing fields, umlauts at word limits, hostile patterns in linear time, faulty documents with the place of the error |
+| Custom expressions | Too large or too deep, built-in `matches`, hostile pattern in `matchesPattern`, repetition inside a repetition, unknown or missing field, wrong result type, unknown unit, failure at run time |
 | Matching | Chain of similar events, titles that differ only in a number or level (course A1 and B1), two sources with the same `UID` for different events, editor's decision against a rule |
 | Rights | Right on a parent, the unit itself, a sibling and a child; moving an event between units; withdrawn right; token of a restricted user; lists without foreign entries |
 | Corrections | Correction survives a sync, source changes the corrected field, event is split after a correction |
