@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useLocale } from "next-intl";
 import type { ReactNode } from "react";
-import { RouterProvider } from "react-aria-components";
+import { I18nProvider, RouterProvider } from "react-aria-components";
 
 declare module "react-aria-components" {
   interface RouterConfig {
@@ -10,12 +11,17 @@ declare module "react-aria-components" {
   }
 }
 
-/** Lets HeroUI links and menus change the page without loading it anew. */
+/**
+ * Lets HeroUI links and menus change the page without loading it anew, and gives HeroUI the
+ * language of the page. Otherwise number fields and spoken texts follow the browser.
+ */
 export function ClientRouter({ children }: { children: ReactNode }) {
   const router = useRouter();
   return (
-    <RouterProvider navigate={(href, options) => router.push(href, options)}>
-      {children}
-    </RouterProvider>
+    <I18nProvider locale={useLocale()}>
+      <RouterProvider navigate={(href, options) => router.push(href, options)}>
+        {children}
+      </RouterProvider>
+    </I18nProvider>
   );
 }

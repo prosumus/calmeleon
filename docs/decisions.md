@@ -89,7 +89,9 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 81 | 2027-01-01 | The image applies migrations with Prisma's control client instead of its CLI | Proposed | The CLI would add some 400 MB and hundreds of packages to the image |
 | 82 | 2027-01-01 | A schema counts as ready if the database ever had it, not only if it is the current one | Proposed | Otherwise pods of the previous version could not start during an upgrade or after a rollback |
 | 83 | 2027-01-01 | The chart generates all secrets and keeps them, together with the volume, when it is uninstalled | Proposed | Installing needs no preparation, and a volume without its password would be lost |
-| 84 | 2027-01-01 | An event keeps what its sources say in corrected fields, next to the corrected values | Proposed | Shows a changed source without running the rules again, also for dates that follow the correction of their series |
-| 85 | 2027-01-01 | Corrections of a series also count for its changed occurrences where the sources agree | Proposed | A new title would otherwise miss on every date that was only moved |
-| 86 | 2027-01-01 | The time of a series cannot be corrected | Proposed | Its rule, cancelled dates and changed occurrences all refer to the original start |
-| 87 | 2027-01-01 | Editors can hide an event, but not publish one that its source keeps private | Proposed | Whoever runs the source decides what may become public |
+| 84 | 2027-01-01 | The rule editor checks in the browser with the code of the server | Proposed | Problems appear while typing without a request for every key, and both can never disagree about the rules |
+| 85 | 2027-01-01 | The preview is on the page of a saved version, next to the button that activates it | Proposed | Nobody can activate rules without seeing what they change, also when going back to an older version |
+| 86 | 2027-01-01 | An event keeps what its sources say in corrected fields, next to the corrected values | Proposed | Shows a changed source without running the rules again, also for dates that follow the correction of their series |
+| 87 | 2027-01-01 | Corrections of a series also count for its changed occurrences where the sources agree | Proposed | A new title would otherwise miss on every date that was only moved |
+| 88 | 2027-01-01 | The time of a series cannot be corrected | Proposed | Its rule, cancelled dates and changed occurrences all refer to the original start |
+| 89 | 2027-01-01 | Editors can hide an event, but not publish one that its source keeps private | Proposed | Whoever runs the source decides what may become public |

@@ -24,6 +24,11 @@
       "retry": "Erneut versuchen"
     }
   },
+  "eventTime": {
+    "allDay": "{start, date, fullDate}",
+    "allDays": "{start, date, date} bis {end, date, date}",
+    "timed": "{start, date, dateTime} bis {end, date, dateTime}"
+  },
   "admin": {
     "title": "Verwaltung",
     "description": "Wählen Sie einen Bereich.",
@@ -173,9 +178,6 @@
         },
         "event": {
           "noTitle": "Ohne Titel",
-          "allDay": "{start, date, fullDate}",
-          "allDays": "{start, date, date} bis {end, date, date}",
-          "timed": "{start, date, dateTime} bis {end, date, dateTime}",
           "series": "Terminserie",
           "notPublic": "Nicht öffentlich",
           "location": "Ort",
@@ -353,7 +355,246 @@
       },
       "rules": {
         "title": "Regeln",
-        "description": "Festlegen, wie Veranstaltungen gefiltert und zugeordnet werden"
+        "description": "Festlegen, wie Veranstaltungen gefiltert und zugeordnet werden",
+        "status": {
+          "draft": "Entwurf",
+          "active": "In Kraft",
+          "archived": "Abgelöst"
+        },
+        "editor": {
+          "base": "Sie bearbeiten eine Kopie von Version {version} ({status}).",
+          "toBase": "Version ansehen",
+          "noBase": "Es gibt noch keine Regeln. Legen Sie die erste an.",
+          "undo": "Rückgängig",
+          "redo": "Wiederholen",
+          "save": "Speichern und Vorschau zeigen",
+          "changed": "Es gibt ungespeicherte Änderungen.",
+          "unchanged": "Es gibt nichts zu speichern.",
+          "problems": "{count, plural, one {Eine Angabe fehlt oder ist falsch.} other {# Angaben fehlen oder sind falsch.}} Gespeichert werden kann erst danach.",
+          "leave": "Ihre Änderungen an den Regeln sind nicht gespeichert. Die Seite trotzdem verlassen?",
+          "empty": "Fügen Sie in einem der vier Bereiche eine Regel hinzu."
+        },
+        "sections": {
+          "filter": {
+            "title": "Filtern",
+            "hint": "Veranstaltungen ausblenden"
+          },
+          "transform": {
+            "title": "Bereinigen",
+            "hint": "Texte korrigieren"
+          },
+          "organiser": {
+            "title": "Zuordnen",
+            "hint": "Die erste passende Regel gilt"
+          },
+          "duplicates": {
+            "title": "Dubletten",
+            "hint": "Veranstaltungen aus verschiedenen Quellen vergleichen"
+          }
+        },
+        "list": {
+          "title": "Liste der Regeln",
+          "noName": "Ohne Namen",
+          "faulty": "Fehler",
+          "add": "Regel",
+          "addTo": "Regel hinzufügen: {section}",
+          "newName": "Neue Regel"
+        },
+        "rule": {
+          "title": "Regel bearbeiten",
+          "name": "Name der Regel",
+          "up": "Regel nach oben",
+          "down": "Regel nach unten",
+          "remove": "Löschen",
+          "position": "{section}, Regel {position} von {count}",
+          "when": "Wenn",
+          "then": "Dann",
+          "source": "So wird die Regel gespeichert (YAML)"
+        },
+        "fields": {
+          "title": "Titel",
+          "description": "Beschreibung",
+          "location": "Ort",
+          "organizer": "Veranstalter",
+          "contact": "Kontakt",
+          "categories": "Kategorie",
+          "url": "Link",
+          "source": "Quelle",
+          "expression": "Eigener Ausdruck"
+        },
+        "operators": {
+          "contains": "enthält",
+          "containsWord": "enthält das Wort",
+          "equals": "ist genau",
+          "matches": "passt auf Muster",
+          "exists": "ist ausgefüllt",
+          "missing": "ist leer"
+        },
+        "combinators": {
+          "all": "Alle treffen zu",
+          "any": "Mindestens eine trifft zu",
+          "none": "Keine trifft zu"
+        },
+        "condition": {
+          "all": "Bedingungen der Regel",
+          "group": "Gruppe von Bedingungen",
+          "add": "Bedingung",
+          "addGroup": "Gruppe",
+          "remove": "Bedingung entfernen",
+          "removeGroup": "Gruppe entfernen",
+          "field": "Feld",
+          "operator": "Vergleich",
+          "value": "Gesuchter Text",
+          "combinator": "Verknüpfung",
+          "move": "Verschieben: ziehen oder Pfeiltasten",
+          "chooseSource": "Quelle wählen",
+          "text": "Text eingeben",
+          "pattern": "z. B. konzert|lesung"
+        },
+        "unknownName": "{name} (nicht vorhanden)",
+        "expression": {
+          "condition": "CEL-Ausdruck der Bedingung",
+          "unit": "CEL-Ausdruck für die Organisation",
+          "valid": {
+            "condition": "CEL-Ausdruck, der wahr oder falsch ergibt, zum Beispiel: title == organizer",
+            "unit": "CEL-Ausdruck, der den Pfad einer Organisation ergibt"
+          },
+          "insertField": "Feld einfügen:",
+          "insertUnit": "Organisation einfügen:"
+        },
+        "action": {
+          "drop": "Die Veranstaltung wird ausgeblendet.",
+          "field": "Feld, das geändert wird",
+          "replace": "Zu ersetzendes Muster",
+          "replaceHint": "Text oder Muster",
+          "by": "ersetzen durch",
+          "with": "Neuer Text",
+          "withHint": "nichts (entfernen)",
+          "addChange": "Weiteres Feld ändern",
+          "removeChange": "Änderung entfernen",
+          "unitKind": "Art der Zuordnung",
+          "unitKinds": {
+            "fixed": "Feste Organisation",
+            "expression": "Ergebnis eines Ausdrucks"
+          },
+          "unit": "Organisation",
+          "chooseUnit": "Organisation wählen"
+        },
+        "duplicates": {
+          "when": "Wenn beide Veranstaltungen übereinstimmen in",
+          "then": "Dann",
+          "compare": "Vergleich: {part}",
+          "parts": {
+            "start": "Beginn",
+            "uid": "UID",
+            "title": "Titel",
+            "location": "Ort"
+          },
+          "kinds": {
+            "any": "ist egal",
+            "equal": "ist gleich",
+            "similar": "ist ähnlich ab"
+          },
+          "similarity": "Mindestähnlichkeit: {part}",
+          "numbers": "Zahlen müssen gleich sein",
+          "verdict": "Ergebnis",
+          "verdicts": {
+            "merge": "Zusammenführen",
+            "review": "Zur Prüfung vorlegen",
+            "distinct": "Nie zusammenführen"
+          }
+        },
+        "problemPart": "{problem} Stelle: {part}",
+        "problems": {
+          "yaml": "Das ist kein gültiges YAML, oder es verwendet Verweise.",
+          "missing": "Hier fehlt eine Angabe.",
+          "empty": "Hier fehlt eine Angabe.",
+          "too-long": "Das ist zu lang oder zu viel.",
+          "too-deep": "Die Gruppen sind zu tief verschachtelt.",
+          "wrong-type": "Hier steht eine Angabe der falschen Art.",
+          "invalid-value": "Dieser Wert ist nicht erlaubt.",
+          "unknown-key": "Diese Angabe ist unbekannt.",
+          "condition-shape": "Diese Bedingung ist unvollständig oder falsch kombiniert.",
+          "operator-count": "Jedes Feld braucht genau einen Vergleich.",
+          "invalid-pattern": "Das Muster ist ungültig.",
+          "unknown-unit": "Diese Organisation gibt es nicht.",
+          "numbers-required": "Wer ähnliche Titel zusammenführt, muss gleiche Zahlen verlangen.",
+          "expression-syntax": "Der Ausdruck ist unvollständig oder falsch geschrieben.",
+          "expression-too-large": "Der Ausdruck ist zu lang oder zu tief verschachtelt.",
+          "expression-unknown-field": "Dieses Feld gibt es nicht.",
+          "expression-not-allowed": "Diese Funktion ist hier nicht erlaubt.",
+          "expression-type": "Die Arten der Werte passen nicht zusammen.",
+          "expression-result": "Der Ausdruck ergibt nicht das, was hier gebraucht wird."
+        },
+        "yaml": {
+          "title": "Import und Export",
+          "description": "Die Regeln lassen sich als YAML-Datei sichern und wieder einlesen. Ein Import ersetzt alle Regeln im Editor, gespeichert wird dabei nichts.",
+          "export": "Als YAML herunterladen",
+          "import": "YAML-Datei einlesen",
+          "imported": "{file} wurde eingelesen.",
+          "refused": "{file} wurde nicht eingelesen:",
+          "problem": "Zeile {line, number, integer}, Spalte {column, number, integer}: {problem}"
+        },
+        "versions": {
+          "title": "Versionen",
+          "empty": "Es ist noch keine Version gespeichert.",
+          "description": "Jede gespeicherte Version bleibt erhalten und kann wieder in Kraft gesetzt werden.",
+          "limited": "Gezeigt werden {shown, number, integer} von {count, number, integer}.",
+          "name": "Version {version}",
+          "createdAt": "Gespeichert am {date, date, dateTime}",
+          "activatedAt": "Zuletzt in Kraft gesetzt am {date, date, dateTime}",
+          "edit": "Diese Version bearbeiten",
+          "toList": "Alle Versionen",
+          "inUse": "Diese Version ist in Kraft."
+        },
+        "preview": {
+          "title": "Vorschau",
+          "loading": "Die Vorschau wird berechnet.",
+          "description": "Das ändert sich gegenüber den Regeln, die in Kraft sind:",
+          "nothing": "An den veröffentlichten Veranstaltungen ändert sich nichts.",
+          "duplicates": "Mögliche Dubletten, die auf eine Entscheidung warten: {before, number, integer} bisher, {after, number, integer} danach.",
+          "noUnit": "Nicht zugeordnet",
+          "noTitle": "Ohne Titel",
+          "quoted": "„{title}“",
+          "fromTo": "Bisher: {from}. Danach: {to}.",
+          "mergedFrom": "Aus {titles}",
+          "splitInto": "Wird zu {titles}",
+          "changedFields": "Geändert: {fields}.",
+          "newTitle": "Neuer Titel: {title}.",
+          "limited": "Gezeigt werden die ersten {shown, number, integer}.",
+          "lists": {
+            "dropped": "{count, plural, one {# Veranstaltung verschwindet} other {# Veranstaltungen verschwinden}}",
+            "restored": "{count, plural, one {# Veranstaltung kommt hinzu} other {# Veranstaltungen kommen hinzu}}",
+            "reassigned": "{count, plural, one {# Veranstaltung wechselt die Organisation} other {# Veranstaltungen wechseln die Organisation}}",
+            "merged": "{count, plural, one {# Veranstaltung entsteht durch Zusammenführen} other {# Veranstaltungen entstehen durch Zusammenführen}}",
+            "split": "{count, plural, one {# Veranstaltung wird aufgeteilt} other {# Veranstaltungen werden aufgeteilt}}",
+            "changed": "{count, plural, one {# Veranstaltung ändert sich} other {# Veranstaltungen ändern sich}}"
+          },
+          "fields": {
+            "title": "Titel",
+            "description": "Beschreibung",
+            "location": "Ort",
+            "url": "Link",
+            "organizerName": "Veranstalter",
+            "categories": "Kategorien",
+            "time": "Zeit",
+            "timeZone": "Zeitzone",
+            "status": "Status",
+            "visibility": "Sichtbarkeit",
+            "recurrence": "Wiederholung"
+          },
+          "failures": {
+            "title": "Regeln, die nicht überall anwendbar sind",
+            "expression-failed": "„{rule}“: Der Ausdruck scheitert bei {count, plural, one {# Veranstaltung} other {# Veranstaltungen}}.",
+            "unknown-unit": "„{rule}“: Der Ausdruck nennt bei {count, plural, one {# Veranstaltung} other {# Veranstaltungen}} eine unbekannte Organisation.",
+            "text-too-long": "„{rule}“: Der Text ist bei {count, plural, one {# Veranstaltung} other {# Veranstaltungen}} zu lang zum Ersetzen."
+          }
+        },
+        "activate": {
+          "description": "Die Regeln wirken sofort auf alle Veranstaltungen. Sie können jederzeit zu einer früheren Version zurückkehren.",
+          "submit": "In Kraft setzen",
+          "refused": "Die Version kann nicht in Kraft gesetzt werden. Bearbeiten Sie sie und speichern Sie eine neue."
+        }
       },
       "users": {
         "title": "Benutzer und Rechte",

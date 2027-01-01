@@ -1,8 +1,8 @@
 import { Chip } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
+import { EventTime } from "../../components/event-time.tsx";
 import type { ComparedEvent } from "../../server/duplicates.ts";
-import { eventTimes } from "./event-times.ts";
 
 interface ComparedEventsProps {
   events: [ComparedEvent, ComparedEvent];
@@ -28,7 +28,6 @@ function EventDetails({
   units,
 }: ComparedEvent & { units: ComparedEventsProps["units"] }) {
   const t = useTranslations("admin.areas.duplicates.event");
-  const { key, start, end } = eventTimes(time);
   const details = [
     [t("location"), location ?? t("unknown")],
     [t("source"), sourceName],
@@ -37,7 +36,9 @@ function EventDetails({
   return (
     <div className="min-w-0 break-words">
       <h3 className="font-semibold">{title ?? t("noTitle")}</h3>
-      <p>{t(key, { start, end })}</p>
+      <p>
+        <EventTime time={time} />
+      </p>
       <p className="flex flex-wrap gap-2">
         {recurrence && <Chip>{t("series")}</Chip>}
         {visibility !== "public" && <Chip>{t("notPublic")}</Chip>}

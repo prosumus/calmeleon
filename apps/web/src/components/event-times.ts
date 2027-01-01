@@ -1,6 +1,6 @@
 import type { EventTime } from "@calmeleon/core";
 
-/** Which message under `admin.areas.duplicates.event` shows the time, and its values. */
+/** Which message under `eventTime` shows the time, and its values. */
 export function eventTimes(time: EventTime): {
   key: "allDay" | "allDays" | "timed";
   start: Date;
