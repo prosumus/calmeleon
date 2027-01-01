@@ -13,7 +13,11 @@ export type ApiTokenInput = Pick<Row, "userId" | "name" | "tokenHash" | "expires
 // Writing at every request would be one write per read.
 const LAST_USED_PRECISION_MS = 60_000;
 
-const withoutHash = ({ tokenHash: _, ...token }: Row): ApiToken => token;
+function withoutHash(row: Row): ApiToken {
+  const token: Partial<Row> = { ...row };
+  delete token.tokenHash;
+  return token as ApiToken;
+}
 
 export function createApiTokenRepository(db: Queries) {
   const tokens = db.orm.public.ApiToken;
