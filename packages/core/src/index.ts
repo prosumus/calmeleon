@@ -87,6 +87,7 @@ export {
 export { unitPaths, type UnitNode } from "./rules/unit-paths.ts";
 export {
   type Address,
+  type AddressOrigin,
   nearestPosition,
   NO_ADDRESS,
   type Position,

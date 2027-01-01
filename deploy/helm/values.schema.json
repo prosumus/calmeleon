@@ -229,6 +229,18 @@
         }
       }
     },
+    "geocoding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "existingSecret": {
+          "type": "string"
+        },
+        "keepCoordinates": {
+          "type": "boolean"
+        }
+      }
+    },
     "autoUpdate": {
       "type": "object",
       "additionalProperties": false,

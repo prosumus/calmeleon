@@ -18,7 +18,15 @@ import { NewPlacesForm } from "./new-places-form.tsx";
 import { MAX_PLACE_TEXT } from "./place-options.ts";
 
 /** One place, with what is inside of it and the forms to change it. */
-export function PlacePage({ place, places, kinds, kindsBelow, moveTo, changes }: PlaceDetails) {
+export function PlacePage({
+  place,
+  places,
+  kinds,
+  kindsBelow,
+  moveTo,
+  changes,
+  canLookUp,
+}: PlaceDetails & { canLookUp: boolean }) {
   const t = useTranslations("admin.areas.places");
   const tForms = useTranslations("admin.forms");
   const labels = treeLabels(places);
@@ -65,7 +73,13 @@ export function PlacePage({ place, places, kinds, kindsBelow, moveTo, changes }:
               defaultValue={place.aliases.join("\n")}
             />
             {hasAddress(place.kind) && (
-              <AddressFields address={place} label={t("address")} hint={t("addressHint")} />
+              <AddressFields
+                canLookUp={canLookUp}
+                isStreetOnly
+                address={place}
+                label={t("address")}
+                hint={t("addressHint")}
+              />
             )}
           </EditForm>
         </Section>

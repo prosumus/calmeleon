@@ -10,7 +10,7 @@ import { pino } from "pino";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 
 import { createFeedFetcher } from "../../src/feed/fetch-feed.ts";
-import { startWorker } from "../../src/worker.ts";
+import { startWorker, type WorkerOptions } from "../../src/worker.ts";
 import { startFeedServer } from "../feed-server.ts";
 
 let server: TestDatabase;
@@ -57,7 +57,7 @@ async function createSources(origin: string, count: number) {
   );
 }
 
-const start = (messages: string[] = []) =>
+const start = (options: Partial<WorkerOptions> = {}, messages: string[] = []) =>
   startWorker({
     databaseUrl: server.url,
     logger: pino(
@@ -66,6 +66,7 @@ const start = (messages: string[] = []) =>
     ),
     fetchFeed: createFeedFetcher({ allowedAddresses: ["127.0.0.1"] }),
     pollingIntervalSeconds: 0.5,
+    ...options,
   });
 
 const outcomes = async (sourceId: string) =>
@@ -163,7 +164,7 @@ test("a job that was running at the shutdown is done after the restart", async (
   const [source] = await createSources(web.origin, 1);
 
   const messages: string[] = [];
-  const first = await start(messages);
+  const first = await start({}, messages);
   await requested.promise;
   await Promise.all([first.stop(), first.stop()]);
   expect(messages.filter((message) => message === "worker stopped")).toHaveLength(1);
@@ -240,6 +241,31 @@ test("the website can have a link tried out, which stores nothing", async () => 
   } finally {
     await queue.close();
     await worker.stop();
+  }
+});
+
+test("the website can have an address looked up, if the worker has a key", async () => {
+  await using google = await startFeedServer((request, response) => {
+    const query = new URL(request.url!, "http://localhost").searchParams;
+    const status = query.get("key") === "key" ? "ZERO_RESULTS" : "REQUEST_DENIED";
+    response.end(JSON.stringify({ status, results: [] }));
+  });
+  const geocoding = { keepCoordinates: false, endpoint: google.origin };
+  const queue = openJobQueue({ url: server.url, onError: () => undefined });
+  try {
+    for (const [apiKey, answer] of [
+      ["key", { ok: true, found: [] }],
+      ["wrong", { ok: false, error: "refused: Google answered REQUEST_DENIED" }],
+    ] as const) {
+      const worker = await start({ geocoding: { ...geocoding, apiKey } });
+      try {
+        expect(await queue.lookUpAddress({ query: "Markt 1" })).toEqual(answer);
+      } finally {
+        await worker.stop();
+      }
+    }
+  } finally {
+    await queue.close();
   }
 });
 

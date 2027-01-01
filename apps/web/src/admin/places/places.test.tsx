@@ -70,10 +70,17 @@ const page = (props: Partial<ComponentProps<typeof PlacePage>>) =>
       kinds={["area", "building"]}
       kindsBelow={["floor", "room"]}
       moveTo={[]}
+      canLookUp={false}
       changes={[]}
       {...props}
     />,
   );
+
+test("an address can be looked up only with a key for Google", () => {
+  const lookup = messages.admin.address.lookup.submit;
+  expect(page({})).not.toContain(lookup);
+  expect(page({ canLookUp: true })).toContain(lookup);
+});
 
 test("the page of a building has its address and its rooms", () => {
   const html = page({});

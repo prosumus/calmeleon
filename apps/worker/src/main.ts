@@ -14,6 +14,7 @@ process.on("SIGTERM", requestStop);
 process.on("SIGINT", requestStop);
 
 const modelDirectory = process.env["MODEL_DIR"];
+const googleKey = process.env["GOOGLE_MAPS_API_KEY"];
 const worker = await startWorker({
   logger,
   databaseUrl: readDatabaseUrl(process.env),
@@ -22,6 +23,12 @@ const worker = await startWorker({
     ? {
         directory: modelDirectory,
         entry: new URL(`./embed${extname(import.meta.url)}`, import.meta.url),
+      }
+    : undefined,
+  geocoding: googleKey
+    ? {
+        apiKey: googleKey,
+        keepCoordinates: process.env["KEEP_GOOGLE_COORDINATES"] === "true",
       }
     : undefined,
 });

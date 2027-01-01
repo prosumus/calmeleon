@@ -1,3 +1,4 @@
+import type { AddressOrigin } from "@calmeleon/core";
 import type { Scalars } from "@prisma/orm-postgres/components/runtime";
 
 import type { Models } from "../prisma/contract.d.ts";
@@ -7,7 +8,8 @@ import type { Queries } from "./client.ts";
 export type Place = Scalars<Models.public_Place>;
 
 /** Coordinates come in pairs. A country has no parent, everything else has one. */
-export type PlaceInput = Omit<Place, "id" | "createdAt" | "updatedAt">;
+export type PlaceInput = Omit<Place, "id" | "createdAt" | "updatedAt" | keyof AddressOrigin> &
+  Partial<AddressOrigin>;
 
 export function createPlaceRepository(db: Queries) {
   const places = db.orm.public.Place;

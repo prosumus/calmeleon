@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'684a7d35276f8a348200efa6d3c465b25b2a4d1b4eb11eaa4c1d151839bb9e74'>;
+  StorageHashBase<'2a29c8d2cbc37746b5204973b6805d1901b28c54e32eff4354fcd87f0a078000'>;
 export type ExecutionHash =
   ExecutionHashBase<'6149b9710b9f46f1e5de39640d9eade1b67fd26f3978f0110ed12f3e051f8575'>;
 export type ProfileHash =
@@ -597,7 +597,9 @@ export namespace Models {
   };
   export type public_OrgUnit = {
     address: FieldOutputTypes['public']['OrgUnit']['address'];
+    coordinatesFromGoogle: FieldOutputTypes['public']['OrgUnit']['coordinatesFromGoogle'];
     createdAt: FieldOutputTypes['public']['OrgUnit']['createdAt'];
+    googlePlaceId: FieldOutputTypes['public']['OrgUnit']['googlePlaceId'];
     id: FieldOutputTypes['public']['OrgUnit']['id'];
     latitude: FieldOutputTypes['public']['OrgUnit']['latitude'];
     longitude: FieldOutputTypes['public']['OrgUnit']['longitude'];
@@ -625,7 +627,9 @@ export namespace Models {
   export type public_Place = {
     address: FieldOutputTypes['public']['Place']['address'];
     aliases: FieldOutputTypes['public']['Place']['aliases'];
+    coordinatesFromGoogle: FieldOutputTypes['public']['Place']['coordinatesFromGoogle'];
     createdAt: FieldOutputTypes['public']['Place']['createdAt'];
+    googlePlaceId: FieldOutputTypes['public']['Place']['googlePlaceId'];
     id: FieldOutputTypes['public']['Place']['id'];
     kind: FieldOutputTypes['public']['Place']['kind'];
     latitude: FieldOutputTypes['public']['Place']['latitude'];
@@ -1775,11 +1779,27 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly coordinatesFromGoogle: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
                   readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly googlePlaceId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly id: {
@@ -1872,11 +1892,27 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: { readonly elementNullable: false };
                 };
+                readonly coordinatesFromGoogle: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
                   readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly googlePlaceId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly id: {
@@ -4191,6 +4227,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly coordinatesFromGoogle: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -4198,6 +4238,10 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly typeParams: { readonly precision: 3 };
                 };
+              };
+              readonly googlePlaceId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly id: {
                 readonly nullable: false;
@@ -4321,7 +4365,9 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly address: { readonly column: 'address' };
+                readonly coordinatesFromGoogle: { readonly column: 'coordinatesFromGoogle' };
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly googlePlaceId: { readonly column: 'googlePlaceId' };
                 readonly id: { readonly column: 'id' };
                 readonly latitude: { readonly column: 'latitude' };
                 readonly longitude: { readonly column: 'longitude' };
@@ -4344,6 +4390,10 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
                 readonly many: { readonly elementNullable: false };
               };
+              readonly coordinatesFromGoogle: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -4351,6 +4401,10 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly typeParams: { readonly precision: 3 };
                 };
+              };
+              readonly googlePlaceId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly id: {
                 readonly nullable: false;
@@ -4453,7 +4507,9 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly address: { readonly column: 'address' };
                 readonly aliases: { readonly column: 'aliases' };
+                readonly coordinatesFromGoogle: { readonly column: 'coordinatesFromGoogle' };
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly googlePlaceId: { readonly column: 'googlePlaceId' };
                 readonly id: { readonly column: 'id' };
                 readonly kind: { readonly column: 'kind' };
                 readonly latitude: { readonly column: 'latitude' };

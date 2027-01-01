@@ -16,6 +16,8 @@ export const unitRow = (
   parentId,
   slug: id,
   ...NO_ADDRESS,
+  coordinatesFromGoogle: false,
+  googlePlaceId: null,
   ...timestamps,
   ...changes,
 });
@@ -32,10 +34,9 @@ export const placeRow = (
   kind,
   parentId,
   aliases: [],
-  address: null,
-  mapUrl: null,
-  latitude: null,
-  longitude: null,
+  ...NO_ADDRESS,
+  coordinatesFromGoogle: false,
+  googlePlaceId: null,
   ...timestamps,
   ...changes,
 });

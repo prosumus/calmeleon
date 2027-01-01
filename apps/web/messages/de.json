@@ -959,7 +959,23 @@
       "coordinates": "Koordinaten",
       "coordinatesHint": "Breite und Länge, zum Beispiel 50.9787, 11.0328",
       "mapUrl": "Google-Maps-Link",
-      "mapUrlHint": "In Google Maps unter „Teilen“ zu finden"
+      "mapUrlHint": "In Google Maps unter „Teilen“ zu finden",
+      "lookup": {
+        "submit": "Bei Google nachschlagen",
+        "running": "Die Adresse wird gesucht …",
+        "found": "Welche Adresse ist gemeint?",
+        "choose": "{address} übernehmen",
+        "partial": "nicht ganz passend",
+        "attribution": "Google Maps",
+        "nothing": "Google kennt diese Adresse nicht.",
+        "errors": {
+          "network": "Google ist gerade nicht erreichbar.",
+          "refused": "Google lehnt die Anfrage ab. Ein Admin muss den Google-Schlüssel prüfen.",
+          "quota": "Das Kontingent bei Google ist aufgebraucht. Versuchen Sie es später noch einmal.",
+          "no-answer": "Der Abrufdienst antwortet nicht. Versuchen Sie es später noch einmal.",
+          "unexpected": "Bei der Suche ist ein unerwarteter Fehler aufgetreten."
+        }
+      }
     },
     "changes": {
       "title": "Änderungen",

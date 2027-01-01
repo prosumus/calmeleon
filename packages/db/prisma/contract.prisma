@@ -30,6 +30,10 @@ model OrgUnit {
   longitude        Float?
   /// Link to the address in Google Maps.
   mapUrl           String?
+  /// Whether the coordinates come from the Google Geocoding API, whose terms limit how long to keep them.
+  coordinatesFromGoogle Boolean @default(false)
+  /// What Google calls the address. May be kept without a limit.
+  googlePlaceId    String?
   +Timestamps
 
   children         OrgUnit[]
@@ -69,11 +73,14 @@ model Place {
   aliases   String[]
   /// Street and number. Floors and rooms have that of their building.
   address   String?
-  /// Entered by hand, so that they may be published.
   latitude  Float?
   longitude Float?
   /// Link to the place in Google Maps.
   mapUrl    String?
+  /// Whether the coordinates come from the Google Geocoding API, whose terms limit how long to keep them.
+  coordinatesFromGoogle Boolean @default(false)
+  /// What Google calls the place. May be kept without a limit.
+  googlePlaceId String?
   parentId  Uuid?
   parent    Place?    @relation(fields: [parentId], references: [id], index: false, onDelete: Restrict)
   +Timestamps

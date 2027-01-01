@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 
-import type { SourceEvent } from "@calmeleon/core";
+import type { Position, SourceEvent } from "@calmeleon/core";
 import { PgBoss } from "pg-boss";
 
 // What the website and the worker agree on. The worker creates the queues and does the jobs.
@@ -61,6 +61,32 @@ export type FeedTestResult =
   /** `error` starts with a stable code, like that of a sync. */
   | { ok: false; error: string };
 
+/** Asks Google for an address. Only the worker has the key and may reach the internet. */
+export const ADDRESS_QUEUE = "look-up-address";
+
+export interface AddressJob {
+  query: string;
+}
+
+/** A place that Google knows. */
+export interface FoundAddress {
+  /** The whole address in one line. */
+  label: string;
+  /** Street and number. */
+  street: string | null;
+  /** `null` if this installation does not keep coordinates of Google. */
+  position: Position | null;
+  googlePlaceId: string;
+  mapUrl: string;
+  /** Google did not find everything that was asked for. */
+  isPartial: boolean;
+}
+
+export type AddressResult =
+  | { ok: true; found: FoundAddress[] }
+  /** `error` starts with a stable code. */
+  | { ok: false; error: string };
+
 /** The worker has not prepared the queue yet, or the database cannot be reached. */
 export class JobQueueUnavailableError extends Error {
   override name = "JobQueueUnavailableError";
@@ -76,6 +102,8 @@ export interface JobQueue {
   requestSuggestions(): Promise<void>;
   /** Waits for the answer. Without one in time, the error is `no-answer`. */
   testFeed(job: FeedTestJob): Promise<FeedTestResult>;
+  /** Waits for the answer, as `testFeed` does. */
+  lookUpAddress(job: AddressJob): Promise<AddressResult>;
   close(): Promise<void>;
 }
 
@@ -83,11 +111,15 @@ export interface JobQueueOptions {
   url: string;
   onError: (error: Error) => void;
   /** Longer than a download may take. */
-  testTimeoutMs?: number;
+  answerTimeoutMs?: number;
 }
 
 /** Opens the queue for sending only. It connects on first use. */
-export function openJobQueue({ url, onError, testTimeoutMs = 45_000 }: JobQueueOptions): JobQueue {
+export function openJobQueue({
+  url,
+  onError,
+  answerTimeoutMs = 45_000,
+}: JobQueueOptions): JobQueue {
   let started: Promise<PgBoss> | undefined;
 
   async function start(): Promise<PgBoss> {
@@ -119,6 +151,30 @@ export function openJobQueue({ url, onError, testTimeoutMs = 45_000 }: JobQueueO
     }
   }
 
+  /** Queues a job and waits for its answer, which is deleted together with the job. */
+  const ask = <Result extends { ok: boolean }>(
+    name: string,
+    job: object,
+  ): Promise<Result | { ok: false; error: string }> =>
+    use(async (boss) => {
+      const id = await boss.send(name, job);
+      if (id === null) throw new Error("The job was not queued");
+      try {
+        const deadline = Date.now() + answerTimeoutMs;
+        while (Date.now() < deadline) {
+          const [stored] = await boss.findJobs(name, { id });
+          if (stored?.state === "completed") return stored.output as Result;
+          if (!stored || stored.state === "failed") {
+            return { ok: false, error: "internal-error: The job failed" };
+          }
+          await sleep(300);
+        }
+        return { ok: false, error: "no-answer: The worker did not answer in time" };
+      } finally {
+        await boss.deleteJob(name, id);
+      }
+    });
+
   return {
     requestSync: (job) => use((boss) => queueSync(boss, job)),
 
@@ -126,25 +182,9 @@ export function openJobQueue({ url, onError, testTimeoutMs = 45_000 }: JobQueueO
 
     requestSuggestions: () => use(queueEmbedding),
 
-    testFeed: (job) =>
-      use(async (boss) => {
-        const id = await boss.send(FEED_TEST_QUEUE, job);
-        if (id === null) throw new Error("The job was not queued");
-        try {
-          const deadline = Date.now() + testTimeoutMs;
-          while (Date.now() < deadline) {
-            const [stored] = await boss.findJobs(FEED_TEST_QUEUE, { id });
-            if (stored?.state === "completed") return stored.output as FeedTestResult;
-            if (!stored || stored.state === "failed") {
-              return { ok: false, error: "internal-error: The test failed" };
-            }
-            await sleep(300);
-          }
-          return { ok: false, error: "no-answer: The worker did not answer in time" };
-        } finally {
-          await boss.deleteJob(FEED_TEST_QUEUE, id);
-        }
-      }),
+    testFeed: (job) => ask<FeedTestResult>(FEED_TEST_QUEUE, job),
+
+    lookUpAddress: (job) => ask<AddressResult>(ADDRESS_QUEUE, job),
 
     async close() {
       const boss = await started?.catch(() => undefined);

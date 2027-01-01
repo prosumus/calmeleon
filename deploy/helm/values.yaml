@@ -93,6 +93,13 @@ suggestions:
   # Whether the language model in the image reads the published events. Nothing leaves the cluster.
   enabled: true
 
+# Lets editors look up addresses at Google. docs/installation.md explains what that means.
+geocoding:
+  # Secret with the key for the Google Geocoding API in api-key. Empty: no lookup.
+  existingSecret: ""
+  # Whether to store the coordinates that Google finds. Its terms allow that for 30 days only.
+  keepCoordinates: false
+
 # Installs new versions by itself. Needs backup, because one is made before every update.
 autoUpdate:
   enabled: false
