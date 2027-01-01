@@ -1,0 +1,9 @@
+apiVersion: v2
+name: calmeleon
+description: Synchronises ICS calendars, applies rules and publishes the result
+type: application
+version: 0.1.0
+kubeVersion: ">=1.30.0-0"
+home: https://github.com/prosumus/calmeleon
+sources:
+  - https://github.com/prosumus/calmeleon

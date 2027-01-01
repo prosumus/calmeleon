@@ -1,0 +1,9 @@
+{{- /* Combinations that the schema of the values cannot refuse in a readable way. */ -}}
+{{- with .Values }}
+{{- if not (or .image.tag .image.digest) }}{{ fail "Set image.tag or image.digest to the version to install." }}{{ end }}
+{{- if and .ingress.enabled .httpRoute.enabled }}{{ fail "Enable ingress or httpRoute, not both." }}{{ end }}
+{{- if and .httpRoute.enabled (not .httpRoute.parentRefs) }}{{ fail "httpRoute needs httpRoute.parentRefs." }}{{ end }}
+{{- if not (or .postgresql.enabled .externalDatabase.url .secrets.existingSecret) }}{{ fail "Without postgresql, set externalDatabase.url or secrets.existingSecret." }}{{ end }}
+{{- if and .postgresql.enabled .externalDatabase.url }}{{ fail "externalDatabase.url needs postgresql.enabled=false." }}{{ end }}
+{{- if and .secrets.existingSecret .externalDatabase.url }}{{ fail "With secrets.existingSecret, put DATABASE_URL into that Secret instead of externalDatabase.url." }}{{ end }}
+{{- end }}
