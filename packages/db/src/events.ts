@@ -24,6 +24,8 @@ export type EventSelection =
   | "corrected"
   /** Those whose sources say something new in a corrected field. */
   | "source-changed"
+  /** Those that belong to no unit, and are not hidden. */
+  | "without-unit"
   /** Those without a managed place. */
   | "without-place";
 
@@ -166,6 +168,7 @@ export function createEventRepository(db: Queries) {
                 WHERE correction."eventId" = event.id
                   AND event."sourceValues" -> correction.field
                     <> coalesce(correction."sourceValue", 'null'::jsonb))
+              WHEN 'without-unit' THEN event."unitId" IS NULL AND event.visibility = 'public'
               WHEN 'without-place' THEN event."placeId" IS NULL AND event.visibility = 'public'
               ELSE true
             END

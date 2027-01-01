@@ -114,8 +114,9 @@ model Source {
   slug              String        @unique
   name              String
   url               String
-  ownerUnitId       Uuid
-  ownerUnit         OrgUnit       @relation("SourceOwner", fields: [ownerUnitId], references: [id], onDelete: Restrict)
+  /// Whose editors may change the source. Empty if only admins may.
+  ownerUnitId       Uuid?
+  ownerUnit         OrgUnit?      @relation("SourceOwner", fields: [ownerUnitId], references: [id], onDelete: Restrict)
   /// Unit of events that no organiser rule matches.
   defaultUnitId     Uuid?
   defaultUnit       OrgUnit?      @relation("SourceDefaultUnit", fields: [defaultUnitId], references: [id], onDelete: Restrict)

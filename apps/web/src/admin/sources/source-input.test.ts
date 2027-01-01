@@ -29,6 +29,7 @@ test("the form becomes the settings of a source", () => {
     timeZone: "Europe/Berlin",
     publishPermission: null,
   });
+  expect(sourceInput.parse({ ...form, ownerUnitId: "none" }).ownerUnitId).toBeNull();
   expect(
     sourceInput.parse({ ...form, defaultUnitId: unitId, publishPermission: " Mail vom 1.1. " }),
   ).toMatchObject({ defaultUnitId: unitId, publishPermission: "Mail vom 1.1." });
@@ -42,7 +43,7 @@ test.each([
   ["url", "ftp://example.org/a.ics"],
   ["url", "example.org/a.ics"],
   ["url", `https://example.org/${"x".repeat(2000)}`],
-  ["ownerUnitId", "none"],
+  ["ownerUnitId", ""],
   ["defaultUnitId", ""],
   ["defaultPlaceId", "hall"],
   ["intervalMinutes", "0"],

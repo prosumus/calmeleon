@@ -67,6 +67,8 @@ beforeAll(async () => {
     visibility: "private",
     time: evening("2027-03-31"),
   });
+  const freeFeed = await addSource(database, "free-feed", { ownerUnitId: null });
+  await addEvent(database, freeFeed, { uid: "flea", title: "Flea market" });
   await publishEvents(database, now);
 
   const calendar = { ownerUnitId: city.id };
@@ -118,6 +120,16 @@ test("a series keeps its rule, its zone and its changes, and leaves out a privat
   const text = await readText("/feeds/music.ics");
   expect(text).toContain("X-CALMELEON-UNIT:city/music");
   expect(text).toContain("DTSTART;TZID=Europe/Berlin:20270316T190000");
+});
+
+test("an event of a source without a unit is published, but not under any unit", async () => {
+  const text = await readText("/feeds/events.ics?q=flea");
+  expect(text).toContain("SUMMARY:Flea market");
+  expect(text).not.toContain("X-CALMELEON-UNIT");
+  expect(titles(await subscribe("/feeds/events.ics?-unit=city"))).toEqual(["Flea market"]);
+  expect(titles(await subscribe("/feeds/events.ics?unit=city"))).not.toContain("Flea market");
+  const response = await app.request("/api/v1/events?q=flea");
+  expect(await response.json()).toMatchObject({ items: [{ title: "Flea market", unit: null }] });
 });
 
 test.each([

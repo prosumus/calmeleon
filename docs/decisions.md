@@ -130,3 +130,5 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 122 | 2027-01-01 | A place is assigned only if it is certain; the rest waits for an admin with a suggestion | Proposed | A wrong place sends people to the wrong building, and nobody would notice it in a long list |
 | 123 | 2027-01-01 | One decision counts for all events with the same text | Proposed | Feeds repeat the same few texts |
 | 124 | 2027-01-01 | Places are found by their names in the text, without the language model | Proposed | Names and house numbers need exact words; the result can be explained and is the same in every run |
+| 125 | 2027-01-01 | A source can belong to an organisation, but does not have to | Given | |
+| 126 | 2027-01-01 | Only admins manage sources without an organisation | Proposed | Editing rights come through organisations, so nobody else could have one |

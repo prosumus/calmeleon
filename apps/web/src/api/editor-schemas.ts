@@ -27,7 +27,9 @@ const sourceFields = {
   url: converted(normaliseFeedUrl, MAX_URL_LENGTH).meta({
     description: "ICS link, with `https`, `http` or `webcal`",
   }),
-  ownerUnitId: unitId("Unit that is responsible for the source"),
+  ownerUnitId: unitId(
+    "Unit that is responsible for the source. `null`: none, which only admins may choose",
+  ).nullable(),
   defaultUnitId: unitId("Unit of events that no rule assigns").nullable(),
   defaultPlaceId: z.uuid().nullable().meta({
     description: "Place of events that name none",
@@ -48,6 +50,7 @@ const sourceFields = {
 export const NewSourceSchema = z
   .strictObject({
     ...sourceFields,
+    ownerUnitId: sourceFields.ownerUnitId.default(null),
     defaultUnitId: sourceFields.defaultUnitId.default(null),
     defaultPlaceId: sourceFields.defaultPlaceId.default(null),
     intervalMinutes: sourceFields.intervalMinutes.default(60),
@@ -89,7 +92,7 @@ export const SourceSchema = z
     name: z.string(),
     slug: z.string(),
     url: z.string(),
-    ownerUnitId: z.uuid(),
+    ownerUnitId: z.uuid().nullable(),
     defaultUnitId: z.uuid().nullable(),
     defaultPlaceId: z.uuid().nullable(),
     intervalMinutes: z.int(),

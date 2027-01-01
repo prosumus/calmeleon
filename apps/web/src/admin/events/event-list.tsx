@@ -17,14 +17,24 @@ interface EventListProps {
   /** How many events there are on all pages. */
   count: number;
   pageSize: number;
+  /** Whether the user sees events without a unit. */
+  seesUnassigned: boolean;
   /** Names of the units by ID. */
   units: ReadonlyMap<string, string>;
 }
 
 /** The events that the user may edit, with a search. */
-export function EventList({ query, items, count, pageSize, units }: EventListProps) {
+export function EventList({
+  query,
+  items,
+  count,
+  pageSize,
+  seesUnassigned,
+  units,
+}: EventListProps) {
   const t = useTranslations("admin.areas.events");
   const pages = Math.ceil(count / pageSize);
+  const shown = selections.filter((show) => show !== "without-unit" || seesUnassigned);
   return (
     <>
       <PageHeader title={t("title")} description={t("description")} />
@@ -46,7 +56,7 @@ export function EventList({ query, items, count, pageSize, units }: EventListPro
           </form>
         </search>
         <nav aria-label={t("list.selection")} className="flex flex-wrap gap-x-5 gap-y-2">
-          {selections.map((show) => (
+          {shown.map((show) => (
             <Link
               key={show}
               href={eventListPath({ ...query, show, page: 1 })}

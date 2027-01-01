@@ -43,6 +43,10 @@ export interface SourceWithRun {
   lastRun: SyncRun | null;
 }
 
+/** Whether the user may have sources that belong to no unit. Only admins may. */
+export const mayOmitUnit = (access: Access): boolean =>
+  isAllowed(access, "create", protectedSource({ ownerUnitId: null, defaultUnitId: null }));
+
 /** The sources that the user may edit, by name. */
 export async function listSources(database: Database, access: Access): Promise<SourceWithRun[]> {
   const [sources, runs] = await Promise.all([

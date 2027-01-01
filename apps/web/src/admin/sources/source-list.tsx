@@ -11,7 +11,7 @@ interface SourceListProps {
   sources: readonly SourceWithRun[];
   /** Names of the units by ID. */
   units: ReadonlyMap<string, string>;
-  /** Whether the user has a unit that a new source could belong to. */
+  /** Whether the user may add a source: to one of their units, or without one. */
   canAdd: boolean;
 }
 
@@ -48,7 +48,11 @@ export function SourceList({ sources, units, canAdd }: SourceListProps) {
                     )}
                   </div>
                   <p className="flex flex-wrap gap-x-4 text-muted">
-                    <span>{t("owner", { unit: units.get(source.ownerUnitId) ?? "" })}</span>
+                    <span>
+                      {source.ownerUnitId === null
+                        ? t("noOwner")
+                        : t("owner", { unit: units.get(source.ownerUnitId) ?? "" })}
+                    </span>
                     {lastRun && <span>{t("sync.lastRun", { date: lastRun.startedAt })}</span>}
                   </p>
                 </Card>

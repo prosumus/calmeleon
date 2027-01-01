@@ -19,12 +19,20 @@ interface SourceFormProps {
   source?: Source;
   /** The units that the user may edit, as ID and name. */
   units: readonly (readonly [string, string])[];
+  /** Whether the source may belong to no unit. */
+  mayOmitUnit: boolean;
   places: readonly PlaceChoice[];
   defaultTimeZone: string;
 }
 
 /** All settings of a source, with a test of the link before it is saved. */
-export function SourceForm({ source, units, places, defaultTimeZone }: SourceFormProps) {
+export function SourceForm({
+  source,
+  units,
+  mayOmitUnit,
+  places,
+  defaultTimeZone,
+}: SourceFormProps) {
   const t = useTranslations("admin.areas.sources.form");
   const tTest = useTranslations("admin.areas.sources.test");
   const tForms = useTranslations("admin.forms");
@@ -33,8 +41,10 @@ export function SourceForm({ source, units, places, defaultTimeZone }: SourceFor
   const test = useEditForm(testSourceAction);
 
   const options = units.map(([id, label]) => ({ id, label }));
-  const onlyUnit = units.length === 1 ? units[0]?.[0] : undefined;
-  const owner = source?.ownerUnitId ?? onlyUnit;
+  const owners = mayOmitUnit ? [{ id: NO_UNIT, label: t("noOwner") }, ...options] : options;
+  // A choice is made in advance only if there is no other.
+  const onlyOwner = owners.length === 1 ? owners[0]?.id : undefined;
+  const owner = source ? (source.ownerUnitId ?? NO_UNIT) : onlyOwner;
   const interval = source?.intervalMinutes ?? 60;
   const intervals = [...new Set([...INTERVALS, interval])].sort((a, b) => a - b);
 
@@ -67,10 +77,10 @@ export function SourceForm({ source, units, places, defaultTimeZone }: SourceFor
       />
       <SelectField
         label={t("ownerUnitId")}
-        hint={t("ownerUnitIdHint")}
+        hint={t(mayOmitUnit ? "ownerUnitIdHintAdmin" : "ownerUnitIdHint")}
         name="ownerUnitId"
         placeholder={t("choose")}
-        options={options}
+        options={owners}
         {...(owner === undefined ? {} : { defaultValue: owner })}
       />
       <TextInput

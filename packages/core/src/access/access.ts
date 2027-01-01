@@ -11,7 +11,7 @@ export interface Actor {
 /** What a right is checked on, reduced to the fields that decide. `docs/concept.md` has the rules. */
 export type ProtectedObject =
   | { type: "Event"; unitId: string | null }
-  | { type: "Source"; ownerUnitId: string; defaultUnitId: string | null }
+  | { type: "Source"; ownerUnitId: string | null; defaultUnitId: string | null }
   | { type: "PublishedCalendar"; ownerUnitId: string }
   | { type: "OrgUnit"; id: string; parentId: string | null }
   /** Two events that may be the same, with the units of both. */

@@ -371,6 +371,8 @@ In a trial with 50,000 events, a feed with a thirtieth of them took 1 second and
 - A held run shows how many events would vanish, and a button that confirms exactly this number.
 - Short names (`slug`) are part of unit paths in rules. Renaming, moving or deleting a unit is refused if the active rules would then name a unit that does not exist.
 - A unit can be deleted only when nothing is below it and no source belongs to it.
+- A source can belong to no unit (`ownerUnitId` is empty). Then only admins see it. `ownerUnitId` decides who may change the source, not where its events go: they get their unit from the rules or from `defaultUnitId`.
+- An event that gets no unit is published all the same, without an organisation. It is in every calendar whose filter does not ask for a unit. Admins find such events under "Ohne Organisation" in the list of events and can give them a unit there, or accept a suggestion.
 - The audit log keeps only the server name of a link, never the link.
 
 **Published calendars.** The service functions are in `apps/web/src/server/calendars.ts`.

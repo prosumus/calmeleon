@@ -33,12 +33,12 @@ const test = base.extend<{ feed: Feed }>({
   },
 });
 
-async function addSource(page: Page, name: string, url: string) {
+async function addSource(page: Page, name: string, url: string, unit = "Stadt › Musikschule") {
   await page.goto("/admin/sources/new");
   await page.getByLabel("Name", { exact: true }).fill(name);
   await page.getByLabel("ICS-Link").fill(url);
   await page.getByRole("button", { name: /Zuständige Organisation/ }).click();
-  await page.getByRole("option", { name: "Stadt › Musikschule" }).click();
+  await page.getByRole("option", { name: unit, exact: true }).click();
   await page.getByLabel("Kurzname").fill(name);
 }
 
@@ -70,6 +70,30 @@ test("an editor tests a link, adds the source and sees its events", async ({ pag
 
   await page.goto("/admin/sources");
   await expect(page.getByRole("link", { name })).toBeVisible();
+});
+
+test("the events of a source without an organisation can be found", async ({ page, feed }) => {
+  const title = newName();
+  feed.body = calendar(event("1", title));
+  await logIn(page, "admin");
+  await addSource(page, newName(), feed.url, "Keine");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Ohne Organisation", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Jetzt abrufen" }).click();
+  await expect(page.getByText(title)).toBeVisible({ timeout: 20_000 });
+  await expectAccessible(page);
+
+  // Nothing is published without the permission.
+  await page.getByRole("link", { name: "Einstellungen bearbeiten" }).click();
+  await page.getByLabel("Freigabe zur Veröffentlichung").fill("Mail vom 1. Januar");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await page.getByRole("link", { name: "Veranstaltungen ohne Organisation ansehen" }).click();
+  await expect(page).toHaveURL("/admin/events?show=without-unit");
+  await expect(async () => {
+    await page.reload();
+    await expect(page.getByRole("link", { name: title })).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  await expectAccessible(page);
 });
 
 test("a link that does not work is explained", async ({ page, feed }) => {

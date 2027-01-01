@@ -151,6 +151,20 @@ test("finds corrected events, and those whose source has changed since", async (
   expect(await titles({ selection: "source-changed" })).toEqual([]);
 });
 
+test("finds events without a unit, except hidden ones", async () => {
+  const date = ["2027-03-06"];
+  const unit = await database.orgUnits.create({ slug: "owner", name: "Owner", parentId: null });
+  await add("Owned", date, { unitId: unit.id });
+  await add("Nobody's", date, { unitId: null });
+  await add("Nobody's secret", date, { unitId: null, visibility: "private" });
+
+  const found = await titles({ selection: "without-unit" });
+  expect(found).toContain("Nobody's");
+  expect(found).not.toContain("Owned");
+  expect(found).not.toContain("Nobody's secret");
+  expect(await titles({ selection: "without-unit", unitIds: [unit.id] })).toEqual([]);
+});
+
 test("finds events without a place, and counts the texts of upcoming ones", async () => {
   const country = { kind: "country", name: "Land", parentId: null, aliases: [] } as const;
   const empty = { address: null, latitude: null, longitude: null, mapUrl: null };

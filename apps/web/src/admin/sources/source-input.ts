@@ -19,12 +19,14 @@ export const converted = (convert: (text: string) => string | null, maxLength: n
       return z.NEVER;
     });
 
+const optionalUnit = z.union([z.literal(NO_UNIT).transform(() => null), z.uuid()]);
+
 /** What the form of a source sends, turned into `SourceSettings`. */
 export const sourceInput = z.object({
   ...names,
   url: converted(normaliseFeedUrl, MAX_URL_LENGTH),
-  ownerUnitId: z.uuid(),
-  defaultUnitId: z.union([z.literal(NO_UNIT).transform(() => null), z.uuid()]),
+  ownerUnitId: optionalUnit,
+  defaultUnitId: optionalUnit,
   defaultPlaceId: optionalPlace,
   // Another interval than those offered can come from the API or from an older version.
   intervalMinutes: z.coerce.number().int().min(5).max(10_080),
