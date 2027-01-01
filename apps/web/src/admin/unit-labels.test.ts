@@ -1,7 +1,7 @@
 import type { OrgUnit } from "@calmeleon/db";
 import { expect, test } from "vitest";
 
-import { unitLabels } from "./unit-labels.ts";
+import { unitLabels, unitPathLabels } from "./unit-labels.ts";
 
 const unit = (id: string, name: string, parentId: string | null): OrgUnit => ({
   id,
@@ -12,18 +12,27 @@ const unit = (id: string, name: string, parentId: string | null): OrgUnit => ({
   updatedAt: new Date(0),
 });
 
-test("units are named by their path and sorted by it", () => {
-  const labels = unitLabels([
-    unit("choir", "Chor", "music"),
-    unit("parish", "Ärztekammer", null),
-    unit("music", "Musikschule", "city"),
-    unit("city", "Stadt", null),
-  ]);
+const units = [
+  unit("choir", "Chor", "music"),
+  unit("parish", "Ärztekammer", null),
+  unit("music", "Musikschule", "city"),
+  unit("city", "Stadt", null),
+];
 
-  expect([...labels]).toEqual([
+test("units are named by their path and sorted by it", () => {
+  expect([...unitLabels(units)]).toEqual([
     ["parish", "Ärztekammer"],
     ["city", "Stadt"],
     ["music", "Stadt › Musikschule"],
     ["choir", "Stadt › Musikschule › Chor"],
+  ]);
+});
+
+test("the same names are available by the path that rules use", () => {
+  expect([...unitPathLabels(units)]).toEqual([
+    ["parish", "Ärztekammer"],
+    ["city", "Stadt"],
+    ["city/music", "Stadt › Musikschule"],
+    ["city/music/choir", "Stadt › Musikschule › Chor"],
   ]);
 });
