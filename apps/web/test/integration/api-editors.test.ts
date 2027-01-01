@@ -226,6 +226,30 @@ test("editors manage units below theirs", async () => {
   expect(await lastAction("OrgUnit", id)).toBe("unit.deleted");
 });
 
+test("admins manage places", async () => {
+  const land = { kind: "country", name: slug(), parentId: null };
+  const country = await call(admin, "POST", "/places", 201, land);
+  const city = { kind: "city", name: "Oldtown", parentId: country.id };
+  const { id: parentId } = await call(admin, "POST", "/places", 201, city);
+  const input = {
+    kind: "building",
+    name: "Town hall",
+    parentId,
+    aliases: ["Hall"],
+    address: "Market 1",
+    coordinates: { latitude: 50.5, longitude: 11.25 },
+    mapUrl: "https://maps.example.org/hall",
+  };
+  const place = await call(admin, "POST", "/places", 201, input);
+  expect(place).toEqual({ ...input, id: place.id });
+  const path = `/places/${place.id}`;
+  const changes = { name: "Old hall", coordinates: null };
+  expect(await call(admin, "PATCH", path, 200, changes)).toEqual({ ...place, ...changes });
+  expect(queue.requestPublish).toHaveBeenCalled();
+  await call(admin, "DELETE", path, 204);
+  expect(await call(admin, "PATCH", path, 404, changes)).toMatchObject({ code: "not-found" });
+});
+
 test("editors manage the published calendars of their units", async () => {
   const input = newCalendar(music);
   const calendar = await call(editor, "POST", "/calendars", 201, input);
@@ -248,11 +272,15 @@ test("editors manage the published calendars of their units", async () => {
 describe("without the right", () => {
   let source: string;
   let calendar: string;
+  let place: string;
 
   beforeAll(async () => {
     queue.requestSync.mockResolvedValue(true);
     source = (await call(admin, "POST", "/sources", 201, newSource(city))).id;
     calendar = (await call(admin, "POST", "/calendars", 201, newCalendar(city))).id;
+    place = (
+      await call(admin, "POST", "/places", 201, { kind: "country", name: slug(), parentId: null })
+    ).id;
   });
 
   const writes = (): [Method, string, unknown?][] => [
@@ -269,14 +297,17 @@ describe("without the right", () => {
     ["PATCH", `/units/${music}`, { parentId: null }],
     ["PATCH", `/units/${music}`, { name: "x", parentId: null }],
     ["DELETE", `/units/${music}`],
+    ["POST", "/places", { kind: "country", name: "x", parentId: null }],
+    ["PATCH", `/places/${place}`, { name: "x" }],
+    ["DELETE", `/places/${place}`],
     ["POST", "/calendars", newCalendar(city)],
     ["PATCH", `/calendars/${calendar}`, { name: "x" }],
     ["PATCH", `/calendars/${calendar}`, { ownerUnitId: music }],
     ["DELETE", `/calendars/${calendar}`],
   ];
   const state = async () => {
-    const { sources, orgUnits, publishedCalendars } = environment.database;
-    return [await sources.list(), await orgUnits.list(), await publishedCalendars.list()];
+    const { sources, orgUnits, places, publishedCalendars } = environment.database;
+    return Promise.all([sources, orgUnits, places, publishedCalendars].map((each) => each.list()));
   };
 
   test("nothing changes, and foreign objects are not listed", async () => {
@@ -380,6 +411,13 @@ describe("what cannot be done is explained", () => {
     );
     expect(await codeOf(409, "PATCH", `/units/${city}`, { parentId: music })).toBe("unit-cycle");
     expect(await codeOf(409, "DELETE", `/units/${city}`)).toBe("unit-in-use");
+    const land = { kind: "country", name: "Codeland", parentId: null };
+    const { id: country } = await call<{ id: string }>(admin, "POST", "/places", 201, land);
+    const town = { kind: "city", name: "Codetown", parentId: country };
+    await call(admin, "POST", "/places", 201, town);
+    expect(await codeOf(409, "POST", "/places", town)).toBe("place-name-taken");
+    expect(await codeOf(409, "DELETE", `/places/${country}`)).toBe("place-in-use");
+    expect(await codeOf(409, "PATCH", `/places/${country}`, { kind: "room" })).toBe("place-misfit");
     const missing = randomUUID();
     expect(await codeOf(404, "PATCH", `/sources/${missing}`, { name: "x" })).toBe("not-found");
     expect(await codeOf(404, "POST", "/units", { name: "x", slug: "x", parentId: missing })).toBe(

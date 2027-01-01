@@ -1,4 +1,4 @@
-import { parseFeed, type SourceEvent } from "@calmeleon/core";
+import { NO_ADDRESS, parseFeed, type SourceEvent } from "@calmeleon/core";
 import { type Database, openDatabase } from "@calmeleon/db";
 import { startTestDatabase, type TestDatabase } from "@calmeleon/db/testing";
 import { publishEvents } from "@calmeleon/pipeline";
@@ -38,9 +38,33 @@ beforeAll(async () => {
   const feed = await addSource(database, "feed", { ownerUnitId: city.id });
   const musicFeed = await addSource(database, "music-feed", { ownerUnitId: music.id });
 
+  const place = { aliases: [], ...NO_ADDRESS };
+  const land = await database.places.create({
+    ...place,
+    kind: "country",
+    name: "Land",
+    parentId: null,
+  });
+  const town = await database.places.create({
+    ...place,
+    kind: "city",
+    name: "Oldtown",
+    parentId: land.id,
+  });
+  await database.places.create({
+    ...place,
+    kind: "building",
+    name: "Market hall",
+    parentId: town.id,
+    address: "Main street 1",
+    latitude: 50.5,
+    longitude: 11.25,
+    mapUrl: "https://maps.example.org/hall",
+  });
   await addEvent(database, feed, {
     uid: "fair",
     title: "Fair",
+    location: "Market hall",
     categories: ["Festival"],
     organizer: { name: "Town hall", address: "mailto:fair@example.org" },
   });
@@ -149,6 +173,16 @@ test.each([
   expect(events.map(({ uid, title }) => [uid, title]).sort()).toEqual(
     [...expected.values()].sort(),
   );
+});
+
+test("the place has its address, its coordinates and a link to the map", async () => {
+  const text = (await readText("/feeds/festival.ics")).replaceAll("\r\n ", "");
+  expect(text).toContain(
+    'LOCATION;ALTREP="https://maps.example.org/hall":Market hall\\, Main street 1\\, Oldtown',
+  );
+  expect(text).toContain("GEO:50.5;11.25");
+  const fair = (await subscribe("/feeds/festival.ics")).find(({ title }) => title === "Fair");
+  expect(fair?.description).toBe("https://maps.example.org/hall");
 });
 
 test("private events and addresses never appear, and cancelled ones say so", async () => {

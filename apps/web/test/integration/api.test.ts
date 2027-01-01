@@ -1,3 +1,4 @@
+import { NO_ADDRESS } from "@calmeleon/core";
 import { type Database, openDatabase } from "@calmeleon/db";
 import { startTestDatabase, type TestDatabase } from "@calmeleon/db/testing";
 import { publishEvents } from "@calmeleon/pipeline";
@@ -8,6 +9,9 @@ import { expectDescribed, type OpenApi } from "../support/api-description.ts";
 import { addEvent, addSource, evening } from "../support/stored-events.ts";
 
 let server: TestDatabase;
+let town: string;
+let hall: string;
+let room: string;
 let database: Database;
 let app: ReturnType<typeof createApp>;
 let document: OpenApi;
@@ -37,6 +41,26 @@ beforeAll(async () => {
 
   const city = await database.orgUnits.create({ slug: "city", name: "City", parentId: null });
   const music = await database.orgUnits.create({ slug: "music", name: "Music", parentId: city.id });
+  const place = { parentId: null, aliases: [], ...NO_ADDRESS };
+  const land = await database.places.create({ ...place, kind: "country", name: "Land" });
+  town = (
+    await database.places.create({ ...place, kind: "city", name: "Oldtown", parentId: land.id })
+  ).id;
+  hall = (
+    await database.places.create({
+      ...place,
+      kind: "building",
+      name: "Market hall",
+      parentId: town,
+      aliases: ["Market"],
+      address: "Main street 1",
+      latitude: 50.5,
+      longitude: 11.25,
+    })
+  ).id;
+  room = (
+    await database.places.create({ ...place, kind: "room", name: "Blue room", parentId: hall })
+  ).id;
   const cityFeed = await addSource(database, "city-feed", {
     name: "City feed",
     ownerUnitId: city.id,
@@ -68,6 +92,7 @@ beforeAll(async () => {
     uid: "choir",
     recurrenceId: "2027-03-16T18:00:00Z",
     title: "Choir in the park",
+    location: "Blue room, Market hall",
     time: evening("2027-03-17"),
   });
   await addEvent(database, musicFeed, {
@@ -113,11 +138,20 @@ describe("the list of events", () => {
     const { items } = await list("?to=2027-03-18");
     const unit = { path: "city/music", name: "Music" };
     expect(items).toMatchObject([
-      { title: "Choir", start: "2027-03-09T18:00:00Z", recurring: true, unit, seriesId: null },
+      {
+        title: "Choir",
+        start: "2027-03-09T18:00:00Z",
+        recurring: true,
+        unit,
+        seriesId: null,
+        place: null,
+      },
       {
         title: "Fair",
         description: "With a <b>band</b>",
         organizer: "Town hall",
+        location: "Market",
+        place: { id: hall, name: "Market hall, Oldtown" },
         allDay: true,
         start: "2027-03-10",
         end: "2027-03-12",
@@ -128,6 +162,14 @@ describe("the list of events", () => {
         title: "Choir in the park",
         start: "2027-03-17T18:00:00Z",
         end: "2027-03-17T20:00:00Z",
+        // A room has the address and the coordinates of its building.
+        place: {
+          id: room,
+          name: "Blue room, Market hall, Oldtown",
+          address: "Main street 1",
+          coordinates: { latitude: 50.5, longitude: 11.25 },
+          mapUrl: "https://www.google.com/maps/search/?api=1&query=50.5%2C11.25",
+        },
         timeZone: "Europe/Berlin",
         seriesId: items[0]!.id,
         recurring: true,
@@ -141,7 +183,9 @@ describe("the list of events", () => {
     ["?-unit=city/music", ["Fair", null]],
     ["?category=festival&category=music", ["Choir", "Fair", "Choir"]],
     ["?unit=city/music&q=PARK", ["Choir in the park"]],
-    ["?location=mark", ["Fair"]],
+    ["?location=mark", ["Fair", "Choir in the park"]],
+    ["?location=MAIN%20street", ["Fair", "Choir in the park"]],
+    ["?location=nowhere", []],
     ["?calendar=feed-of-the-city", ["Fair", null]],
     ["?calendar=feed-of-the-city&q=band", ["Fair"]],
     // The second day of the fair, and the whole day in Berlin
@@ -150,6 +194,12 @@ describe("the list of events", () => {
     ["?from=2028-01-01", []],
   ])("%s", async (query, expected) => {
     expect(await titles(query)).toEqual(expected);
+  });
+
+  test("can be filtered by a place, including what is inside of it", async () => {
+    expect(await titles(`?place=${town}`)).toEqual(["Fair", "Choir in the park"]);
+    expect(await titles(`?place=${room}`)).toEqual(["Choir in the park"]);
+    expect(await titles(`?-place=${hall}`)).toEqual(["Choir", "Choir", "Off", null]);
   });
 
   test("comes in pages", async () => {
@@ -170,6 +220,7 @@ describe("the list of events", () => {
     ["?unit=", "unit", "invalid-value"],
     ["?unit=city/theatre", "unit", "unknown-value"],
     ["?-unit=city&-unit=nowhere", "-unit", "unknown-value"],
+    ["?place=nowhere", "place", "unknown-value"],
     ["?calendar=off", "calendar", "unknown-value"],
     ["?calendar=missing", "calendar", "unknown-value"],
     ["?from=tomorrow", "from", "invalid-value"],
@@ -190,6 +241,24 @@ describe("the list of events", () => {
       errors: [{ parameter, code }],
     });
   });
+});
+
+test("the places are listed with what is their own", async () => {
+  const { items } = await ask<{ items: object[] }>("/places", "/places");
+  expect(items).toHaveLength(4);
+  expect(items).toContainEqual({
+    id: hall,
+    kind: "building",
+    name: "Market hall",
+    aliases: ["Market"],
+    parentId: town,
+    address: "Main street 1",
+    coordinates: { latitude: 50.5, longitude: 11.25 },
+    mapUrl: null,
+  });
+  expect(items).toContainEqual(
+    expect.objectContaining({ id: room, parentId: hall, address: null, coordinates: null }),
+  );
 });
 
 describe("a single event", () => {

@@ -20,6 +20,8 @@ const feedEvent = (changes: Partial<FeedEvent> = {}): FeedEvent => ({
   title: "Concert",
   description: null,
   location: null,
+  position: null,
+  mapUrl: null,
   url: null,
   organizerName: null,
   categories: [],
@@ -80,6 +82,20 @@ test("a feed is read back with everything that was written", () => {
       time: timed,
     },
   ]);
+});
+
+test("a place has its coordinates and a link to the map", () => {
+  const mapUrl = "https://www.google.com/maps/search/?api=1&query=50.5%2C-11";
+  const changes = {
+    location: "Town hall, Market 1; Oldtown",
+    position: { latitude: 50.5, longitude: -11 },
+    mapUrl,
+  };
+  const lines = linesOf(single(changes));
+  expect(lines).toContain("GEO:50.5;-11");
+  expect(lines).toContain(`LOCATION;ALTREP="${mapUrl}":Town hall\\, Market 1\\; Oldtown`);
+  expect(readOne(changes)).toMatchObject({ location: changes.location, description: mapUrl });
+  expect(readOne({ ...changes, description: "Free" }).description).toBe(`Free\n\n${mapUrl}`);
 });
 
 test("any text survives", async () => {

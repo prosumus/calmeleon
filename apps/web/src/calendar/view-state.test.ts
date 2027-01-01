@@ -31,7 +31,8 @@ test.each(["2027-13", "2027-3", "0027-03", "soon"])("the month %s is ignored", (
 });
 
 test("the filter of an address is the filter of the ICS link", () => {
-  const query = "unit=city&category=Festival&location=Park&q=choir&-unit=city%2Fmusic&-q=x";
+  const query =
+    "unit=city&category=Festival&place=hall&location=Park&q=choir&-unit=city%2Fmusic&-q=x";
   const filter = filterOf(read(`?${query}&q=&view=month&cursor=abc`));
 
   expect(new URLSearchParams(formatFilterQuery(filterQuerySchema.parse(filter)))).toEqual(

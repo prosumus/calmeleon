@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** What events can be filtered by. Each field can also exclude, with a hyphen before its name. */
-export const filterFields = ["unit", "category", "source", "location", "q"] as const;
+export const filterFields = ["unit", "category", "source", "place", "location", "q"] as const;
 export type FilterField = (typeof filterFields)[number];
 export type FilterKey = FilterField | `-${FilterField}`;
 
@@ -13,8 +13,8 @@ export const filterKeys: readonly FilterKey[] = [
 
 /**
  * Selects published events. Several values of one field mean "or", different fields mean "and".
- * `unit` and `source` hold IDs, so that a filter survives a new name; a unit includes everything
- * below it. Without any field all events match.
+ * `unit`, `source` and `place` hold IDs, so that a filter survives a new name; a unit and a place
+ * include everything below them. Without any field all events match.
  */
 export type EventFilter = Partial<Record<FilterKey, string[]>>;
 
@@ -31,6 +31,7 @@ const fieldSchemas: Record<FilterField, z.ZodType<string>> = {
   unit: z.uuid(),
   category: filterValueSchema,
   source: z.uuid(),
+  place: z.uuid(),
   location: filterValueSchema,
   q: filterValueSchema,
 };

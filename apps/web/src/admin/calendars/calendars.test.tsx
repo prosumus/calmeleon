@@ -32,6 +32,7 @@ const choices = {
     ["gone", null],
   ] as [string, string | null][],
   sources: [],
+  places: [],
   categories: [["Probe", "Probe"]] as [string, string][],
 };
 const occurrence = (id: string, dates: Partial<PublicOccurrence["occurrence"]> = {}) => ({
