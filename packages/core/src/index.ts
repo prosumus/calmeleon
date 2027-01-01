@@ -30,6 +30,8 @@ export {
   type ReceivedEvent,
 } from "./import/plan-import.ts";
 export { rollingWindow } from "./series/rolling-window.ts";
+export { expandSeries, type SeriesWindow } from "./series/expand-series.ts";
+export type { Repeating } from "./series/series.ts";
 export { DEFAULT_TIME_ZONE } from "./time-zone.ts";
 export { parseFeed, type ParseFeedOptions } from "./ics/parse-feed.ts";
 export {

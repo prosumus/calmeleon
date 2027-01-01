@@ -27,7 +27,7 @@ describe("similarity", () => {
 
   test("gives the same as token_sort_ratio", () => {
     const words = fc.array(fc.constantFrom("Chor", "chor", "Probe", "für", "Kinder", "A1", "-"));
-    fc.assert(
+    void fc.assert(
       fc.property(words, words, (a, b) => {
         fc.pre(/\w/.test(a.join("")) && /\w/.test(b.join("")));
         const expected = fuzzball.token_sort_ratio(a.join(" "), b.join(" "), {
@@ -44,7 +44,7 @@ describe("similarity", () => {
 
   test("is never reached if the quick check rules it out", () => {
     const similar = fc.double({ min: 0.01, max: 1, noNaN: true });
-    fc.assert(
+    void fc.assert(
       fc.property(fc.string(), fc.string(), similar, (a, b, wanted) => {
         const [x, y] = [text(a), text(b)];
         if (similarity(x, y) >= wanted) expect(canReach(x, y, wanted)).toBe(true);

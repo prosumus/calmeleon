@@ -29,7 +29,7 @@ interface Changes {
   source?: string;
   uid?: string;
   audience?: string;
-  dates?: string[];
+  dates?: readonly string[];
 }
 /** A candidate that is alone in its source. */
 const event = (id: string, { title = "Concert", location = null, ...changes }: Changes = {}) => {
@@ -294,7 +294,7 @@ test("the order of events and decisions changes nothing", () => {
       }),
     );
 
-  fc.assert(
+  void fc.assert(
     fc.property(input, ({ events, decisions, shuffledEvents, shuffledDecisions }) => {
       const result = findDuplicates(events, rules, decisions);
       expect(findDuplicates(shuffledEvents, rules, shuffledDecisions)).toEqual(result);

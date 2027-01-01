@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
-import { assignEventIds, runPipeline, type PipelineResult, type RuleFailure } from "@calmeleon/core";
+import {
+  assignEventIds,
+  runPipeline,
+  type PipelineResult,
+  type RuleFailure,
+} from "@calmeleon/core";
 import type {
   Database,
   EventLink,
@@ -42,7 +47,12 @@ export async function publishWithin(
   const input = await loadInput(repositories, now);
   const result = runPipeline({ ...input, ruleSet: input.activeRuleSet });
   const all = await repositories.events.listAll();
-  const { wanted, links } = planEvents(all, await repositories.sourceEvents.listLinks(), input, result);
+  const { wanted, links } = planEvents(
+    all,
+    await repositories.sourceEvents.listLinks(),
+    input,
+    result,
+  );
 
   const existing = new Map(all.map((event) => [event.id, event]));
   const created: PublishedEventInput[] = [];
