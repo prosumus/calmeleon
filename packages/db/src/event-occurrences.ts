@@ -105,7 +105,8 @@ export type EventOccurrenceRepository = ReturnType<typeof createEventOccurrenceR
 const keyOf = ({ eventId, startsAt, endsAt, startsOn, endsOn }: Omit<Row, "id">) =>
   [eventId, startsAt.toISOString(), endsAt.toISOString(), startsOn, endsOn].join();
 
-function toTime({ startsAt, endsAt, startsOn, endsOn, timeZone }: EventRow): EventTime {
+/** When an event takes place, out of its columns. */
+export function toTime({ startsAt, endsAt, startsOn, endsOn, timeZone }: EventRow): EventTime {
   return startsOn && endsOn
     ? { allDay: true, startsOn, endsOn }
     : {
@@ -116,5 +117,5 @@ function toTime({ startsAt, endsAt, startsOn, endsOn, timeZone }: EventRow): Eve
       };
 }
 
-const toInstant = (date: Date) =>
+export const toInstant = (date: Date) =>
   Temporal.Instant.fromEpochMilliseconds(date.getTime()).toString({ smallestUnit: "second" });

@@ -5,6 +5,8 @@ import { PASSWORD } from "../support/login-environment.ts";
 import { fillIn, logIn, newName } from "./log-in.ts";
 
 async function expectAccessible(page: Page) {
+  // After a server action, React replaces the title and is without one for a moment.
+  await expect(page).toHaveTitle(/./);
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations).toEqual([]);
 }

@@ -81,3 +81,15 @@ export {
 } from "./rules/rule-set.ts";
 export { unitPaths, type UnitNode } from "./rules/unit-paths.ts";
 export { formatRuleSetYaml, parseRuleSetYaml } from "./rules/yaml.ts";
+export {
+  eventFilterSchema,
+  filterClauses,
+  filterFields,
+  filterKeys,
+  filterValueSchema,
+  MAX_FILTER_VALUES,
+  type EventFilter,
+  type FilterClause,
+  type FilterField,
+  type FilterKey,
+} from "./filter/event-filter.ts";

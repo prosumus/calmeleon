@@ -16,6 +16,11 @@ import {
   createPossibleDuplicateRepository,
   type PossibleDuplicateRepository,
 } from "./possible-duplicates.ts";
+import { createPublicEventRepository, type PublicEventRepository } from "./public-events.ts";
+import {
+  createPublishedCalendarRepository,
+  type PublishedCalendarRepository,
+} from "./published-calendars.ts";
 import { createRuleSetRepository, type RuleSetRepository } from "./rule-sets.ts";
 import { createSessionRepository, type SessionRepository } from "./sessions.ts";
 import { createSourceEventRepository, type SourceEventRepository } from "./source-events.ts";
@@ -34,6 +39,8 @@ export interface Repositories {
   events: EventRepository;
   matchDecisions: MatchDecisionRepository;
   possibleDuplicates: PossibleDuplicateRepository;
+  publicEvents: PublicEventRepository;
+  publishedCalendars: PublishedCalendarRepository;
   ruleSets: RuleSetRepository;
   syncRuns: SyncRunRepository;
   eventOccurrences: EventOccurrenceRepository;
@@ -63,6 +70,8 @@ function createRepositories(db: Queries): Repositories {
     events: createEventRepository(db),
     matchDecisions: createMatchDecisionRepository(db),
     possibleDuplicates: createPossibleDuplicateRepository(db),
+    publicEvents: createPublicEventRepository(db),
+    publishedCalendars: createPublishedCalendarRepository(db),
     ruleSets: createRuleSetRepository(db),
     syncRuns: createSyncRunRepository(db),
     eventOccurrences: createEventOccurrenceRepository(db),

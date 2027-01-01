@@ -24,6 +24,19 @@ export {
 } from "./job-queue.ts";
 export { OrgUnitCycleError, type OrgUnit, type OrgUnitInput } from "./org-units.ts";
 export type { StoredPossibleDuplicate } from "./possible-duplicates.ts";
+export type {
+  OccurrencePosition,
+  PublicEvent,
+  PublicEventDetails,
+  PublicOccurrence,
+  PublicSeries,
+} from "./public-events.ts";
+export {
+  RESERVED_CALENDAR_SLUGS,
+  ReservedSlugError,
+  type PublishedCalendar,
+  type PublishedCalendarInput,
+} from "./published-calendars.ts";
 export type { StoredRuleSet } from "./rule-sets.ts";
 export type { DeliveredEvent, EventLink, StoredSourceEvent } from "./source-events.ts";
 export type { Source, SourceInput, SourceSchedule } from "./sources.ts";

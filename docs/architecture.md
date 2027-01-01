@@ -55,7 +55,7 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 | Downloading feeds: timeouts, redirects | `got` | yes |
 | Windows names of time zones | `windows-iana` | yes |
 | Blocking internal addresses | `request-filtering-agent` | yes, IPv4, IPv6 and `localhost` |
-| REST routes, validation, OpenAPI document | `hono` with `@hono/zod-openapi`, mounted in a Next.js route | yes, outside Next.js |
+| REST routes, validation, OpenAPI document | `hono` with `@hono/zod-openapi`, mounted in a Next.js route | yes |
 | Text similarity | `fuzzball` | yes |
 | Safe regular expressions | `re2js` | yes |
 | YAML | `yaml` | yes |
@@ -215,7 +215,7 @@ Feeds often break the standard. What happens then:
 | `User`, `Session`, `Account`, `Verification` | Users and login | `username` (unique), role, `lockedAt`, password hash, hash of a link |
 | `ApiToken`, `AuditLog` | Access for programs, traceability | token hash, actor, action |
 
-All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces. The models for corrections, calendars and suggestions have no repositories yet; they get them with the features that use them.
+All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces. The models for corrections and suggestions have no repositories yet; they get them with the features that use them.
 
 - **Names in rules.** A unit's `slug` is unique below its parent, so a unit is named by its path, such as `example-org/music`. A source's `slug` is unique.
 - **Rule sets.** A version is never changed after it is saved. Activating one archives the version before it, and the database allows only one active version.
@@ -234,7 +234,7 @@ Two differences from Prisma 7 matter here: `uuid()` belongs in `@onCreate(uuid()
 
 ## REST API
 
-Base path `/api/v1`, JSON, described by an OpenAPI document at `/api/v1/openapi.json` that is generated from the same Zod schemas that validate requests. The routes are written with Hono and mounted in one Next.js catch-all route.
+Base path `/api/v1`, JSON, described by an OpenAPI document at `/api/v1/openapi.json` that is generated from the same Zod schemas that validate requests. The routes are written with Hono in `apps/web/src/api` and mounted in one Next.js catch-all route. So far the public endpoints exist, which need no login.
 
 | Endpoint | Access | Purpose |
 |---|---|---|
@@ -251,7 +251,9 @@ Base path `/api/v1`, JSON, described by an OpenAPI document at `/api/v1/openapi.
 | `/api-tokens` | editor | Own tokens; admins see all |
 
 - "Editor" always means: with rights on the unit concerned, as defined in the [concept](concept.md#roles-and-rights). Without them the answer is `403`. Administration lists contain only what the user may edit.
-- Lists use cursor pagination (`limit`, `cursor`).
+- `GET /events` has one entry for each date on which an event takes place, by start, within the [stored window](#sync-pipeline). `from` and `to` are days or moments. All dates of a series have the `id` of the series; a changed date is an event of its own with `seriesId`.
+- Long lists use cursor pagination (`limit`, `cursor`, `nextCursor`). `/units` and `/calendars` answer with everything.
+- Answers have an `ETag` and may be stored, but not used without asking again, because an event can become private at any time.
 - Errors use `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)) with a stable `code`. Messages are in English; the UI translates by code.
 - Writes need a login session or an API token.
 - Breaking changes get a new base path.
@@ -277,7 +279,12 @@ All ICS links are views of the same cleaned and merged events. Each link has its
 - Several values in one field mean "or", different fields mean "and". Every field can also exclude: `-unit`, `-category` and so on.
 - The website, the REST API and both kinds of link use the same filter code, so the same filter always gives the same events.
 - Changing the filter of a published calendar keeps its link. Events that no longer match disappear from it.
-- An unknown field or value is an error, not an empty or unfiltered calendar.
+- An unknown field or unit is an error, not an empty or unfiltered calendar. A category without events is not an error, because categories come from the feeds and can be missing for a while.
+- Texts are compared without regard to case, and ß equals ss. `category` must be the whole name; `location` and `q` also find parts of words.
+
+The filter is defined in `packages/core/src/filter`. Stored filters hold the IDs of units and sources, so that they survive a new name; addresses hold the paths of units. `publicEvents` in `packages/db` evaluates filters in SQL. In a trial with 50,000 events a page took about 0.3 seconds, and 0.9 with a search in all texts.
+
+**What is public.** `publicEvents` is the only way to the events for the website, the API and the ICS links. It leaves out an event if it is withdrawn or not public, if one of its sources has no `publishPermission`, or if the series it belongs to is left out.
 
 **ICS output.** Feeds support `ETag`. The organisation path is given in `CATEGORIES` and in `X-CALMELEON-UNIT`, since ICS has no standard field for it. Events marked `PRIVATE` or `CONFIDENTIAL` are never published. Cancelled events stay in the feed as `STATUS:CANCELLED` so that subscribers are told.
 

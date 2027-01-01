@@ -91,3 +91,7 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 83 | 2027-01-01 | The chart generates all secrets and keeps them, together with the volume, when it is uninstalled | Proposed | Installing needs no preparation, and a volume without its password would be lost |
 | 84 | 2027-01-01 | The rule editor checks in the browser with the code of the server | Proposed | Problems appear while typing without a request for every key, and both can never disagree about the rules |
 | 85 | 2027-01-01 | The preview is on the page of a saved version, next to the button that activates it | Proposed | Nobody can activate rules without seeing what they change, also when going back to an older version |
+| 86 | 2027-01-01 | The public gets events only through `publicEvents` in `packages/db`, and filters are evaluated there in SQL | Proposed | One place decides what is visible and what matches, for the API, the ICS links and the website |
+| 87 | 2027-01-01 | The list of events has one entry per date, and a filter never covers more than the stored window | Proposed | Visitors ask what takes place when; a series without end has no last entry |
+| 88 | 2027-01-01 | An unknown unit or parameter is an error, an unknown category is not | Proposed | Categories come from the feeds and can vanish for a while; a subscription must not break because of that |
+| 89 | 2027-01-01 | A changed occurrence is public only if its series is, too | Proposed | Programs often mark only the series as private |
