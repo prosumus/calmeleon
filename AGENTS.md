@@ -2,7 +2,7 @@
 
 calmeleon synchronises ICS calendars, applies rules for organisers and duplicates, and publishes the result.
 
-**Status: no features yet.** The workspace, the UI shell with an empty administration and an empty worker exist; features follow issue by issue.
+**Status: early development.** The workspace, the UI shell with an empty administration and an empty worker exist. Fetching (`apps/worker/src/feed/`) and parsing (`packages/core/src/ics/`) of feeds are ready, but nothing calls them yet. Features follow issue by issue.
 
 ## Commands
 
@@ -26,6 +26,7 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 - Packages in `packages/` export their TypeScript source and have no build step. Next.js and tsdown compile them into the apps. Import them by name (`@calmeleon/core`) after adding `"@calmeleon/core": "workspace:*"` to `dependencies`.
 - Relative imports carry the file extension (`./time-zone.ts`), and only erasable TypeScript is allowed (no `enum`, no parameter properties), because Node.js runs the sources directly during development.
 - `packages/core` may import only the libraries in `pureLibraries` in `eslint.config.ts`. Extend that list only with libraries that do no I/O.
+- Calculate dates with `Temporal`, which needs no import. `SourceEvent` in `packages/core` carries them as text. Never turn the calendar dates of an all-day event into instants.
 - A version used by several packages goes into the `catalog` in `pnpm-workspace.yaml`.
 - New CI jobs go into `needs` of `all-checks` in `.github/workflows/ci.yml`; that is the one check `main` requires.
 - Keep Next.js files such as `page.tsx` and `layout.tsx` to composition and put logic into modules with unit tests. Those files and the worker's `main.ts` are not counted in the coverage.

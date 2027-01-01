@@ -42,3 +42,17 @@ test.each([undefined, "text/calendar; charset=utf-8", "text/calendar; charset=un
     expect(decodeFeed(bytes, contentType)).toBe("Bücher €");
   },
 );
+
+test("reads UTF-8 whose lines are folded within a letter", () => {
+  const bytes = Buffer.from("SUMMARY:B\u00fccher\r\nLOCATION:Saal");
+  const withinLetter = bytes.indexOf(0xbc);
+  const folded = Buffer.concat([
+    bytes.subarray(0, withinLetter),
+    Buffer.from("\r\n "),
+    bytes.subarray(withinLetter),
+  ]);
+
+  expect(decodeFeed(folded, "text/calendar; charset=utf-8")).toBe(
+    "SUMMARY:B\u00fccher\r\nLOCATION:Saal",
+  );
+});

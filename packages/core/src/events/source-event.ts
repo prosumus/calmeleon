@@ -21,7 +21,7 @@ export interface SourceEvent {
   time: EventTime;
   /** `null` for a single event and for a replaced occurrence. */
   recurrence: Recurrence | null;
-  /** The `VEVENT` as delivered, without attendees. */
+  /** The `VEVENT` as delivered, with folded lines joined and without attendees. */
   raw: string;
 }
 
