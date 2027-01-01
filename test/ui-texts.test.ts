@@ -97,15 +97,15 @@ describe("the message file", () => {
   });
 
   test("fails the check when a key is missing or unused", async () => {
-    const { title, ...start } = messages.start;
+    const { title, ...calendar } = messages.calendar;
     await writeFile(
       join(changedMessages, "de.json"),
-      JSON.stringify({ ...messages, start: { ...start, heading: title } }),
+      JSON.stringify({ ...messages, calendar: { ...calendar, heading: title } }),
     );
 
     const { status, stdout } = check(changedMessages);
-    expect(stdout).toContain("start.title");
-    expect(stdout).toContain("start.heading");
+    expect(stdout).toContain("calendar.title");
+    expect(stdout).toContain("calendar.heading");
     expect(status).toBe(1);
   });
 });
