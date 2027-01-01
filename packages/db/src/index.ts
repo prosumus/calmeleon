@@ -2,6 +2,7 @@ export type { ApiToken, ApiTokenInput } from "./api-tokens.ts";
 export type { AuditEntry, AuditInput } from "./audit-log.ts";
 export { readDatabaseUrl } from "./database-url.ts";
 export { openDatabase, type Database, type Repositories } from "./database.ts";
+export type { RepeatingEvent } from "./event-occurrences.ts";
 export { OrgUnitCycleError, type OrgUnit, type OrgUnitInput } from "./org-units.ts";
 export type { StoredRuleSet } from "./rule-sets.ts";
 export type { DeliveredEvent, StoredSourceEvent } from "./source-events.ts";

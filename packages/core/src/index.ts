@@ -18,6 +18,7 @@ export {
   type KnownEvent,
   type ReceivedEvent,
 } from "./import/plan-import.ts";
+export { listOccurrences, occurrenceWindow, type Occurrence } from "./series/event-occurrences.ts";
 export { expandSeries, type SeriesWindow } from "./series/expand-series.ts";
 export type { Repeating } from "./series/series.ts";
 export { DEFAULT_TIME_ZONE } from "./time-zone.ts";

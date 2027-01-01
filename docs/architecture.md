@@ -149,6 +149,10 @@ After a sync, a separate job computes [suggestions](machine-learning.md). If it 
 - Every occurrence lasts exactly as long as the first one.
 - A rule that is not valid, or that would take too long to calculate, adds no dates; the start and the additional dates remain. One event has at most 2,000 dates in a window.
 
+**Keeping them current.** `updateOccurrences` in `apps/worker/src/occurrences/` has to run in the transaction that changes an event, and a nightly job moves the window for all events. Both write only the differences. Single events have one occurrence, so that one table answers what takes place when; an event outside the window has none.
+
+**Changed occurrences** are events of their own with an occurrence of their own. The series leaves out their original date for good: a Monday that was moved to the Friday before does not come back when the window reaches it. It returns only when the changed occurrence is gone.
+
 ### Reading ICS
 
 Feeds often break the standard. What happens then:
