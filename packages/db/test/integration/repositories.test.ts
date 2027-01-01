@@ -345,11 +345,21 @@ describe("sync runs", () => {
     await run(4, failure);
     expect(await scheduleOf(failing.id)).toEqual({
       id: failing.id,
+      slug: failing.slug,
       intervalMinutes: 60,
       lastStartedAt: at(4),
       failures: 2,
+      lastSuccessAt: at(2),
+      held: false,
     });
-    expect(await scheduleOf(fresh.id)).toMatchObject({ lastStartedAt: null, failures: 0 });
+    await run(5, { outcome: "held", received: 0, added: 0, changed: 0, removed: 9, skipped: 0 });
+    expect(await scheduleOf(failing.id)).toMatchObject({ failures: 0, held: true });
+    expect(await scheduleOf(fresh.id)).toMatchObject({
+      lastStartedAt: null,
+      lastSuccessAt: null,
+      failures: 0,
+      held: false,
+    });
     expect(await scheduleOf(paused.id)).toBeUndefined();
   });
 
