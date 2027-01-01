@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 
-import { openDatabase, type Database } from "@calmeleon/db";
+import { openDatabase, openJobQueue, type Database } from "@calmeleon/db";
 import { startTestDatabase, type TestDatabase } from "@calmeleon/db/testing";
 import { MODEL } from "@calmeleon/ml";
 import { publishEvents } from "@calmeleon/pipeline";
@@ -101,6 +101,12 @@ test("paraphrased and translated titles reach review, and nothing is merged", as
     });
   }
 
+  const queue = openJobQueue({
+    url: server.url,
+    onError: (error) => {
+      throw error;
+    },
+  });
   const messages: string[] = [];
   const count = (message: string) => messages.filter((other) => other === message).length;
   const worker = await startWorker({
@@ -129,12 +135,14 @@ test("paraphrased and translated titles reach review, and nothing is merged", as
       },
       { timeout: 30_000, interval: 200 },
     );
-    // The run that publishes the list leads to one more look at the vectors, and there it ends.
+    // Another look at the same vectors finds nothing new, so it does not go in circles.
     const runs = count("similar events updated");
     const looks = count("vectors updated");
+    await queue.requestSuggestions();
     await vi.waitFor(() => expect(count("vectors updated")).toBeGreaterThan(looks), 10_000);
     expect(count("similar events updated")).toBe(runs);
   } finally {
+    await queue.close();
     await worker.stop();
   }
   expect(await shown()).toBe(8);
