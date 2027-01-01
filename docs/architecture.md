@@ -134,7 +134,7 @@ Feeds often break the standard. What happens then:
 | `CLASS` has an unknown value | Private, as the standard asks |
 | A single additional date has its own duration, or a change applies to "this and all following" dates | The duration is ignored; only that one date changes |
 
-`problems` reports all of this except the one-day event and `CLASS`. It belongs into the source's run history.
+`problems` reports all of this except the one-day event and `CLASS`. They belong in the source's run history.
 
 **Time zone names** are resolved in this order: IANA name, IANA name behind a prefix (`/mozilla.org/…/Europe/Berlin`), Windows name, location named in the file's own definition (`VTIMEZONE`). The runtime then supplies the rules. If the name stays unknown but the definition behaves like the source's default zone, that zone is used. Otherwise its offset at the start of the event applies, which is wrong for a series that crosses a clock change and is therefore reported. Without any definition the default zone applies, also reported.
 
