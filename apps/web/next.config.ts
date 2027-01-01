@@ -10,7 +10,7 @@ const config: NextConfig = {
   outputFileTracingRoot: workspaceRoot,
   turbopack: { root: workspaceRoot },
   // Workspace packages export TypeScript sources.
-  transpilePackages: ["@calmeleon/core", "@calmeleon/db"],
+  transpilePackages: ["@calmeleon/core", "@calmeleon/db", "@calmeleon/pipeline"],
   poweredByHeader: false,
 };
 

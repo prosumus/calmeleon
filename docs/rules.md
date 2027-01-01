@@ -2,7 +2,7 @@
 
 Rules are edited graphically. Behind the editor, a rule set is one document with four sections, applied in this order: `filter`, `transform`, `organiser`, `duplicates`. It is shown here as YAML, which is also the import and export format.
 
-> **State:** all sections are checked, and the worker applies the active rule set after every sync. The editor and the page for the review list are still missing. All similarity values are provisional, because no real feeds have been available yet.
+> **State:** all sections are checked, and the worker applies the active rule set after every sync. Versions can be saved, previewed and activated in code, but the editor and the page for the review list are still missing. All similarity values are provisional, because no real feeds have been available yet.
 
 ```yaml
 version: 1
@@ -182,4 +182,18 @@ The `duplicates` section compares two events instead of describing one, so it ge
 
 ## Changing rules
 
-Only admins change rules, because a rule can affect every organisation. A rule set is never edited in place. Saving creates a new draft, which is validated at once. **Preview** runs the draft against the stored events and lists what would change: events dropped, reassigned, newly merged or split. Activating it applies the change, and an older version can be activated again at any time.
+Only admins change rules, because a rule can affect every organisation. A rule set is never edited in place. Saving creates a new draft, which is validated at once.
+
+**Preview** runs the draft and the active rules against the stored events and compares the results. It saves nothing. It lists:
+
+| List | Events that |
+|---|---|
+| `dropped` | disappear, because a rule drops everything behind them |
+| `restored` | were dropped so far and would be published |
+| `reassigned` | get another unit, or none |
+| `merged`, `split` | several events become, or that become several |
+| `changed` | stay one event but get other contents, with the names of the fields |
+
+It also gives the number of possible duplicates before and after, and the rules that could not be used for some events, with the reason.
+
+**Activating** a version applies it to all stored events at once, without fetching any source. The rules in use and the published events change together or not at all. An older version can be activated again at any time; events that come back then have the same IDs as before. Only a version that names a unit which no longer exists is refused: save it as a new draft with the unit corrected.
