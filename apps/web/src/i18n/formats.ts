@@ -10,6 +10,8 @@ export const formats = {
     date: { day: "2-digit", month: "2-digit", year: "numeric" },
     /** Freitag, 1. Januar 2027 */
     fullDate: { weekday: "long", day: "numeric", month: "long", year: "numeric" },
+    /** Januar 2027 */
+    month: { month: "long", year: "numeric" },
     /** 18:30 */
     time: { hour: "2-digit", minute: "2-digit" },
     /** 01.01.2027, 18:30 */

@@ -5,11 +5,14 @@ import { fillIn, logIn } from "./log-in.ts";
 
 const phone = { width: 390, height: 800 };
 
-/** The titles that everybody gets for this place. */
+/** What a visitor sees at this place, in a tab of its own. */
 async function publicTitles(page: Page): Promise<string[]> {
-  const response = await page.request.get("/api/v1/events?location=aula&from=2027-09-01");
-  const { items } = (await response.json()) as { items: { title: string }[] };
-  return items.map(({ title }) => title);
+  const visitor = await page.context().newPage();
+  await visitor.goto("/?location=aula");
+  await expect(visitor.getByRole("heading", { level: 1 })).toBeVisible();
+  const titles = await visitor.getByRole("link", { name: "Chorabend" }).allTextContents();
+  await visitor.close();
+  return titles;
 }
 
 test("an admin corrects an event, hides it and takes everything back", async ({ page }) => {

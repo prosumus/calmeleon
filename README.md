@@ -7,7 +7,7 @@ calmeleon collects calendars from ICS links, cleans them up with configurable ru
 - **Merge duplicates**: the same event from several sources is published once.
 - **Publish** the result through any number of ICS links, each with its own filter.
 
-> **Status: early development.** People can log in to the administration, where admins give rights on organisations. Editors add sources there and see what the worker downloads from them, and maintain the tree of organisations. The worker also applies the active rules and merges duplicates, and editors decide about uncertain ones. Editors also correct published events, and a later sync keeps their corrections. Admins edit the rules graphically and see a preview before they put them into use. Published events can be read through [ICS links](#ics-links) and the [REST API](#rest-api). The pages for published events and the published calendars are still missing. Progress is tracked in the [issues](https://github.com/prosumus/calmeleon/issues), grouped by [epics](https://github.com/prosumus/calmeleon/issues?q=is%3Aissue%20type%3AEpic).
+> **Status: early development.** People can log in to the administration, where admins give rights on organisations. Editors add sources there and see what the worker downloads from them, and maintain the tree of organisations. The worker also applies the active rules and merges duplicates, and editors decide about uncertain ones. Editors also correct published events, and a later sync keeps their corrections. Admins edit the rules graphically and see a preview before they put them into use. Visitors see the published events as a list or by month, and can read them through [ICS links](#ics-links) and the [REST API](#rest-api). The page to create published calendars is still missing. Progress is tracked in the [issues](https://github.com/prosumus/calmeleon/issues), grouped by [epics](https://github.com/prosumus/calmeleon/issues?q=is%3Aissue%20type%3AEpic).
 
 ## Documentation
 
@@ -84,10 +84,10 @@ DELETE FROM "Account" WHERE "userId" IN (SELECT "id" FROM "User" WHERE "role" = 
 
 ## ICS links
 
-Calendar programs can subscribe to
+Calendar programs can subscribe to the events. The button *Abonnieren* in the calendar shows the links:
 
 - `/feeds/<name>.ics`, a published calendar with a fixed filter and a permanent link, and
-- `/feeds/events.ics?unit=example-org/music&category=Concert`, a filter of your own with the parameters `unit`, `category`, `location` and `q` of the REST API. Nothing has to be created for it.
+- `/feeds/events.ics?unit=example-org/music&category=Concert`, a filter of your own with the parameters `unit`, `category`, `location` and `q` of the REST API. The button makes this link from the filter that is set. Nothing has to be created for it.
 
 An event that is in several of them always has the same identifier. There is no page yet to create published calendars.
 

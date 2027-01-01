@@ -3,6 +3,7 @@ import "./globals.css";
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import type { ReactNode } from "react";
 
 import { ClientRouter } from "../src/components/client-router.tsx";
@@ -20,16 +21,18 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang={await getLocale()}>
       <body className="min-h-dvh bg-background text-foreground">
         <NextIntlClientProvider>
-          <ClientRouter>
-            <a
-              href="#content"
-              className="sr-only rounded-xl bg-surface px-4 py-3 focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10"
-            >
-              {t("skipToContent")}
-            </a>
-            <SiteHeader />
-            <div className="mx-auto max-w-7xl px-4 py-8">{children}</div>
-          </ClientRouter>
+          <NuqsAdapter>
+            <ClientRouter>
+              <a
+                href="#content"
+                className="sr-only rounded-xl bg-surface px-4 py-3 focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10"
+              >
+                {t("skipToContent")}
+              </a>
+              <SiteHeader />
+              <div className="mx-auto max-w-7xl px-4 py-8">{children}</div>
+            </ClientRouter>
+          </NuqsAdapter>
         </NextIntlClientProvider>
       </body>
     </html>
