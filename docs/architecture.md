@@ -28,7 +28,8 @@ Versions were checked on 2027-01-01. "Tried" means the packages were installed a
 | HeroUI | `@heroui/react` 3.2 | yes | Needs Tailwind 4 and React 19; also needs `react-aria`, `react-aria-components` and `@internationalized/date` |
 | next-intl | 4.17 | yes | UI texts, German only for now |
 | pg-boss | 12 | yes | Job queue in PostgreSQL |
-| ical.js | 2.2 | yes | Parsing, recurrence and writing ICS; MPL-2.0, usable as a dependency of an MIT project |
+| ical.js | 2.2 | yes | Parsing and writing ICS; MPL-2.0, usable as a dependency of an MIT project |
+| rrule-temporal | 2.4 | yes | Dates of recurring events |
 | Zod | 4.6 | yes | Validation |
 | re2js | 2.13 | yes | Regular expressions in rules, without catastrophic backtracking |
 | `@huggingface/transformers` | 4.4 | yes | Language model for suggestions, on the CPU |
@@ -49,7 +50,8 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 
 | Task | Library | Tried |
 |---|---|---|
-| ICS parsing, recurrence, writing | `ical.js` | yes |
+| ICS parsing and writing | `ical.js` | yes |
+| Dates of recurring events | `rrule-temporal` | yes |
 | Downloading feeds: timeouts, redirects | `got` | yes |
 | Windows names of time zones | `windows-iana` | yes |
 | Blocking internal addresses | `request-filtering-agent` | yes, IPv4, IPv6 and `localhost` |
@@ -102,7 +104,7 @@ flowchart LR
 
 1. **Fetch.** Conditional request (`ETag`, `Last-Modified`) with a timeout and size limit. Unchanged content ends the run. Both values are stored only after the run has succeeded; otherwise the next run would skip a file that was never processed. A feed that is not valid UTF-8 is read in the encoding the server names, otherwise as Windows-1252.
 2. **Parse.** `parseFeed` in `packages/core` cuts the file into events and lets ical.js read each one. A faulty event is skipped and listed in `problems`; a faulty file throws `FeedFormatError`, which fails the run and changes nothing. See [reading ICS](#reading-ics).
-3. **Store.** Each event is saved as delivered, keyed by source, `UID` and `RECURRENCE-ID`, with a content hash. The hash leaves out `raw`, because many servers write a new `DTSTAMP` at every request. This layer is never edited, except that attendees are dropped.
+3. **Store.** Each event is saved as delivered, keyed by source, `UID` and `RECURRENCE-ID`, with a content hash. The hash leaves out `raw`, because many servers write a new `DTSTAMP` at every request. This layer is never edited, except that attendees are dropped. A run stores everything together with its counts, or nothing.
 4. **Apply rules.** The active rule set filters, normalises and assigns the organiser.
 5. **Match.** Events from different sources are compared; see [rules](rules.md#duplicates).
 6. **Merge.** One published event is built per group, taking each field from the source with the highest priority that has it. Editors' corrections are applied last.
@@ -111,7 +113,15 @@ Steps 4 to 6 read only stored data. A rule change therefore re-runs them without
 
 After a sync, a separate job computes [suggestions](machine-learning.md). If it fails or is switched off, the sync result is unaffected.
 
-**Removed events.** If a future event is missing from a complete, valid download, it is marked as removed. Past events stay, because many feeds export only the future. If more than half of a source's future events vanish at once, the run is held for an editor to confirm.
+`createSourceSync` in `apps/worker/src/sync/` does steps 1 to 3 for one source, and `planImport` in `packages/core` decides what changes.
+
+**Removed events.** If a future event is missing from a complete, valid download, it is marked as removed. Past events stay, because many feeds export only the future. A series counts as future until its last date has ended. An event that returns is present again.
+
+**Held runs.** If more than half of a source's future events vanish at once, the run is held for an editor to confirm. Nothing of it is stored, not even its new events: when a server gives all its events new identifiers, they would otherwise appear twice. Every following run is held too, until the events are back or the editor confirms. Confirming starts a sync with `acceptedRemovals`, the number of removals the held run reported. If even more are missing by then, it is held again.
+
+**Run history.** Each run has a `SyncRun`, with counts or an error. The error starts with a stable code such as `timeout: …`, which the UI translates, and never contains the source's URL. A held run has the counts of what it would have done. What the parser reported in `problems` is so far only logged and counted in `skipped`.
+
+**Changed sources.** Changing the link or the time zone of a source forgets `ETag` and `Last-Modified`, so that the next run reads the whole file again. After a change to the parser the same is needed for all sources.
 
 **Corrections by editors.** A correction is stored per event and field, apart from the source events, and survives later syncs. If the source changes a corrected field, the correction stays and the editor is shown the difference. Removing it brings back the source's value.
 
@@ -128,6 +138,8 @@ Feeds often break the standard. What happens then:
 | The end of the file is missing, or it has events but none is readable | The file is refused |
 | An event is not valid or has no usable start | Skipped. It must not count as removed, because it is still in the feed |
 | No `UID` | One is made from start and title. Changing either makes it a new event |
+| The `UID` has more than 500 characters | Skipped. It is part of a database key, whose size is limited |
+| NUL characters | Left out, because PostgreSQL cannot store them |
 | The same `UID` and `RECURRENCE-ID` twice | The higher `SEQUENCE` is kept, then the later change, then the later one in the file |
 | The end is before the start | The end is ignored |
 | An all-day event ends on the day it starts | It lasts that day |

@@ -188,6 +188,17 @@ describe("faulty events", () => {
     ]);
   });
 
+  test("limits the length of identifiers", () => {
+    const text = calendar(
+      ...event(start, `SUMMARY:${"x".repeat(1_000)}`),
+      ...event(start, `UID:${"x".repeat(501)}`),
+    );
+    const { events, problems } = parseFeed(text);
+
+    expect(events.map(({ uid }) => uid.length)).toEqual([500]);
+    expect(problems.map(({ code }) => code)).toEqual(["missing-uid", "invalid-event"]);
+  });
+
   test.each([
     ["the later one in the file", [], [], "B"],
     ["the higher sequence", ["SEQUENCE:10"], ["SEQUENCE:9"], "A"],

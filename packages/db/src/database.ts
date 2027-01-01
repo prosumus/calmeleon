@@ -4,6 +4,7 @@ import { createClient, type ClientOptions, type Queries } from "./client.ts";
 import { createOrgUnitRepository, type OrgUnitRepository } from "./org-units.ts";
 import { createSourceEventRepository, type SourceEventRepository } from "./source-events.ts";
 import { createSourceRepository, type SourceRepository } from "./sources.ts";
+import { createSyncRunRepository, type SyncRunRepository } from "./sync-runs.ts";
 import {
   createUnitMembershipRepository,
   type UnitMembershipRepository,
@@ -14,6 +15,7 @@ export interface Repositories {
   orgUnits: OrgUnitRepository;
   sources: SourceRepository;
   sourceEvents: SourceEventRepository;
+  syncRuns: SyncRunRepository;
   users: UserRepository;
   unitMemberships: UnitMembershipRepository;
   apiTokens: ApiTokenRepository;
@@ -32,6 +34,7 @@ function createRepositories(db: Queries): Repositories {
     orgUnits: createOrgUnitRepository(db),
     sources: createSourceRepository(db),
     sourceEvents: createSourceEventRepository(db),
+    syncRuns: createSyncRunRepository(db),
     users: createUserRepository(db),
     unitMemberships: createUnitMembershipRepository(db),
     apiTokens: createApiTokenRepository(db),

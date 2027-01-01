@@ -56,3 +56,7 @@ test("reads UTF-8 whose lines are folded within a letter", () => {
     "SUMMARY:B\u00fccher\r\nLOCATION:Saal",
   );
 });
+
+test("leaves out NUL characters", () => {
+  expect(decodeFeed(Buffer.from("SUMMARY:A\0B"))).toBe("SUMMARY:AB");
+});
