@@ -40,6 +40,7 @@ for (const path of [
 
 for (const path of [
   "/admin",
+  "/admin/events",
   "/admin/duplicates",
   "/admin/rules",
   "/admin/sources",

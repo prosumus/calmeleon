@@ -1,0 +1,62 @@
+[
+  {
+    "id": "column.public.Event.sourceValues",
+    "label": "Add column \"sourceValues\" to \"Event\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "sourceValues",
+        "table": "Event"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"sourceValues\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Event",
+          "sourceValues"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"sourceValues\" on \"Event\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"sourceValues\"",
+        "sql": "ALTER TABLE \"public\".\"Event\" ADD COLUMN \"sourceValues\" jsonb"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"sourceValues\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Event",
+          "sourceValues"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"sourceValues\" on \"Event\""
+        }
+      },
+      {
+        "description": "verify column \"sourceValues\" has type \"jsonb\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Event",
+          "sourceValues",
+          "jsonb"
+        ]
+      }
+    ]
+  }
+]

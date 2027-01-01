@@ -1,4 +1,4 @@
-import type { AuditEntry, OrgUnit, Source, SyncRun } from "@calmeleon/db";
+import type { AuditEntry, OrgUnit, PublishedEvent, Source, SyncRun } from "@calmeleon/db";
 
 // Rows as the database returns them, for tests of components.
 
@@ -53,5 +53,32 @@ export const auditRow = (changes: Partial<AuditEntry> = {}): AuditEntry => ({
   targetId: "source",
   details: null,
   createdAt: new Date("2027-01-01T11:00:00Z"),
+  ...changes,
+});
+
+export const eventRow = (changes: Partial<PublishedEvent> = {}): PublishedEvent => ({
+  id: "event",
+  title: "Konzert",
+  description: null,
+  location: null,
+  url: null,
+  organizerName: null,
+  categories: [],
+  startsAt: new Date("2027-05-31T22:00:00Z"),
+  endsAt: new Date("2027-06-01T22:00:00Z"),
+  allDay: true,
+  startsOn: "2027-06-01",
+  endsOn: "2027-06-02",
+  timeZone: "Europe/Berlin",
+  status: "confirmed",
+  visibility: "public",
+  recurrence: null,
+  recurrenceId: null,
+  seriesId: null,
+  unitId: null,
+  withdrawnAt: null,
+  sourceValues: null,
+  originId: null,
+  ...timestamps,
   ...changes,
 });

@@ -24,6 +24,15 @@ test("says what was done to what, and by whom", () => {
   expect(html).toContain(texts.unknownActor);
 });
 
+test.each([
+  ["Source", "source.updated", { url: "x", unknown: "x" }, "ICS-Link, unknown"],
+  ["Event", "event.corrected", { title: "x", unitId: "x" }, "Titel, Organisation"],
+])("names the changed fields of a %s", (targetType, action, details, expected) => {
+  const entry = auditRow({ targetType, action, details });
+  const html = renderHtml(<ChangeList changes={[{ entry, actor: "Ada", target: null }]} />);
+  expect(html).toContain(`Geändert: ${expected}`);
+});
+
 test("says when there is nothing", () => {
   expect(renderHtml(<ChangeList changes={[]} />)).toContain(texts.empty);
 });
