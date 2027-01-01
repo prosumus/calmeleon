@@ -34,6 +34,7 @@ for (const path of ["/", "/login", "/login/password", "/nirgendwo"]) {
 for (const path of [
   "/admin",
   "/admin/duplicates",
+  "/admin/rules",
   "/admin/sources",
   "/admin/sources/new",
   "/admin/units",

@@ -8,7 +8,9 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { NotFoundError } from "../../src/server/errors.ts";
 import {
   activateRuleSet,
+  getRuleSet,
   listRuleSets,
+  openRuleEditor,
   previewRuleSet,
   saveRuleSet,
 } from "../../src/server/rule-sets.ts";
@@ -80,10 +82,47 @@ test("a version that does not exist is an error", async () => {
   await expect(activateRuleSet(db, admin, randomUUID(), now)).rejects.toThrow(NotFoundError);
 });
 
+test("the editor starts from a newer draft, else from the rules in use, or from a given version", async () => {
+  const admin = await accessOf("admin");
+  const save = async () => {
+    const result = await saveRuleSet(db, admin, document);
+    if (result.status !== "saved") throw new Error("not saved");
+    return result.ruleSet.id;
+  };
+  const baseId = async (version?: unknown) =>
+    (await openRuleEditor(db, admin, version))?.base?.id ?? null;
+  const [first, second] = [await save(), await save()];
+  expect(await baseId()).toBe(second);
+  await activateRuleSet(db, admin, second, now);
+  expect(await baseId()).toBe(second);
+  expect(await baseId(first)).toBe(first);
+
+  for (const unknown of [randomUUID(), "x", ["a", "b"]]) {
+    expect(await openRuleEditor(db, admin, unknown)).toBeNull();
+    expect(await getRuleSet(db, admin, unknown)).toBeNull();
+  }
+  expect(await getRuleSet(db, admin, first)).toMatchObject({ id: first, status: "draft" });
+});
+
+test("the editor gets the names of the sources, but not their links", async () => {
+  const unit = await db.orgUnits.create({ slug: "city", name: "City", parentId: null });
+  await db.sources.create({
+    slug: "feed",
+    name: "Feed",
+    url: "https://example.org/secret.ics",
+    ownerUnitId: unit.id,
+  });
+  const editor = await openRuleEditor(db, await accessOf("admin"));
+  expect(editor?.sources).toEqual([{ slug: "feed", name: "Feed" }]);
+  expect(editor?.units).toMatchObject([{ slug: "city" }]);
+});
+
 test("editors may not even see the rules", async () => {
   const editor = await accessOf("user");
   for (const attempt of [
     () => listRuleSets(db, editor),
+    () => getRuleSet(db, editor, randomUUID()),
+    () => openRuleEditor(db, editor),
     () => saveRuleSet(db, editor, document),
     () => previewRuleSet(db, editor, randomUUID(), now),
     () => activateRuleSet(db, editor, randomUUID(), now),

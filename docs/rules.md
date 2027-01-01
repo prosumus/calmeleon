@@ -2,7 +2,7 @@
 
 Rules are edited graphically. Behind the editor, a rule set is one document with four sections, applied in this order: `filter`, `transform`, `organiser`, `duplicates`. It is shown here as YAML, which is also the import and export format.
 
-> **State:** all sections are checked, and the worker applies the active rule set after every sync. Versions can be saved, previewed and activated in code, but the editor is still missing. All similarity values are provisional, because no real feeds have been available yet.
+> **State:** admins edit, preview and activate rules in the administration under "Regeln", and the worker applies the active rule set after every sync. All similarity values are provisional, because no real feeds have been available yet.
 
 ```yaml
 version: 1
@@ -168,25 +168,42 @@ A rule set is checked as a whole before it is saved, and all problems are report
 
 ## Graphical editor
 
-The editor is built with [React Query Builder](https://react-querybuilder.js.org/). Each rule is shown as "if these conditions apply, then do this", and rules can be put in order. The editor only reads and writes the document above. The engine, versions and preview do not depend on it, so the library could be replaced without touching existing rules.
+Admins find the editor in the administration under "Regeln". On the left are all rules by section, on the right the one that is open.
 
-Findings from a trial on 2027-01-01 in a Next.js 16.5 production build with React 19 and HeroUI 3:
+- **Conditions** are lines in groups. In a group, all, at least one or none of the conditions must apply ("Alle treffen zu", "Mindestens eine trifft zu", "Keine trifft zu"). Groups can contain groups.
+- **Order.** Rules move up and down with the two arrow buttons. Conditions are dragged by their handle, also into another group, or moved with the arrow keys while the handle has the focus.
+- **Custom expressions.** Choose "Eigener Ausdruck" as the field of a condition, or "Ergebnis eines Ausdrucks" as the kind of assignment. The names of fields and units can be inserted with a click.
+- **Duplicates** compare two events instead of describing one, so these rules have a form of their own.
+- **Problems** appear while typing, at the part they belong to. Saving is possible once there are none.
+- **Undo** covers up to 100 steps, also an import. Unsaved changes are lost when the page is left; the editor asks first.
+- **YAML.** The rules in the editor can be downloaded as a file. Reading a file replaces all rules in the editor and saves nothing. Comments in the file are lost.
 
-- Its controls are replaced by HeroUI's select, input and button, and all labels come from the message file.
-- `all`, `any` and `not` map directly to its data in about 20 lines. Adding, editing and dragging conditions gave the right result.
+The editor shows every document that is valid, including those written by hand. Saving without a change gives the same document.
+
+### How it is built
+
+The editor only reads and writes the document above. The engine, versions and preview do not depend on it, so the library could be replaced without touching existing rules. It is in `apps/web/src/admin/rules/`:
+
+| File | Does |
+|---|---|
+| `conditions.ts` | Converts a condition to the tree of [React Query Builder](https://react-querybuilder.js.org/) and back |
+| `editor-rules.ts` | Does the same for whole rule sets, and finds the part of the editor that each problem belongs to |
+| `editor-state.ts` | Changes, undo and redo, as a pure reducer |
+| `condition-editor.tsx` | React Query Builder with HeroUI's controls |
+| `rule-action.tsx`, `duplicate-form.tsx` | What a rule does, and the form for duplicates; own forms, no library |
+| `version-page.tsx`, `preview.tsx` | A version with its preview and the button that activates it |
+
+- `not: { any: [...] }` is the group "none". Any other `not` is such a group with one entry. A group remembers in `shape` if the document wrote it in a short form, without a list.
+- Every line and group needs a stable `id` before it is passed to the library, and its controls must be defined outside of components. Otherwise a text field loses the focus after the first key. The `id` is not saved.
+- The checks are those of `parseRuleSet` and run in the browser. `@calmeleon/core/rules` holds only what they need, so that the browser does not load the rest of `packages/core`. The server checks again when saving.
 - `@react-querybuilder/dnd` needs all three `react-dnd` packages installed to build, even with another drag-and-drop library.
-- Every condition and group needs a stable `id` before it is passed to the library. Without one, a text field loses focus after the first key. The `id` is not saved in the rule document.
-- Do not use `@react-querybuilder/rules-engine`: its own README calls it "in a very early stage of development". The list of rules and their actions is built from HeroUI components instead.
-
-A condition or an assignment can be switched to "custom expression", which shows a text field for CEL. Errors appear while typing.
-
-The `duplicates` section compares two events instead of describing one, so it gets a small form of its own.
+- Do not use `@react-querybuilder/rules-engine`: its own README calls it "in a very early stage of development".
 
 ## Changing rules
 
-Only admins change rules, because a rule can affect every organisation. A rule set is never edited in place. Saving creates a new draft, which is validated at once.
+Only admins change rules, because a rule can affect every organisation. A rule set is never edited in place. Saving creates a new draft, which is validated at once, and opens its page with the preview. The editor starts from the newest version that is a draft or in use. Any other version can be opened from the list below the editor and edited, which again creates a new one.
 
-**Preview** runs the draft and the active rules against the stored events and compares the results. It saves nothing. It lists:
+**Preview** runs the draft and the active rules against the stored events and compares the results. It saves nothing. The button that activates a version is below its preview. For each kind of change the page shows the first 50 events and the number of all. The preview lists:
 
 | List | Events that |
 |---|---|
