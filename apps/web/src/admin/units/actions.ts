@@ -7,7 +7,7 @@ import { z } from "zod";
 import { requireSession, type Session } from "../../server/current-user.ts";
 import { createUnit, deleteUnit, moveUnit, renameUnit, updateUnit } from "../../server/units.ts";
 import { type ActionState, runAction } from "../action.ts";
-import { addressForm } from "../address/address-input.ts";
+import { addressForm, readAddress } from "../address/address-input.ts";
 import { adminAreaPath } from "../areas.ts";
 import { names } from "../names.ts";
 import { TOP } from "./unit-options.ts";
@@ -19,10 +19,7 @@ const NewUnit = z.object({ ...names, parentId });
 const Names = z.object({ ...names, unitId: z.uuid() });
 const UnitAddress = z
   .object({ ...addressForm, unitId: z.uuid() })
-  .transform(({ unitId, coordinates, ...address }) => ({
-    unitId,
-    address: { ...address, ...coordinates },
-  }));
+  .transform(({ unitId, ...address }) => ({ unitId, address: readAddress(address) }));
 const Move = z.object({ unitId: z.uuid(), parentId });
 
 async function change<Result>(

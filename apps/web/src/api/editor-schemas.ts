@@ -2,7 +2,8 @@ import { eventFilterSchema, ianaName, placeKinds } from "@calmeleon/core";
 import { normaliseFeedUrl } from "@calmeleon/db";
 import { z } from "@hono/zod-openapi";
 
-import { MAX_ADDRESS, mapUrl } from "../admin/address/address-input.ts";
+import { mapUrl } from "../admin/address/address-input.ts";
+import { MAX_ADDRESS } from "../admin/address/address-options.ts";
 import { names } from "../admin/names.ts";
 import { MAX_ALIASES, MAX_PLACE_TEXT } from "../admin/places/place-options.ts";
 import { converted } from "../admin/sources/source-input.ts";

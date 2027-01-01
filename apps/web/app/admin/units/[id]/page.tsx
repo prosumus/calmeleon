@@ -4,6 +4,7 @@ import { z } from "zod";
 import { areaPage } from "../../../../src/admin/area-access.tsx";
 import { areaMetadata } from "../../../../src/admin/area-page.tsx";
 import { UnitPage } from "../../../../src/admin/units/unit-page.tsx";
+import { canLookUpAddresses } from "../../../../src/server/address-lookup.ts";
 import { getUnitDetails } from "../../../../src/server/units.ts";
 
 export const generateMetadata = areaMetadata("units");
@@ -16,6 +17,6 @@ export default areaPage(
       ? await getUnitDetails(database, access, id)
       : null;
     if (!details) notFound();
-    return <UnitPage {...details} />;
+    return <UnitPage {...details} canLookUp={canLookUpAddresses()} />;
   },
 );

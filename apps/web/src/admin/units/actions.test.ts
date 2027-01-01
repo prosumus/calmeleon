@@ -89,6 +89,24 @@ test("an address is passed on, and empty fields remove it", async () => {
   expect(services.updateUnit).toHaveBeenLastCalledWith(database, access, queue, unitId, NO_ADDRESS);
 });
 
+test("coordinates are from Google only as long as nobody changes them", async () => {
+  const sent = {
+    unitId,
+    address: "",
+    coordinates: "50.5, 11.25",
+    mapUrl: "",
+    googlePlaceId: "ChIJ-1",
+    googleCoordinates: "50.5, 11.25",
+  };
+  const sentTo = () => services.updateUnit.mock.lastCall?.[4] as unknown;
+  await updateUnitAddressAction({}, form(sent));
+  expect(sentTo()).toMatchObject({ coordinatesFromGoogle: true, googlePlaceId: "ChIJ-1" });
+  await updateUnitAddressAction({}, form({ ...sent, coordinates: "50.6, 11.25" }));
+  expect(sentTo()).toMatchObject({ latitude: 50.6, coordinatesFromGoogle: false });
+  await updateUnitAddressAction({}, form({ ...sent, coordinates: "", googleCoordinates: "" }));
+  expect(sentTo()).toMatchObject({ latitude: null, coordinatesFromGoogle: false });
+});
+
 test("refused fields are named", async () => {
   const values = { name: " ", slug: "Musik Schule", parentId: "top", unitId };
 

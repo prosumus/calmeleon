@@ -48,6 +48,35 @@ test("an admin adds a town with a building and its rooms", async ({ page }) => {
   await expect(page.getByText("In diesem Ort gibt es noch andere")).toBeVisible();
 });
 
+test("an admin looks up the address of a building", async ({ page }) => {
+  await logIn(page, "admin", "/admin/places");
+  const country = newName();
+  await add(page, [country]);
+  await open(page, country);
+  await add(page, ["Musterstadt"]);
+  await open(page, "Musterstadt");
+  await add(page, ["Schule"], "Gebäude");
+  await open(page, "Schule");
+
+  await page.getByLabel("Straße und Hausnummer").fill("schulstr 2");
+  await page.getByRole("button", { name: "Bei Google nachschlagen" }).click();
+  const found = page.getByRole("button", { name: /^Schulstraße 2, 12345 Musterstadt/ });
+  await expect(found).toBeVisible();
+  await expectAccessible(page);
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await found.click();
+
+  await expect(page.getByLabel("Straße und Hausnummer")).toHaveValue("Schulstraße 2");
+  await expect(page.getByLabel("Koordinaten")).toHaveValue("50.5, 11.25");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Geändert: Google-Maps-Link, Adresse, Koordinaten")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Straße und Hausnummer")).toHaveValue("Schulstraße 2");
+  await expect(page.getByLabel("Koordinaten")).toHaveValue("50.5, 11.25");
+  await expect(page.getByLabel("Google-Maps-Link")).toHaveValue(/query_place_id=ChIJ-school/);
+});
+
 test("an admin decides what a text means", async ({ page }) => {
   const country = newName();
   await logIn(page, "admin", "/admin/places");

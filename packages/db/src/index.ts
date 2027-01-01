@@ -18,6 +18,9 @@ export { maskFeedUrl, normaliseFeedUrl } from "./feed-url.ts";
 export type { EmbeddableEvent, EventVector, StoredVector } from "./event-embeddings.ts";
 export {
   EMBEDDING_QUEUE,
+  ADDRESS_QUEUE,
+  type AddressJob,
+  type AddressResult,
   FEED_TEST_QUEUE,
   JobQueueUnavailableError,
   openJobQueue,
@@ -28,6 +31,7 @@ export {
   SYNC_QUEUE,
   type FeedTestJob,
   type FeedTestResult,
+  type FoundAddress,
   type JobQueue,
   type JobQueueOptions,
   type SyncJob,
