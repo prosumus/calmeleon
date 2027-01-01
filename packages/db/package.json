@@ -5,13 +5,27 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./test/support/test-database.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
+  "dependencies": {
+    "@calmeleon/core": "workspace:*",
+    "@prisma/orm-family-sql": "~8.0.1",
+    "@prisma/orm-framework": "~8.0.1",
+    "@prisma/orm-postgres": "~8.0.1",
+    "@prisma/orm-target-postgres": "~8.0.1",
+    "@prisma/orm-toolchain": "~8.0.1",
+    "@types/pg": "^8.23.1",
+    "pg": "^8.23.1",
+    "temporal-polyfill": "^1.0.9"
+  },
   "devDependencies": {
+    "@testcontainers/postgresql": "^12.2.4",
     "@types/node": "catalog:",
+    "prisma": "~8.0.2",
     "typescript": "catalog:"
   }
 }

@@ -14,6 +14,7 @@ concurrency:
 
 env:
   NEXT_TELEMETRY_DISABLED: "1"
+  PRISMA_DISABLE_TELEMETRY: "1"
 
 jobs:
   format:
@@ -55,6 +56,16 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: pnpm licenses:check
+
+  migrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm db:check
 
   unit:
     runs-on: ubuntu-latest
@@ -107,7 +118,7 @@ jobs:
   # The only check that main requires. Add new jobs to "needs".
   all-checks:
     if: always()
-    needs: [format, lint, types, licenses, unit, integration, build, e2e]
+    needs: [format, lint, types, licenses, migrations, unit, integration, build, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

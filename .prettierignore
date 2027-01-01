@@ -4,6 +4,9 @@ pnpm-lock.yaml
 .next/
 dist/
 coverage/
+# Written by the Prisma CLI
+packages/db/migrations/
+packages/db/prisma/contract.*
 next-env.d.ts
 .devcontainer/
 .github/dependabot.yml

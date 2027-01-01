@@ -1,0 +1,414 @@
+// use prisma-8
+
+// The data model; docs/architecture.md explains it. After a change, emit the contract and
+// plan a migration as described in AGENTS.md.
+//
+// Foreign keys get an index of their own, except those marked `index: false`: there, a unique key
+// already starts with the same column.
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+model mixin Timestamps {
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
+}
+
+// Organisations
+
+/// An organisation or sub-unit. Rules name it by the slugs from the root: "example-org/music".
+model OrgUnit {
+  id               Uuid                @id @onCreate(uuid())
+  slug             String
+  name             String
+  parentId         Uuid?
+  parent           OrgUnit?            @relation(fields: [parentId], references: [id], index: false, onDelete: Restrict)
+  +Timestamps
+
+  children         OrgUnit[]
+  ownedSources     Source[]            @relation("SourceOwner")
+  defaultOfSources Source[]            @relation("SourceDefaultUnit")
+  events           Event[]
+  calendars        PublishedCalendar[]
+  memberships      UnitMembership[]
+
+  @@unique([parentId, slug])
+  // NULL never equals NULL in the constraint above, so the roots need an index of their own.
+  @@index([slug], unique: true, where: sql`"parentId" IS NULL`, name: "OrgUnit_root_slug")
+  @@check(expression: sql`slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`, name: "OrgUnit_slug_format")
+  @@check(expression: sql`"parentId" <> id`, name: "OrgUnit_not_own_parent")
+}
+
+// Import
+
+/// One ICS link. The URL can contain a private token: mask it in logs, never publish it.
+model Source {
+  id                Uuid          @id @onCreate(uuid())
+  /// Name used in rules.
+  slug              String        @unique
+  name              String
+  url               String
+  ownerUnitId       Uuid
+  ownerUnit         OrgUnit       @relation("SourceOwner", fields: [ownerUnitId], references: [id], onDelete: Restrict)
+  /// Unit of events that no organiser rule matches.
+  defaultUnitId     Uuid?
+  defaultUnit       OrgUnit?      @relation("SourceDefaultUnit", fields: [defaultUnitId], references: [id], onDelete: Restrict)
+  /// A paused source is not synchronised.
+  enabled           Boolean       @default(true)
+  intervalMinutes   Int           @default(60)
+  /// In a merged event, the source with the higher number wins.
+  priority          Int           @default(0)
+  /// Used for times without a zone.
+  timeZone          String
+  etag              String?
+  lastModified      String?
+  /// Who allowed publishing, and where that is recorded. Without it nothing is published.
+  publishPermission String?
+  +Timestamps
+
+  syncRuns          SyncRun[]
+  events            SourceEvent[]
+
+  @@check(expression: sql`slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`, name: "Source_slug_format")
+  @@check(expression: sql`"intervalMinutes" > 0`, name: "Source_interval_positive")
+}
+
+enum SyncOutcome {
+  @@type("pg/text@1")
+  Running = "running"
+  Succeeded = "succeeded"
+  /// The server answered that nothing changed.
+  Unchanged = "unchanged"
+  /// Too many events vanished; an editor has to confirm.
+  Held = "held"
+  Failed = "failed"
+}
+
+/// Log of one sync. `error` must not contain the source's URL.
+model SyncRun {
+  id         Uuid        @id @onCreate(uuid())
+  sourceId   Uuid
+  source     Source      @relation(fields: [sourceId], references: [id], index: "SyncRun_source_latest", onDelete: Cascade)
+  startedAt  DateTime
+  finishedAt DateTime?
+  outcome    SyncOutcome @default(Running)
+  received   Int         @default(0)
+  added      Int         @default(0)
+  changed    Int         @default(0)
+  removed    Int         @default(0)
+  /// Faulty events that were left out.
+  skipped    Int         @default(0)
+  error      String?
+
+  @@index([sourceId, sort(startedAt, Desc)], name: "SyncRun_source_latest")
+  @@check(expression: sql`("finishedAt" IS NULL) = (outcome = 'running')`, name: "SyncRun_finished")
+}
+
+/// An event as delivered: `SourceEvent` of packages/core, split into its key, `raw` and the rest.
+/// Only the import writes it; `eventId` is the one derived column.
+model SourceEvent {
+  id                Uuid            @id @onCreate(uuid())
+  sourceId          Uuid
+  source            Source          @relation(fields: [sourceId], references: [id], index: false, onDelete: Cascade)
+  uid               String
+  /// Empty for the event itself. NULL would defeat the unique key.
+  recurrenceId      String          @default("")
+  raw               String
+  /// The parsed fields.
+  data              Jsonb
+  contentHash       String
+  /// When the event was first missing from a complete download.
+  removedAt         DateTime?
+  eventId           Uuid?
+  event             Event?          @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  +Timestamps
+
+  decisionsAsFirst  MatchDecision[] @relation("FirstSourceEvent")
+  decisionsAsSecond MatchDecision[] @relation("SecondSourceEvent")
+
+  @@unique([sourceId, uid, recurrenceId])
+}
+
+// Published events
+enum EventStatus {
+  @@type("pg/text@1")
+  Confirmed = "confirmed"
+  Tentative = "tentative"
+  Cancelled = "cancelled"
+}
+
+enum EventVisibility {
+  @@type("pg/text@1")
+  Public = "public"
+  Private = "private"
+  Confidential = "confidential"
+}
+
+/// A cleaned and merged event, derived from source events and corrections. Subscribers see its
+/// ID as the UID.
+///
+/// `startsAt` and `endsAt` are always set, so that one column sorts and filters all events. For
+/// all-day events `startsOn` and `endsOn` (exclusive) hold the real dates, and the instants are
+/// only midnight in `timeZone`.
+model Event {
+  id            Uuid              @id @onCreate(uuid())
+  title         String
+  description   String?
+  location      String?
+  url           String?
+  /// Name only; addresses are not published.
+  organizerName String?
+  categories    String[]
+  startsAt      DateTime
+  endsAt        DateTime
+  allDay        Boolean           @default(false)
+  startsOn      Date?
+  endsOn        Date?
+  timeZone      String
+  status        EventStatus       @default(Confirmed)
+  visibility    EventVisibility   @default(Public)
+  /// `Recurrence` of packages/core; set on a series.
+  recurrence    Jsonb?
+  /// Set on a changed occurrence of a series, together with the series it belongs to.
+  recurrenceId  String?
+  seriesId      Uuid?
+  series        Event?            @relation(fields: [seriesId], references: [id], index: false, onDelete: Cascade)
+  unitId        Uuid?
+  unit          OrgUnit?          @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  +Timestamps
+
+  exceptions    Event[]
+  sourceEvents  SourceEvent[]
+  corrections   EventCorrection[]
+  occurrences   EventOccurrence[]
+  embeddings    EventEmbedding[]
+  suggestions   Suggestion[]
+
+  @@unique([seriesId, recurrenceId])
+  @@index([startsAt])
+  @@check(expression: sql`"endsAt" >= "startsAt"`, name: "Event_end_after_start")
+  @@check(expression: sql`("startsOn" IS NOT NULL) = "allDay" AND ("endsOn" IS NOT NULL) = "allDay"`, name: "Event_all_day_dates")
+  @@check(expression: sql`("seriesId" IS NULL) = ("recurrenceId" IS NULL)`, name: "Event_exception_of_series")
+}
+
+/// Expanded date of an event within the rolling window. Columns as in `Event`.
+model EventOccurrence {
+  id       Uuid     @id @onCreate(uuid())
+  eventId  Uuid
+  event    Event    @relation(fields: [eventId], references: [id], index: false, onDelete: Cascade)
+  startsAt DateTime
+  endsAt   DateTime
+  startsOn Date?
+  endsOn   Date?
+
+  @@unique([eventId, startsAt])
+  @@index([startsAt])
+  @@index([endsAt])
+  @@check(expression: sql`"endsAt" >= "startsAt"`, name: "EventOccurrence_end_after_start")
+}
+
+/// An editor's value for one field of an event. Empty means that the editor cleared the field.
+model EventCorrection {
+  id          Uuid   @id @onCreate(uuid())
+  eventId     Uuid
+  event       Event  @relation(fields: [eventId], references: [id], index: false, onDelete: Cascade)
+  field       String
+  value       Jsonb?
+  /// What the sources said when the correction was made, to notice later changes.
+  sourceValue Jsonb?
+  editedById  Uuid?
+  editedBy    User?  @relation(fields: [editedById], references: [id], onDelete: SetNull)
+  +Timestamps
+
+  @@unique([eventId, field])
+}
+
+enum MatchVerdict {
+  @@type("pg/text@1")
+  Same = "same"
+  Different = "different"
+}
+
+/// An editor's decision on two source events. The smaller ID comes first, so that a pair exists once.
+model MatchDecision {
+  id          Uuid         @id @onCreate(uuid())
+  firstId     Uuid
+  first       SourceEvent  @relation("FirstSourceEvent", fields: [firstId], references: [id], index: false, onDelete: Cascade)
+  secondId    Uuid
+  second      SourceEvent  @relation("SecondSourceEvent", fields: [secondId], references: [id], onDelete: Cascade)
+  verdict     MatchVerdict
+  decidedById Uuid?
+  decidedBy   User?        @relation(fields: [decidedById], references: [id], onDelete: SetNull)
+  +Timestamps
+
+  @@unique([firstId, secondId])
+  @@check(expression: sql`"firstId" < "secondId"`, name: "MatchDecision_ordered_pair")
+}
+
+// Suggestions
+
+/// Vector of an event's text, computed by one version of the language model.
+model EventEmbedding {
+  id       Uuid                     @id @onCreate(uuid())
+  eventId  Uuid
+  event    Event                    @relation(fields: [eventId], references: [id], index: false, onDelete: Cascade)
+  model    String
+  textHash String
+  vector   Float(storage: float4)[]
+  +Timestamps
+
+  @@unique([eventId, model])
+}
+
+enum SuggestionKind {
+  @@type("pg/text@1")
+  Unit = "unit"
+  Category = "category"
+  Duplicate = "duplicate"
+}
+
+enum SuggestionStatus {
+  @@type("pg/text@1")
+  Open = "open"
+  Accepted = "accepted"
+  Rejected = "rejected"
+}
+
+model Suggestion {
+  id          Uuid             @id @onCreate(uuid())
+  eventId     Uuid
+  event       Event            @relation(fields: [eventId], references: [id], index: false, onDelete: Cascade)
+  kind        SuggestionKind
+  /// ID of the unit or of the other event, or the category.
+  value       String
+  score       Float
+  model       String
+  /// IDs of the similar events behind the suggestion.
+  basedOn     Uuid[]
+  status      SuggestionStatus @default(Open)
+  decidedById Uuid?
+  decidedBy   User?            @relation(fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedAt   DateTime?
+  +Timestamps
+
+  @@unique([eventId, kind, value])
+}
+
+// Rules and publishing
+enum RuleSetStatus {
+  @@type("pg/text@1")
+  Draft = "draft"
+  Active = "active"
+  Archived = "archived"
+}
+
+/// One version of the rules, never edited in place. At most one is active.
+model RuleSet {
+  id          Uuid          @id @onCreate(uuid())
+  version     Int           @unique @default(autoincrement())
+  document    Jsonb
+  status      RuleSetStatus @default(Draft)
+  activatedAt DateTime?
+  createdById Uuid?
+  createdBy   User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  +Timestamps
+
+  @@index([status], unique: true, where: sql`status = 'active'`, name: "RuleSet_one_active")
+}
+
+/// A named filter with its own ICS link.
+model PublishedCalendar {
+  id          Uuid    @id @onCreate(uuid())
+  /// Part of the link, so it must not change.
+  slug        String  @unique
+  name        String
+  ownerUnitId Uuid
+  ownerUnit   OrgUnit @relation(fields: [ownerUnitId], references: [id], onDelete: Restrict)
+  filter      Jsonb
+  enabled     Boolean @default(true)
+  +Timestamps
+
+  @@check(expression: sql`slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`, name: "PublishedCalendar_slug_format")
+}
+
+// Access. User and Session have the columns Better Auth expects.
+enum UserRole {
+  @@type("pg/text@1")
+  /// Edits only within the units of their memberships.
+  User = "user"
+  Admin = "admin"
+}
+
+model User {
+  id                 Uuid              @id @onCreate(uuid())
+  name               String
+  email              String            @unique
+  emailVerified      Boolean           @default(false)
+  image              String?
+  role               UserRole          @default(User)
+  +Timestamps
+
+  sessions           Session[]
+  apiTokens          ApiToken[]
+  memberships        UnitMembership[]  @relation("Member")
+  grantedMemberships UnitMembership[]  @relation("Granter")
+  corrections        EventCorrection[]
+  matchDecisions     MatchDecision[]
+  suggestions        Suggestion[]
+  ruleSets           RuleSet[]
+  auditLog           AuditLog[]
+}
+
+/// Right of a user to edit a unit and everything below it.
+model UnitMembership {
+  id          Uuid    @id @onCreate(uuid())
+  userId      Uuid
+  user        User    @relation("Member", fields: [userId], references: [id], index: false, onDelete: Cascade)
+  unitId      Uuid
+  unit        OrgUnit @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  grantedById Uuid?
+  grantedBy   User?   @relation("Granter", fields: [grantedById], references: [id], onDelete: SetNull)
+  +Timestamps
+
+  @@unique([userId, unitId])
+}
+
+model Session {
+  id        Uuid     @id @onCreate(uuid())
+  token     String   @unique
+  userId    Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  +Timestamps
+}
+
+/// Only the hash of a token is stored.
+model ApiToken {
+  id         Uuid      @id @onCreate(uuid())
+  userId     Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  tokenHash  String    @unique
+  expiresAt  DateTime?
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  +Timestamps
+}
+
+/// What editors and admins changed. Entries outlive the user and the object.
+model AuditLog {
+  id         Uuid               @id @onCreate(uuid())
+  actorId    Uuid?
+  actor      User?              @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  targetType String
+  targetId   String
+  details    Jsonb?
+  createdAt  temporal.CreatedAt
+
+  @@index([targetType, targetId])
+  @@index([createdAt])
+}

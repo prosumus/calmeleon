@@ -31,6 +31,16 @@ pnpm dev      # website on http://localhost:3000, and the worker
 pnpm check    # everything CI checks
 ```
 
+The integration tests start PostgreSQL 18 in Docker. For a database to develop with, run
+
+```sh
+docker run -d --name calmeleon-db -p 5432:5432 -e POSTGRES_PASSWORD=dev postgres:18-alpine
+export DATABASE_URL=postgresql://postgres:dev@localhost:5432/postgres
+pnpm db db migrate   # creates or updates the tables
+```
+
+Web process and worker do not use the database yet. `pnpm db` runs the [Prisma CLI](https://www.prisma.io/docs/cli) for `packages/db`; how to change the data model is described in [AGENTS.md](AGENTS.md#changing-the-data-model).
+
 The end-to-end tests need a browser once: `pnpm playwright install chromium`.
 
 `pnpm test:unit`, `pnpm test:integration` and `pnpm test:e2e` run one kind of test, `pnpm format` formats the code. After `pnpm build`, `pnpm --filter @calmeleon/web start` and `pnpm --filter @calmeleon/worker start` run the production build. `GET /api/health` answers `{"status":"ok"}` while the web process is alive.

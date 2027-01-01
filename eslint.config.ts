@@ -37,7 +37,16 @@ const textAttributes = [
 const tests = ["**/*.test.{ts,tsx}", "**/test/**/*.{ts,tsx}"];
 
 export default defineConfig(
-  globalIgnores(["**/node_modules/", "**/dist/", "**/.next/", "**/coverage/", "**/next-env.d.ts"]),
+  globalIgnores([
+    "**/node_modules/",
+    "**/dist/",
+    "**/.next/",
+    "**/coverage/",
+    "**/next-env.d.ts",
+    // Written by the Prisma CLI
+    "packages/db/migrations/",
+    "packages/db/prisma/",
+  ]),
 
   eslint.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
