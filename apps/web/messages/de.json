@@ -1,0 +1,76 @@
+{
+  "app": {
+    "name": "calmeleon",
+    "description": "Veranstaltungen aus vielen Kalendern an einem Ort.",
+    "skipToContent": "Zum Inhalt springen",
+    "navigation": "Hauptnavigation",
+    "calendar": "Kalender",
+    "admin": "Verwaltung"
+  },
+  "start": {
+    "title": "Veranstaltungen",
+    "today": "Heute ist {date, date, fullDate}.",
+    "empty": "Es sind noch keine Veranstaltungen veröffentlicht."
+  },
+  "errors": {
+    "notFound": {
+      "title": "Seite nicht gefunden",
+      "description": "Die Adresse ist falsch, oder die Seite gibt es nicht mehr.",
+      "toStart": "Zum Kalender"
+    },
+    "unexpected": {
+      "title": "Etwas ist schiefgelaufen",
+      "description": "Die Seite konnte nicht angezeigt werden. Versuchen Sie es noch einmal.",
+      "retry": "Erneut versuchen"
+    }
+  },
+  "admin": {
+    "title": "Verwaltung",
+    "description": "Wählen Sie einen Bereich.",
+    "navigation": "Bereiche der Verwaltung",
+    "notAvailable": "Dieser Bereich ist noch nicht verfügbar.",
+    "groups": {
+      "content": "Inhalte",
+      "setup": "Einrichtung",
+      "access": "Zugang"
+    },
+    "areas": {
+      "events": {
+        "title": "Veranstaltungen",
+        "description": "Veröffentlichte Veranstaltungen ansehen und korrigieren"
+      },
+      "duplicates": {
+        "title": "Dubletten",
+        "description": "Entscheiden, ob zwei Einträge dieselbe Veranstaltung sind"
+      },
+      "suggestions": {
+        "title": "Vorschläge",
+        "description": "Vorgeschlagene Organisationen und Kategorien prüfen"
+      },
+      "calendars": {
+        "title": "Kalender",
+        "description": "Gefilterte Kalender zum Abonnieren anbieten"
+      },
+      "sources": {
+        "title": "Quellen",
+        "description": "ICS-Links verwalten und abrufen"
+      },
+      "units": {
+        "title": "Organisationen",
+        "description": "Organisationen und ihre Untereinheiten pflegen"
+      },
+      "rules": {
+        "title": "Regeln",
+        "description": "Festlegen, wie Veranstaltungen gefiltert und zugeordnet werden"
+      },
+      "users": {
+        "title": "Benutzer und Rechte",
+        "description": "Festlegen, wer welche Organisation bearbeiten darf"
+      },
+      "api-tokens": {
+        "title": "API-Schlüssel",
+        "description": "Zugänge für andere Programme verwalten"
+      }
+    }
+  }
+}
