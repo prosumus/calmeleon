@@ -13,6 +13,12 @@ import type {
 import type { FeedProblemCode } from "./parsed-feed.ts";
 import type { ZoneResolver } from "./zones.ts";
 
+/** Starts the identifiers made for events without a `UID`. */
+export const MISSING_UID_PREFIX = "missing-uid:";
+
+/** Identifiers are database keys, whose size is limited. The standard recommends 255 bytes. */
+const MAX_UID_LENGTH = 500;
+
 export interface EventContext {
   resolveZone: ZoneResolver;
   /** For times without a time zone. */
@@ -48,8 +54,10 @@ export function parseEvent(lines: readonly string[], context: EventContext): Par
   let uid = readText(component, "uid");
   if (!uid) {
     problems.add("missing-uid");
-    uid = `missing-uid:${time.allDay ? time.startsOn : time.startsAt}:${title ?? ""}`;
+    const start = time.allDay ? time.startsOn : time.startsAt;
+    uid = `${MISSING_UID_PREFIX}${start}:${title ?? ""}`.slice(0, MAX_UID_LENGTH);
   }
+  if (uid.length > MAX_UID_LENGTH) throw new Error("The identifier is too long");
 
   const recurrenceIdProperty = component.getFirstProperty("recurrence-id");
   if (recurrenceIdProperty?.getFirstParameter("range")) problems.add("ignored-range");

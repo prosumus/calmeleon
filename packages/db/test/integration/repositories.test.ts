@@ -254,3 +254,27 @@ describe("a transaction", () => {
     expect(await db.orgUnits.get(unit.id)).toEqual(unit);
   });
 });
+
+describe("sync runs", () => {
+  test("are started, finished and listed with the newest first", async () => {
+    const source = await createSource();
+    const [first, second] = [new Date("2027-01-01T10:00:00Z"), new Date("2027-01-01T11:00:00Z")];
+    const older = await db.syncRuns.start(source.id, first);
+    const newer = await db.syncRuns.start(source.id, second);
+    expect(older).toMatchObject({ outcome: "running", finishedAt: null });
+
+    const finished = await db.syncRuns.finish(older.id, { outcome: "unchanged" }, second);
+    expect(finished).toMatchObject({ id: older.id, outcome: "unchanged", finishedAt: second });
+    expect(await db.syncRuns.listBySource(source.id)).toEqual([newer, finished]);
+    expect(await db.syncRuns.listBySource(source.id, 1)).toEqual([newer]);
+  });
+
+  test("disappear with their source", async () => {
+    const source = await createSource();
+    const run = await db.syncRuns.start(source.id, new Date());
+    await db.sources.delete(source.id);
+
+    expect(await db.syncRuns.finish(run.id, { outcome: "unchanged" }, new Date())).toBeNull();
+    expect(await db.sources.lock(source.id)).toBe(false);
+  });
+});

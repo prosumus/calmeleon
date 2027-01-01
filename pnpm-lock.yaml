@@ -312,6 +312,9 @@ importers:
       '@calmeleon/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@calmeleon/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       got:
         specifier: ^16.3.2
         version: 16.3.2
@@ -337,6 +340,9 @@ importers:
       ical.js:
         specifier: ^2.2.1
         version: 2.2.1
+      rrule-temporal:
+        specifier: ^2.4.0
+        version: 2.4.0
       windows-iana:
         specifier: ^5.1.0
         version: 5.1.0
@@ -4344,6 +4350,9 @@ packages:
     resolution: {integrity: sha512-H0C5vEUKNnSf+RE2ZAx4VHMOX8taWVXwTaQTXVvluKxJyew/IBeyK+WzAIobk4CkV7RGkxb43SVnggpsk4O3MQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
+
+  rrule-temporal@2.4.0:
+    resolution: {integrity: sha512-uz/NIWq5ZHB2dnOAtWaRWqxd4B+6aA4/NTYMB709qGYAA3VkT6PmnhvHHRyXffb+Mh2nPFoKoLD5Y0OdDargew==}
 
   run-applescript@7.1.0:
     resolution: {integrity: sha512-DPe5pVFaAsinSaV6QjQ6gdiedWDcRCbUuiQfQa2wmWV7+xC9bGulGI8+TdRmoFkAPaBXk8CrAbnlY2ISniJ47Q==}
@@ -8687,6 +8696,10 @@ snapshots:
       '@rolldown/binding-wasm32-wasi': 1.6.0
       '@rolldown/binding-win32-arm64-msvc': 1.6.0
       '@rolldown/binding-win32-x64-msvc': 1.6.0
+
+  rrule-temporal@2.4.0:
+    dependencies:
+      temporal-spec: 1.0.1
 
   run-applescript@7.1.0: {}
 
