@@ -81,14 +81,14 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 ## Repository layout
 
 ```
-apps/web         Next.js: UI, /api/v1, /feeds
-apps/worker      Scheduler and sync jobs
-packages/core    Parsing, rules, matching, merging: pure functions, no I/O
-packages/ml      Language model and suggestions, behind an interface
-packages/db      Prisma contract, migrations, repositories
+apps/web          Next.js: UI, /api/v1, /feeds
+apps/worker       Scheduler and sync jobs
+packages/core     Parsing, rules, matching, merging: pure functions, no I/O
+packages/ml       Language model and suggestions, behind an interface
+packages/db       Prisma contract, migrations, repositories
 packages/pipeline Builds and stores the published events; used by web and worker
-deploy/helm      Helm chart
-docs             Documentation
+deploy/helm       Helm chart
+docs              Documentation
 ```
 
 `packages/core` must not import Prisma, Next.js or network code. That keeps the rules and matching logic testable without a database, and `packages/db` is the only place that knows Prisma. pnpm workspaces tie the packages together, and lint enforces who may import what.
