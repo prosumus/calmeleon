@@ -57,3 +57,6 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 49 | 2027-01-01 | Accept `postgres` and `tweetnacl` (Unlicense) | Proposed | The licence puts them in the public domain without conditions; only the Prisma CLI and the tests use them |
 | 50 | 2027-01-01 | `rrule-temporal` for the dates of recurring events | Proposed | With a rule that never matches, such as 30 February, ical.js runs forever and would block the worker; `rrule-temporal` stops, and it calculates with `Temporal` and time zones |
 | 51 | 2027-01-01 | A held run stores nothing, and a confirmation is only valid up to the number of removals the editor saw | Proposed | Storing only the new events would show them twice when a server renames all of them |
+| 52 | 2027-01-01 | `containsWord` as an additional operator for whole words | Proposed | `contains` finds "intern" in "Internationales", and `\b` in RE2 syntax does not know umlauts |
+| 53 | 2027-01-01 | Expressions may use only a list of functions, and repeat only over `categories` without nesting | Proposed | The CEL library limits the size of an expression but not its running time or memory |
+| 54 | 2027-01-01 | A failed expression makes the whole condition unknown instead of false | Proposed | With false, `not` would turn a mistake into a match and could drop events |

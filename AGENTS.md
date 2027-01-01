@@ -2,7 +2,7 @@
 
 calmeleon synchronises ICS calendars, applies rules for organisers and duplicates, and publishes the result.
 
-**Status: early development.** The workspace, the UI shell with an empty administration, the data model with its first repositories and an empty worker exist. `createSourceSync` in `apps/worker/src/sync/` fetches one source and stores its events, but nothing calls it yet. Features follow issue by issue.
+**Status: early development.** The workspace, the UI shell with an empty administration, the data model with its first repositories and an empty worker exist. `createSourceSync` in `apps/worker/src/sync/` fetches one source and stores its events, and `packages/core/src/rules/` runs all rules except `duplicates`, but nothing calls either of them yet. Features follow issue by issue.
 
 ## Commands
 
@@ -34,6 +34,8 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 - New CI jobs go into `needs` of `all-checks` in `.github/workflows/ci.yml`; that is the one check `main` requires.
 - Keep Next.js files such as `page.tsx` and `layout.tsx` to composition and put logic into modules with unit tests. Those files and the worker's `main.ts` are not counted in the coverage.
 - Keep `main.ts` of the worker to wiring; logic goes into modules that can be tested.
+- **Rules:** check a document with `parseRuleSet` or `parseRuleSetYaml` before it is saved, and run it with `createRuleEngine`, once per rule set and not per event. Both need the paths from `unitPaths`. A new operator, field or problem code needs its schema in `rule-set.ts`, its meaning in `engine.ts` and a line in `docs/rules.md`.
+- **Patterns and expressions from rules** run only through `compilePattern` and `compileExpression`, never through `RegExp` or the CEL library directly. Before you allow another CEL function, make sure that it cannot repeat or make texts grow.
 - Apps reach the database through `openDatabase()` from `@calmeleon/db` and its repositories, one file per model in `packages/db/src/`. Add methods there when a feature needs them. Writes that belong together go into `database.transaction((repositories) => …)`.
 
 ## Changing the data model
