@@ -1,0 +1,256 @@
+import { randomUUID } from "node:crypto";
+
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+
+import { openDatabase, OrgUnitCycleError, type Database } from "../../src/index.ts";
+import { sourceEvent } from "../support/events.ts";
+import { startTestDatabase, type TestDatabase } from "../support/test-database.ts";
+
+let server: TestDatabase;
+let db: Database;
+
+beforeAll(async () => {
+  server = await startTestDatabase();
+  db = openDatabase({ url: server.url });
+});
+afterAll(async () => {
+  await db?.close();
+  await server?.stop();
+});
+
+const UNIQUE_VIOLATION = { sqlState: "23505" };
+const CHECK_VIOLATION = { sqlState: "23514" };
+const RESTRICT_VIOLATION = { sqlState: "23001" };
+
+const slug = () => `test-${randomUUID()}`;
+const createUnit = (parentId: string | null = null) =>
+  db.orgUnits.create({ slug: slug(), name: "Unit", parentId });
+
+async function createSource() {
+  const owner = await createUnit();
+  return db.sources.create({
+    slug: slug(),
+    name: "City feed",
+    url: "https://example.org/feed.ics",
+    ownerUnitId: owner.id,
+  });
+}
+
+describe("organisation units", () => {
+  test("are created, read, changed and deleted", async () => {
+    const parent = await createUnit();
+    const unit = await createUnit(parent.id);
+    expect(await db.orgUnits.get(unit.id)).toEqual(unit);
+    expect(await db.orgUnits.list()).toEqual(expect.arrayContaining([parent, unit]));
+
+    const renamed = await db.orgUnits.update(unit.id, { name: "Music" });
+    expect(renamed).toMatchObject({ id: unit.id, name: "Music", parentId: parent.id });
+
+    expect(await db.orgUnits.delete(unit.id)).toBe(true);
+    expect(await db.orgUnits.get(unit.id)).toBeNull();
+  });
+
+  test("that do not exist are reported", async () => {
+    const id = randomUUID();
+    const parent = await createUnit();
+
+    expect(await db.orgUnits.get(id)).toBeNull();
+    expect(await db.orgUnits.update(id, { name: "New" })).toBeNull();
+    expect(await db.orgUnits.update(id, { parentId: parent.id })).toBeNull();
+    expect(await db.orgUnits.delete(id)).toBe(false);
+    expect(await db.orgUnits.listSubtreeIds(id)).toEqual([]);
+  });
+
+  test("share a slug only below different parents", async () => {
+    const [first, second] = [await createUnit(), await createUnit()];
+    const input = { slug: "music", name: "Music" };
+    await db.orgUnits.create({ ...input, parentId: first.id });
+    await db.orgUnits.create({ ...input, parentId: second.id });
+
+    await expect(db.orgUnits.create({ ...input, parentId: first.id })).rejects.toMatchObject(
+      UNIQUE_VIOLATION,
+    );
+    await expect(
+      db.orgUnits.create({ slug: first.slug, name: "Root", parentId: null }),
+    ).rejects.toMatchObject(UNIQUE_VIOLATION);
+  });
+
+  test.each(["", "Music", "a/b", "-a", "a--b"])("refuse the slug %o", async (invalid) => {
+    await expect(
+      db.orgUnits.create({ slug: invalid, name: "Unit", parentId: null }),
+    ).rejects.toMatchObject(CHECK_VIOLATION);
+  });
+
+  test("know everything below them", async () => {
+    const root = await createUnit();
+    const child = await createUnit(root.id);
+    const grandchild = await createUnit(child.id);
+    const sibling = await createUnit(root.id);
+
+    const ids = await db.orgUnits.listSubtreeIds(root.id);
+    expect(ids.toSorted()).toEqual([root.id, child.id, grandchild.id, sibling.id].toSorted());
+    expect(await db.orgUnits.listSubtreeIds(sibling.id)).toEqual([sibling.id]);
+  });
+
+  test("move in the tree, but never below themselves", async () => {
+    const root = await createUnit();
+    const child = await createUnit(root.id);
+    const grandchild = await createUnit(child.id);
+
+    await expect(db.orgUnits.update(root.id, { parentId: grandchild.id })).rejects.toBeInstanceOf(
+      OrgUnitCycleError,
+    );
+    await expect(db.orgUnits.update(root.id, { parentId: root.id })).rejects.toBeInstanceOf(
+      OrgUnitCycleError,
+    );
+
+    expect(await db.orgUnits.update(grandchild.id, { parentId: root.id })).toMatchObject({
+      parentId: root.id,
+    });
+    expect(await db.orgUnits.update(child.id, { parentId: null })).toMatchObject({
+      parentId: null,
+    });
+  });
+
+  test("do not form a cycle when two are moved at the same time", async () => {
+    const [first, second] = [await createUnit(), await createUnit()];
+
+    const results = await Promise.allSettled([
+      db.orgUnits.update(first.id, { parentId: second.id }),
+      db.orgUnits.update(second.id, { parentId: first.id }),
+    ]);
+
+    expect(results.map(({ status }) => status).toSorted()).toEqual(["fulfilled", "rejected"]);
+  });
+
+  test("stay while something belongs to them", async () => {
+    const parent = await createUnit();
+    await createUnit(parent.id);
+    const source = await createSource();
+
+    await expect(db.orgUnits.delete(parent.id)).rejects.toMatchObject(RESTRICT_VIOLATION);
+    await expect(db.orgUnits.delete(source.ownerUnitId)).rejects.toMatchObject(RESTRICT_VIOLATION);
+  });
+});
+
+describe("sources", () => {
+  test("are created with defaults, read, changed and deleted", async () => {
+    const source = await createSource();
+    expect(source).toMatchObject({
+      enabled: true,
+      intervalMinutes: 60,
+      priority: 0,
+      timeZone: "Europe/Berlin",
+      defaultUnitId: null,
+      etag: null,
+      publishPermission: null,
+    });
+    expect(await db.sources.get(source.id)).toEqual(source);
+    expect(await db.sources.getBySlug(source.slug)).toEqual(source);
+    expect(await db.sources.list()).toContainEqual(source);
+
+    const changes = { enabled: false, etag: '"abc"', timeZone: "Europe/Vienna" };
+    expect(await db.sources.update(source.id, changes)).toMatchObject(changes);
+
+    expect(await db.sources.delete(source.id)).toBe(true);
+    expect(await db.sources.get(source.id)).toBeNull();
+    expect(await db.sources.delete(source.id)).toBe(false);
+  });
+
+  test("have a unique slug and a positive interval", async () => {
+    const { slug: taken, ownerUnitId, id } = await createSource();
+    const input = { slug: taken, name: "Other", url: "https://example.org/b.ics", ownerUnitId };
+
+    await expect(db.sources.create(input)).rejects.toMatchObject(UNIQUE_VIOLATION);
+    await expect(db.sources.update(id, { intervalMinutes: 0 })).rejects.toMatchObject(
+      CHECK_VIOLATION,
+    );
+  });
+});
+
+describe("source events", () => {
+  const store = (sourceId: string, changes = {}, contentHash = "1") =>
+    db.sourceEvents.upsert({ sourceId, event: sourceEvent(changes), contentHash });
+
+  test("come back as delivered", async () => {
+    const source = await createSource();
+    const event = sourceEvent({ title: "Café „Größe“ 🎷\nsecond line" });
+    const stored = await db.sourceEvents.upsert({ sourceId: source.id, event, contentHash: "1" });
+
+    expect(stored).toMatchObject({ sourceId: source.id, event, removedAt: null, eventId: null });
+    expect(await db.sourceEvents.get(stored.id)).toEqual(stored);
+    expect(await db.sourceEvents.get(randomUUID())).toBeNull();
+  });
+
+  test("are replaced by a later delivery instead of stored twice", async () => {
+    const source = await createSource();
+    const first = await store(source.id);
+    const second = await store(source.id, { title: "New title" }, "2");
+
+    expect(second).toMatchObject({ id: first.id, contentHash: "2", createdAt: first.createdAt });
+    expect(second.event.title).toBe("New title");
+    expect(await db.sourceEvents.listBySource(source.id)).toEqual([second]);
+  });
+
+  test("are kept apart by source, UID and RECURRENCE-ID", async () => {
+    const [source, other] = [await createSource(), await createSource()];
+    const exception = { recurrenceId: "2027-04-04T16:00:00Z", recurrence: null };
+    await store(source.id);
+    await store(source.id, exception);
+    await store(source.id, exception);
+    await store(source.id, { uid: "a@example.org" });
+    await store(other.id);
+
+    const events = await db.sourceEvents.listBySource(source.id);
+    expect(events.map(({ event }) => [event.uid, event.recurrenceId])).toEqual([
+      ["a@example.org", null],
+      ["concert@example.org", null],
+      ["concert@example.org", "2027-04-04T16:00:00Z"],
+    ]);
+  });
+
+  test("are marked as removed once, until they are delivered again", async () => {
+    const source = await createSource();
+    const { id } = await store(source.id);
+    const removedAt = new Date("2027-01-05T10:00:00Z");
+
+    expect(await db.sourceEvents.markRemoved([id], removedAt)).toBe(1);
+    expect(await db.sourceEvents.markRemoved([id], new Date("2027-01-06T10:00:00Z"))).toBe(0);
+    expect(await db.sourceEvents.get(id)).toMatchObject({ removedAt });
+    expect(await db.sourceEvents.markRemoved([], removedAt)).toBe(0);
+
+    expect(await store(source.id)).toMatchObject({ id, removedAt: null });
+  });
+
+  test("disappear together with their source", async () => {
+    const source = await createSource();
+    const { id } = await store(source.id);
+    await db.sources.delete(source.id);
+
+    expect(await db.sourceEvents.get(id)).toBeNull();
+  });
+});
+
+describe("a transaction", () => {
+  test("keeps all writes or none", async () => {
+    const failed = slug();
+    await expect(
+      db.transaction(async (tx) => {
+        const unit = await tx.orgUnits.create({ slug: failed, name: "Unit", parentId: null });
+        await tx.orgUnits.update(
+          (await tx.orgUnits.create({ slug: "a", name: "A", parentId: unit.id })).id,
+          {
+            parentId: unit.id,
+          },
+        );
+        throw new Error("stop");
+      }),
+    ).rejects.toThrow("stop");
+    expect((await db.orgUnits.list()).map((unit) => unit.slug)).not.toContain(failed);
+
+    const unit = await db.transaction((tx) =>
+      tx.orgUnits.create({ slug: slug(), name: "Unit", parentId: null }),
+    );
+    expect(await db.orgUnits.get(unit.id)).toEqual(unit);
+  });
+});

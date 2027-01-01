@@ -2,7 +2,7 @@
 
 calmeleon synchronises ICS calendars, applies rules for organisers and duplicates, and publishes the result.
 
-**Status: empty application.** The workspace, an empty web process and an empty worker exist; features follow issue by issue.
+**Status: no features yet.** The workspace, the data model with its first repositories, an empty web process and an empty worker exist; features follow issue by issue.
 
 ## Commands
 
@@ -16,7 +16,9 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 | `pnpm format` | Format code; Markdown is left alone |
 | `pnpm test:unit` | Unit tests. One file: `pnpm vitest run --project unit <path>` |
 | `pnpm licenses:check` | Refuse dependencies whose licence does not fit an MIT project |
-| `pnpm test:integration` | Build, then integration tests. Without a new build: `pnpm vitest run --project integration <path>` |
+| `pnpm db <command>` | Prisma CLI for `packages/db`, see [below](#changing-the-data-model) |
+| `pnpm db:check` | Check that the migration files are intact |
+| `pnpm test:integration` | Needs Docker. Build, then integration tests. Without a new build: `pnpm vitest run --project integration <path>` |
 | `pnpm test:coverage` | Build, then unit and integration tests with the coverage limits |
 | `pnpm test:e2e` | Build, then Playwright. Once: `pnpm playwright install chromium`, or set `PLAYWRIGHT_CHROMIUM_PATH` to an installed Chromium |
 
@@ -30,6 +32,17 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 - New CI jobs go into `needs` of `all-checks` in `.github/workflows/ci.yml`; that is the one check `main` requires.
 - Keep Next.js files such as `page.tsx` and `layout.tsx` to composition and put logic into modules with unit tests. Those files and the worker's `main.ts` are not counted in the coverage.
 - Keep `main.ts` of the worker to wiring; logic goes into modules that can be tested.
+- Apps reach the database through `openDatabase()` from `@calmeleon/db` and its repositories, one file per model in `packages/db/src/`. Add methods there when a feature needs them. Writes that belong together go into `database.transaction((repositories) => …)`.
+
+## Changing the data model
+
+1. Edit `packages/db/prisma/contract.prisma`.
+2. `pnpm db contract emit`. Stop if it fails: the next step would use the previous contract.
+3. `pnpm db migration plan --name <name>`, then read the new folder in `packages/db/migrations/app/`.
+4. `pnpm db migration ref set db <new folder>`, so that the next plan starts there. `pnpm db db migrate` does the same while it updates the database in `DATABASE_URL`.
+5. Commit `contract.json`, `contract.d.ts` and everything in `migrations/`. Never edit these by hand, and never change a migration that is on `main`.
+
+Only one open pull request may change the data model. If `main` got another migration meanwhile, delete yours, merge `main`, and repeat from step 2.
 
 ## Read first
 
@@ -65,8 +78,8 @@ These are checked by lint where possible; `test/boundaries.test.ts` proves it.
 
 ## Where your training data is probably wrong
 
-- **Prisma 8 is not Prisma 7.** There is no `@prisma/client`, `prisma generate` or `prisma migrate`. Edit `contract.prisma`, then run `prisma contract emit`, `prisma migration plan --name <name>` and `prisma db migrate`. Commit `contract.json`, `contract.d.ts` and `migrations/`. Queries look like `db.orm.public.Event.where({ … }).all()`. Use `@onCreate(uuid())`, not `@default(uuid())`. Look things up at <https://www.prisma.io/docs/llms.txt>, and ignore pages under `/v6/` or `/v7/`.
-- After a failed `contract emit`, `migration plan` still uses the previous contract. Check that emit succeeded before planning.
+- **Prisma 8 is not Prisma 7.** There is no `@prisma/client`, `prisma generate` or `prisma migrate`. The steps are [above](#changing-the-data-model). Queries look like `db.orm.public.Event.where({ … }).all()`. Use `@onCreate(uuid())`, not `@default(uuid())`. Look things up at <https://www.prisma.io/docs/llms.txt>, and ignore pages under `/v6/` or `/v7/`.
+- In `contract.prisma`, a unique key treats two `NULL` values as different. Database errors carry `sqlState`, for example `23505` for a unique key.
 - **HeroUI 3 is not HeroUI 2.** There is no `HeroUIProvider`, and styles come from `@import "@heroui/styles"` after Tailwind.
 - **Tailwind CSS 4** is configured in CSS, not in `tailwind.config.js`.
 - **TypeScript stays at 6.0** until `typescript-eslint` accepts 7.

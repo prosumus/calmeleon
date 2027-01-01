@@ -23,7 +23,7 @@ Versions were checked on 2027-01-01. "Tried" means the packages were installed a
 | TypeScript | **6.0.x**, not 7 | yes | 7.1 is current, but `typescript-eslint` 8.79 requires `<6.1.0` |
 | Next.js / React | 16.5 / 19.3 | yes | App Router |
 | Prisma ORM | 8.0 | yes | Generally available for PostgreSQL only; PostgreSQL 15 or newer |
-| PostgreSQL | 18 | no (16 tried) | Community support until November 2030 |
+| PostgreSQL | 18 | yes | Community support until November 2030 |
 | Tailwind CSS | 4.3 | yes | |
 | HeroUI | `@heroui/react` 3.2 | yes | Needs Tailwind 4 and React 19; also needs `react-aria`, `react-aria-components` and `@internationalized/date` |
 | next-intl | 4.17 | yes | UI texts, German only for now |
@@ -126,23 +126,33 @@ After a sync, a separate job computes [suggestions](machine-learning.md). If it 
 | Model | Purpose | Key fields |
 |---|---|---|
 | `OrgUnit` | Organisation or sub-unit | `slug`, `name`, `parentId` |
-| `Source` | One ICS link | `ownerUnitId`, `url`, `intervalMinutes`, `priority`, `defaultUnitId`, `timeZone`, `etag`, `publishPermission` |
+| `Source` | One ICS link | `slug`, `ownerUnitId`, `url`, `enabled`, `intervalMinutes`, `priority`, `defaultUnitId`, `timeZone`, `etag`, `lastModified`, `publishPermission` |
 | `SyncRun` | Log of one sync | `sourceId`, `outcome`, counts, `error` |
-| `SourceEvent` | Event as delivered | `sourceId` + `uid` + `recurrenceId` (unique), `raw`, `contentHash`, `removedAt`, `eventId` |
-| `Event` | Published event | `title`, `startsAt`, `endsAt`, `allDay`, `timeZone`, `location`, `categories`, `unitId`, `status` |
-| `EventCorrection` | Editor's value for one field of an event | `eventId` + `field` (unique), `value`, `editedBy` |
-| `EventOccurrence` | Expanded date of an event | `eventId`, `startsAt`, `endsAt` |
-| `MatchDecision` | Editor's "same" or "different" for two source events | pair, `verdict`, `decidedBy` |
+| `SourceEvent` | Event as delivered | `sourceId` + `uid` + `recurrenceId` (unique), `raw`, `data`, `contentHash`, `removedAt`, `eventId` |
+| `Event` | Published event | `title`, `startsAt`, `endsAt`, `allDay`, `startsOn`, `endsOn`, `timeZone`, `location`, `categories`, `unitId`, `status`, `visibility`, `recurrence`, `seriesId` + `recurrenceId` (unique) |
+| `EventCorrection` | Editor's value for one field of an event | `eventId` + `field` (unique), `value`, `sourceValue`, `editedBy` |
+| `EventOccurrence` | Expanded date of an event | `eventId` + `startsAt` (unique), `endsAt`, `startsOn`, `endsOn` |
+| `MatchDecision` | Editor's "same" or "different" for two source events | `firstId` + `secondId` (unique), `verdict`, `decidedBy` |
 | `EventEmbedding` | Vector of an event for [suggestions](machine-learning.md) | `eventId` + `model` (unique), `textHash`, `vector` |
-| `Suggestion` | Suggested unit, category or duplicate | `kind`, `value`, `score`, `model`, `status`, `decidedBy` |
+| `Suggestion` | Suggested unit, category or duplicate | `eventId` + `kind` + `value` (unique), `score`, `model`, `basedOn`, `status`, `decidedBy` |
 | `RuleSet` | Version of the rules | `version`, `document`, `status`, `activatedAt` |
 | `PublishedCalendar` | A named filter with its own ICS link; any number of them | `ownerUnitId`, `slug`, `name`, `filter`, `enabled` |
 | `UnitMembership` | Editing right of a user on a unit and everything below it | `userId` + `unitId` (unique), `grantedBy` |
 | `User`, `Session`, `ApiToken`, `AuditLog` | Access and traceability | token hash, role, actor, action |
 
+All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces. Only `OrgUnit`, `Source` and `SourceEvent` have repositories so far; the others get theirs with the features that use them.
+
+- **Names in rules.** A unit's `slug` is unique below its parent, so a unit is named by its path, such as `example-org/music`. A source's `slug` is unique.
+- **Source events** keep the delivered `VEVENT` in `raw` and the parsed fields as JSON in `data`. `recurrenceId` is an empty text instead of `NULL` for the event itself, because a unique key treats two `NULL` values as different.
+- **Times of published events.** `startsAt` and `endsAt` are always set, so one column sorts and filters all events. For an all-day event `startsOn` and `endsOn` (exclusive) hold the real dates, and the instants are only midnight in `timeZone`.
+- **Series.** A changed occurrence is an `Event` of its own with `seriesId` and `recurrenceId`.
+- **Corrections.** `sourceValue` is the value at the time of the correction, which shows later changes by the source. An empty `value` means that the editor cleared the field.
+- **Deleting.** A unit cannot be deleted while it has sub-units, sources or published calendars. A source takes its source events and runs with it. A deleted user's decisions and audit entries stay without a name.
+- `User` and `Session` have the columns Better Auth expects. Further tables it needs are added with the login.
+
 Identifiers are UUIDs. An `Event` keeps its ID when its members change, as long as one of them remains, because that ID is the `UID` subscribers see.
 
-The core of this model (`OrgUnit`, `Source`, `SourceEvent`, `Event`) was tried with Prisma 8. Two differences from Prisma 7 matter here: `uuid()` belongs in `@onCreate(uuid())`, not `@default`, and `upsert` names its unique key in `conflictOn`.
+Two differences from Prisma 7 matter here: `uuid()` belongs in `@onCreate(uuid())`, not `@default`, and `upsert` names its unique key in `conflictOn`.
 
 ## REST API
 

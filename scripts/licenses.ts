@@ -25,6 +25,8 @@ const exceptions = [
   { name: /^spdx-(exceptions|ranges)$/, license: "CC-BY-3.0" },
   // Image library that Next.js loads through sharp. Separate, unchanged shared library.
   { name: /^@img\/sharp-libvips-/, license: "LGPL-3.0-or-later" },
+  // Public domain. Used by the Prisma CLI and by Testcontainers.
+  { name: /^(postgres|tweetnacl)$/, license: "Unlicense" },
 ];
 
 function isAllowed(license: string, name: string): boolean {

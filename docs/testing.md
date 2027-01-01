@@ -14,6 +14,8 @@ Unit tests stand next to the code as `*.test.ts`, integration tests in `<package
 ## Rules
 
 - Integration tests use a real PostgreSQL. The database and Prisma are not mocked.
+- `startTestDatabase()` from `@calmeleon/db/testing` starts an empty PostgreSQL 18 in Docker with all migrations applied. Call it once per test file and stop it at the end.
+- Tests never call the internet. Feeds come from files in `packages/core/test/fixtures`.
 - Tests never call the internet. Feeds come from files in `packages/core/test/fixtures`. `startFeedServer` in `apps/worker/test/feed-server.ts` serves them, or any other answer, on a local port.
 - A bug fix starts with a test that fails because of the bug.
 - Each integration test creates its own data and can run alone.
@@ -50,11 +52,12 @@ Each check is a job in `.github/workflows/ci.yml`. `all-checks` succeeds only if
 | `lint` | `pnpm lint` |
 | `types` | `pnpm typecheck` |
 | `licenses` | `pnpm licenses:check` |
+| `migrations` | `pnpm db:check`: the migration files are intact and connected |
 | `unit` | `pnpm test:unit` |
 | `integration` | `pnpm test:coverage`: integration tests, and the coverage of unit and integration tests together |
 | `build` | `pnpm build` |
 | `e2e` | `pnpm test:e2e` |
 
-`prisma migration check` is added as soon as migrations exist. `pnpm check` runs the same checks locally.
+`pnpm check` runs the same checks locally.
 
 Coverage leaves out files that only run in a separate process: the worker's `main.ts` and Next.js files such as `page.tsx`. Keep logic out of them.

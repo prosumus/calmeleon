@@ -46,3 +46,6 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 38 | 2027-01-01 | ESLint 10 with the Next.js and React Hooks plugins instead of `eslint-config-next` | Proposed | ESLint 9 is no longer supported, and `eslint-config-next` brings plugins that do not accept 10 |
 | 39 | 2027-01-01 | Accept `@img/sharp-libvips` (LGPL-3.0-or-later), `caniuse-lite` (CC-BY-4.0), `spdx-exceptions` and `spdx-ranges` (CC-BY-3.0) | Proposed | libvips is a separate, unchanged shared library that Next.js uses for images; the others are data that only ask for attribution |
 | 40 | 2027-01-01 | `main` requires one check, `all-checks`, that depends on all others | Proposed | New jobs need no change to the repository settings |
+| 41 | 2027-01-01 | Source events are stored as delivered text plus the parsed fields as JSON, not in one column per field | Proposed | They are read only as a whole, and a new parsed field needs no migration |
+| 42 | 2027-01-01 | Published events always have instants; all-day events also have dates, which are the truth | Proposed | One column sorts and filters all events without shifting all-day events |
+| 43 | 2027-01-01 | Accept `postgres` and `tweetnacl` (Unlicense) | Proposed | The licence puts them in the public domain without conditions; only the Prisma CLI and the tests use them |
