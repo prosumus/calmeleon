@@ -150,6 +150,10 @@ After a sync, a separate job computes [suggestions](machine-learning.md). If it 
 - Every occurrence lasts exactly as long as the first one.
 - A rule that is not valid, or that would take too long to calculate, adds no dates; the start and the additional dates remain. One event has at most 2,000 dates in a window.
 
+**Keeping them current.** `updateOccurrences` in `apps/worker/src/occurrences/` has to run in the transaction that changes an event, and a nightly job moves the window for all events. Both write only the differences. Single events have one occurrence, so that one table answers what takes place when; an event outside the window has none.
+
+**Changed occurrences** are events of their own with an occurrence of their own. The series leaves out their original date for good: a Monday that was moved to the Friday before does not come back when the window reaches it. It returns only when the changed occurrence is gone.
+
 ### Reading ICS
 
 Feeds often break the standard. What happens then:
@@ -195,7 +199,7 @@ Feeds often break the standard. What happens then:
 | `User`, `Session`, `Account`, `Verification` | Login, written by Better Auth | role, identity at the provider |
 | `ApiToken`, `AuditLog` | Access for programs, traceability | token hash, actor, action |
 
-All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces. The models for published events, calendars and suggestions have no repositories yet; they get them with the features that use them.
+All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces. Apart from `EventOccurrence`, the models for published events, calendars and suggestions have no repositories yet; they get them with the features that use them.
 
 - **Names in rules.** A unit's `slug` is unique below its parent, so a unit is named by its path, such as `example-org/music`. A source's `slug` is unique.
 - **Rule sets.** A version is never changed after it is saved. Activating one archives the version before it, and the database allows only one active version.

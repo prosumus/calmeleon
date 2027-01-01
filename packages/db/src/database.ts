@@ -3,6 +3,10 @@ import { prismaAdapter } from "@prisma/orm-better-auth";
 import { createApiTokenRepository, type ApiTokenRepository } from "./api-tokens.ts";
 import { createAuditLogRepository, type AuditLogRepository } from "./audit-log.ts";
 import { createClient, type ClientOptions, type Queries } from "./client.ts";
+import {
+  createEventOccurrenceRepository,
+  type EventOccurrenceRepository,
+} from "./event-occurrences.ts";
 import { createOrgUnitRepository, type OrgUnitRepository } from "./org-units.ts";
 import { createRuleSetRepository, type RuleSetRepository } from "./rule-sets.ts";
 import { createSourceEventRepository, type SourceEventRepository } from "./source-events.ts";
@@ -20,6 +24,7 @@ export interface Repositories {
   sourceEvents: SourceEventRepository;
   ruleSets: RuleSetRepository;
   syncRuns: SyncRunRepository;
+  eventOccurrences: EventOccurrenceRepository;
   users: UserRepository;
   unitMemberships: UnitMembershipRepository;
   apiTokens: ApiTokenRepository;
@@ -42,6 +47,7 @@ function createRepositories(db: Queries): Repositories {
     sourceEvents: createSourceEventRepository(db),
     ruleSets: createRuleSetRepository(db),
     syncRuns: createSyncRunRepository(db),
+    eventOccurrences: createEventOccurrenceRepository(db),
     users: createUserRepository(db),
     unitMemberships: createUnitMembershipRepository(db),
     apiTokens: createApiTokenRepository(db),
