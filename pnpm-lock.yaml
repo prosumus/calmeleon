@@ -263,6 +263,9 @@ importers:
       '@calmeleon/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@calmeleon/pipeline':
+        specifier: workspace:*
+        version: link:../../packages/pipeline
       '@heroui/react':
         specifier: ^3.2.9
         version: 3.2.9(@internationalized/date@3.12.4)(react-aria-components@1.23.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-aria@3.54.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
