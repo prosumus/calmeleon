@@ -72,6 +72,10 @@
       "model": "Suggestion",
       "namespace": "public"
     },
+    "SuggestionSetting": {
+      "model": "SuggestionSetting",
+      "namespace": "public"
+    },
     "SyncRun": {
       "model": "SyncRun",
       "namespace": "public"
@@ -3116,6 +3120,132 @@
               "table": "Suggestion"
             }
           },
+          "SuggestionSetting": {
+            "fields": {
+              "checked": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "checkedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "isEnabled": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "kind": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "SuggestionKind",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "requiredDecisions": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "requiredPrecision": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
+              "right": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "checked": {
+                  "column": "checked"
+                },
+                "checkedAt": {
+                  "column": "checkedAt"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "isEnabled": {
+                  "column": "isEnabled"
+                },
+                "kind": {
+                  "column": "kind"
+                },
+                "requiredDecisions": {
+                  "column": "requiredDecisions"
+                },
+                "requiredPrecision": {
+                  "column": "requiredPrecision"
+                },
+                "right": {
+                  "column": "right"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "SuggestionSetting"
+            }
+          },
           "SyncRun": {
             "fields": {
               "added": {
@@ -6046,6 +6176,121 @@
                 }
               ]
             },
+            "SuggestionSetting": {
+              "checks": [
+                {
+                  "expression": "\"kind\" IN ('unit', 'category', 'duplicate')",
+                  "name": "SuggestionSetting_kind_check_06ded4a1",
+                  "prefix": "SuggestionSetting_kind_check"
+                },
+                {
+                  "expression": "\"requiredDecisions\" > 0 AND \"requiredPrecision\" BETWEEN 0 AND 1",
+                  "name": "SuggestionSetting_limits_6bb26fd1",
+                  "prefix": "SuggestionSetting_limits"
+                }
+              ],
+              "columns": {
+                "checked": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "checkedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "isEnabled": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": true
+                  },
+                  "nullable": false
+                },
+                "kind": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "SuggestionKind",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "requiredDecisions": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 200
+                  },
+                  "nullable": false
+                },
+                "requiredPrecision": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0.9
+                  },
+                  "nullable": false
+                },
+                "right": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "kind"
+                  ]
+                }
+              ]
+            },
             "SyncRun": {
               "checks": [
                 {
@@ -6580,10 +6825,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "7b3179d1bcfc7af65bca2fb9b940cceb2b312a8ffd8e2ed91782ee13ea3edd6f"
+    "storageHash": "c8488948a87bb710c166bf26b60d418c819d423d43d812e2bd7c6ff6a912f28e"
   },
   "execution": {
-    "executionHash": "160c5fbc1e366c4a70ca6e9257529883a1c791bda25bdcd5cd68455bb12f7d84",
+    "executionHash": "84645aad0146fd09c06dec4d27d3351ca84345c8b137afdf88c430c0898dabf0",
     "mutations": {
       "defaults": [
         {
@@ -7308,6 +7553,52 @@
           },
           "ref": {
             "entry": "Suggestion",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "SuggestionSetting",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "SuggestionSetting",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "SuggestionSetting",
             "field": "updatedAt",
             "namespace": "public"
           }

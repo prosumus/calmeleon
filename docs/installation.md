@@ -230,6 +230,7 @@ Where the alerts go is set in the Alertmanager. Without the operator, let your o
 | `calmeleon_source_held` | 1 if the last sync waits for the decision of an editor |
 | `calmeleon_sync_runs_total` | Finished syncs by `outcome` since the worker started |
 | `calmeleon_queue_jobs` | Jobs by `queue` and `state` |
+| `calmeleon_suggestions_decided` | [Suggestions](machine-learning.md#when-suggestions-are-shown) that people decided about, by `kind` and `verdict` |
 
 The usual metrics of a Node.js process come with them. The metrics contain the short names of the sources, but never their addresses.
 

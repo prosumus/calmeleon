@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'7b3179d1bcfc7af65bca2fb9b940cceb2b312a8ffd8e2ed91782ee13ea3edd6f'>;
+  StorageHashBase<'c8488948a87bb710c166bf26b60d418c819d423d43d812e2bd7c6ff6a912f28e'>;
 export type ExecutionHash =
-  ExecutionHashBase<'160c5fbc1e366c4a70ca6e9257529883a1c791bda25bdcd5cd68455bb12f7d84'>;
+  ExecutionHashBase<'84645aad0146fd09c06dec4d27d3351ca84345c8b137afdf88c430c0898dabf0'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -337,6 +337,12 @@ type FieldTypeOverrides = {
           readonly input: 'open' | 'accepted' | 'rejected';
         };
       };
+      readonly SuggestionSetting: {
+        readonly kind: {
+          readonly output: 'unit' | 'category' | 'duplicate';
+          readonly input: 'unit' | 'category' | 'duplicate';
+        };
+      };
       readonly SyncRun: {
         readonly outcome: {
           readonly output: 'running' | 'succeeded' | 'unchanged' | 'held' | 'failed';
@@ -409,6 +415,12 @@ type ColumnTypeOverrides = {
       readonly status: {
         readonly output: 'open' | 'accepted' | 'rejected';
         readonly input: 'open' | 'accepted' | 'rejected';
+      };
+    };
+    readonly SuggestionSetting: {
+      readonly kind: {
+        readonly output: 'unit' | 'category' | 'duplicate';
+        readonly input: 'unit' | 'category' | 'duplicate';
       };
     };
     readonly SyncRun: {
@@ -730,6 +742,19 @@ export namespace Models {
     event: public_Event;
     readonly [RelationKeys]?: 'decidedBy' | 'event';
   };
+  export type public_SuggestionSetting = {
+    checked: FieldOutputTypes['public']['SuggestionSetting']['checked'];
+    checkedAt: FieldOutputTypes['public']['SuggestionSetting']['checkedAt'];
+    createdAt: FieldOutputTypes['public']['SuggestionSetting']['createdAt'];
+    id: FieldOutputTypes['public']['SuggestionSetting']['id'];
+    isEnabled: FieldOutputTypes['public']['SuggestionSetting']['isEnabled'];
+    kind: FieldOutputTypes['public']['SuggestionSetting']['kind'];
+    requiredDecisions: FieldOutputTypes['public']['SuggestionSetting']['requiredDecisions'];
+    requiredPrecision: FieldOutputTypes['public']['SuggestionSetting']['requiredPrecision'];
+    right: FieldOutputTypes['public']['SuggestionSetting']['right'];
+    updatedAt: FieldOutputTypes['public']['SuggestionSetting']['updatedAt'];
+    readonly [RelationKeys]?: never;
+  };
   export type public_SyncRun = {
     added: FieldOutputTypes['public']['SyncRun']['added'];
     changed: FieldOutputTypes['public']['SyncRun']['changed'];
@@ -820,6 +845,7 @@ export declare const models: {
     Source: Models.public_Source;
     SourceEvent: Models.public_SourceEvent;
     Suggestion: Models.public_Suggestion;
+    SuggestionSetting: Models.public_SuggestionSetting;
     SyncRun: Models.public_SyncRun;
     UnitMembership: Models.public_UnitMembership;
     User: Models.public_User;
@@ -2596,6 +2622,97 @@ type ContractBase = Omit<
                 },
               ];
             };
+            readonly SuggestionSetting: {
+              columns: {
+                readonly checked: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly checkedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly isEnabled: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly kind: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly requiredDecisions: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 200>;
+                  };
+                  readonly many: false;
+                };
+                readonly requiredPrecision: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/float8@1', 0.9>;
+                  };
+                  readonly many: false;
+                };
+                readonly right: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['kind'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
             readonly SyncRun: {
               columns: {
                 readonly added: {
@@ -3044,6 +3161,10 @@ type ContractBase = Omit<
     readonly Suggestion: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'Suggestion';
+    };
+    readonly SuggestionSetting: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'SuggestionSetting';
     };
     readonly SyncRun: { readonly namespace: 'public' & NamespaceId; readonly model: 'SyncRun' };
     readonly UnitMembership: {
@@ -4816,6 +4937,79 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly SuggestionSetting: {
+            readonly fields: {
+              readonly checked: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly checkedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly isEnabled: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly kind: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly requiredDecisions: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly requiredPrecision: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly right: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'SuggestionSetting';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly checked: { readonly column: 'checked' };
+                readonly checkedAt: { readonly column: 'checkedAt' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly isEnabled: { readonly column: 'isEnabled' };
+                readonly kind: { readonly column: 'kind' };
+                readonly requiredDecisions: { readonly column: 'requiredDecisions' };
+                readonly requiredPrecision: { readonly column: 'requiredPrecision' };
+                readonly right: { readonly column: 'right' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
           readonly SyncRun: {
             readonly fields: {
               readonly added: {
@@ -5975,6 +6169,43 @@ type ContractBase = Omit<
           };
           readonly ref: {
             readonly entry: 'Suggestion';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'SuggestionSetting';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'SuggestionSetting';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'SuggestionSetting';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
           };

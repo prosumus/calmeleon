@@ -280,7 +280,45 @@
       },
       "suggestions": {
         "title": "Vorschläge",
-        "description": "Vorgeschlagene Organisationen und Kategorien prüfen"
+        "description": "Vorgeschlagene Organisationen und Kategorien prüfen",
+        "intro": "Ein Sprachmodell vergleicht Veranstaltungen ohne Organisation oder Kategorie mit ähnlichen, die schon zugeordnet sind. Übernommen wird nur, was Sie bestätigen.",
+        "empty": "Zurzeit gibt es keine Vorschläge für Veranstaltungen, die Sie bearbeiten dürfen.",
+        "count": "{count, plural, one {Für # Veranstaltung gibt es} other {Für # Veranstaltungen gibt es}} Vorschläge.",
+        "limited": "Gezeigt werden die {shown, number, integer} sichersten.",
+        "open": "Offene Vorschläge",
+        "noTitle": "Ohne Titel",
+        "kinds": {
+          "unit": "Organisation",
+          "category": "Kategorie"
+        },
+        "score": "Übereinstimmung: {score, number, percent}",
+        "basedOn": "Ähnlich:",
+        "others": "{count, plural, one {und # weitere Veranstaltung} other {und # weitere Veranstaltungen}}",
+        "onlyOthers": "{count, plural, one {# Veranstaltung anderer Organisationen} other {# Veranstaltungen anderer Organisationen}}",
+        "accept": "Übernehmen",
+        "reject": "Ablehnen",
+        "acceptLabel": "{label} für {title} übernehmen",
+        "rejectLabel": "{label} für {title} ablehnen",
+        "settings": {
+          "title": {
+            "unit": "Organisationen vorschlagen",
+            "category": "Kategorien vorschlagen"
+          },
+          "off": "Ausgeschaltet.",
+          "unchecked": "Noch nicht geprüft.",
+          "shown": "Die Vorschläge sind sichtbar.",
+          "hidden": "Die Vorschläge sind noch nicht sichtbar, weil eine der beiden Grenzen nicht erreicht ist.",
+          "quality": "Geprüft an {checked, plural, one {# früheren Entscheidung} other {# früheren Entscheidungen}}: {precision, number, percent} richtig.",
+          "noQuality": "Es gibt noch keine früheren Entscheidungen, an denen sich die Vorschläge prüfen lassen.",
+          "decided": "Übernommen: {accepted, number, integer}, abgelehnt: {rejected, number, integer}.",
+          "isEnabled": "Vorschläge",
+          "enabled": "Eingeschaltet",
+          "disabled": "Ausgeschaltet",
+          "requiredDecisions": "Nötige Entscheidungen",
+          "requiredDecisionsHint": "So viele frühere Entscheidungen müssen geprüft sein, bevor Vorschläge erscheinen.",
+          "requiredPercent": "Nötiger Anteil richtiger Vorschläge in Prozent",
+          "submit": "Speichern"
+        }
       },
       "calendars": {
         "title": "Kalender",
@@ -952,6 +990,11 @@
           "corrected": "Veranstaltung korrigiert",
           "correction-undone": "Korrektur aufgehoben",
           "correction-confirmed": "Korrektur nach Änderung der Quelle bestätigt"
+        },
+        "suggestion": {
+          "accepted": "Vorschlag übernommen",
+          "rejected": "Vorschlag abgelehnt",
+          "settings-changed": "Einstellungen der Vorschläge geändert"
         }
       }
     }

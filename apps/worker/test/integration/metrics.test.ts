@@ -64,6 +64,7 @@ test("reports good and failed runs, and leaves out paused sources", async () => 
   expect(text).toContain('calmeleon_source_interval_seconds{source="good"} 3600');
   const success = /last_success_timestamp_seconds\{source="good"\} ([\d.]+)/.exec(text)?.[1];
   expect(Number(success)).toBeGreaterThanOrEqual(before);
+  expect(text).toContain('calmeleon_suggestions_decided{kind="unit",verdict="accepted"} 0');
   expect(text).toContain("process_resident_memory_bytes");
   expect(text).not.toContain("paused");
   expect(text).not.toContain("token");

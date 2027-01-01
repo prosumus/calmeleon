@@ -34,6 +34,11 @@ import { createRuleSetRepository, type RuleSetRepository } from "./rule-sets.ts"
 import { createSessionRepository, type SessionRepository } from "./sessions.ts";
 import { createSourceEventRepository, type SourceEventRepository } from "./source-events.ts";
 import { createSourceRepository, type SourceRepository } from "./sources.ts";
+import {
+  createSuggestionSettingRepository,
+  type SuggestionSettingRepository,
+} from "./suggestion-settings.ts";
+import { createSuggestionRepository, type SuggestionRepository } from "./suggestions.ts";
 import { createSyncRunRepository, type SyncRunRepository } from "./sync-runs.ts";
 import {
   createUnitMembershipRepository,
@@ -56,6 +61,8 @@ export interface Repositories {
   ruleSets: RuleSetRepository;
   syncRuns: SyncRunRepository;
   eventOccurrences: EventOccurrenceRepository;
+  suggestions: SuggestionRepository;
+  suggestionSettings: SuggestionSettingRepository;
   users: UserRepository;
   passwords: PasswordRepository;
   passwordLinks: PasswordLinkRepository;
@@ -90,6 +97,8 @@ function createRepositories(db: Queries): Repositories {
     ruleSets: createRuleSetRepository(db),
     syncRuns: createSyncRunRepository(db),
     eventOccurrences: createEventOccurrenceRepository(db),
+    suggestions: createSuggestionRepository(db),
+    suggestionSettings: createSuggestionSettingRepository(db),
     users: createUserRepository(db),
     passwords: createPasswordRepository(db),
     passwordLinks: createPasswordLinkRepository(db),

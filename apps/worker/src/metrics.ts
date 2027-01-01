@@ -10,7 +10,7 @@ export interface Metrics {
 }
 
 export interface MetricsDependencies {
-  database: Pick<Database, "sources">;
+  database: Pick<Database, "sources" | "suggestions">;
   boss: Pick<PgBoss, "getQueues" | "getQueueStats">;
 }
 
@@ -45,6 +45,13 @@ export function createMetrics({ database, boss }: MetricsDependencies): Metrics 
     registers,
   });
 
+  const decided = new Gauge({
+    name: "calmeleon_suggestions_decided",
+    help: "Suggestions that people have accepted or rejected",
+    labelNames: ["kind", "verdict"],
+    registers,
+  });
+
   async function readSources() {
     const schedules = await database.sources.listSchedules();
     // Deleted and paused sources disappear.
@@ -68,10 +75,18 @@ export function createMetrics({ database, boss }: MetricsDependencies): Metrics 
     }
   }
 
+  async function readSuggestions() {
+    for (const kind of ["unit", "category"] as const) {
+      const { accepted, rejected } = await database.suggestions.countDecided(kind);
+      decided.set({ kind, verdict: "accepted" }, accepted);
+      decided.set({ kind, verdict: "rejected" }, rejected);
+    }
+  }
+
   return {
     countRun: ({ outcome }) => runs.inc({ outcome }),
     async read() {
-      await Promise.all([readSources(), readQueues()]);
+      await Promise.all([readSources(), readQueues(), readSuggestions()]);
       return { contentType: registry.contentType, text: await registry.metrics() };
     },
   };

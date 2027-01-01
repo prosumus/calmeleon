@@ -116,8 +116,11 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 108 | 2027-01-01 | Every version on `main` that passed the checks can be installed at once | Given | The project owner wants to see the current state |
 | 109 | 2027-01-01 | The cluster fetches updates itself; GitHub does not push them | Proposed | No access to the cluster is stored outside of it, and nothing has to be opened |
 | 110 | 2027-01-01 | The worker reports metrics from the database at each request | Proposed | They are right after a restart, and with several workers |
-| 111 | 2027-01-01 | Events are assigned to managed places in a tree: country, city, building, and below it floors, rooms and other parts | Given | |
-| 112 | 2027-01-01 | Places have names instead of short names, and programs refer to them by ID | Proposed | There can be hundreds of rooms, and nobody should invent a short name for each |
-| 113 | 2027-01-01 | Only admins change places | Proposed | They belong to all units, and a change affects the events of others |
-| 114 | 2027-01-01 | Organisations have an address | Given | |
-| 115 | 2027-01-01 | The address of an organisation is its own, not a reference to a managed place | Proposed | An office is rarely a venue, editors can change it without admins, and events cannot end up there by accident |
+| 111 | 2027-01-01 | Suggestions come from the most similar events (a weighted vote), not from a trained classifier | Proposed | Every decision counts at once, new units need no training, and each suggestion can name its reasons |
+| 112 | 2027-01-01 | The quality of suggestions is measured only on decisions by people | Proposed | Measured on what rules assign, it would show how well the model copies the rules. Suggestions therefore start late |
+| 113 | 2027-01-01 | An accepted suggestion is stored as a correction | Proposed | It survives syncs, can be undone and is logged without a second mechanism |
+| 114 | 2027-01-01 | Events are assigned to managed places in a tree: country, city, building, and below it floors, rooms and other parts | Given | |
+| 115 | 2027-01-01 | Places have names instead of short names, and programs refer to them by ID | Proposed | There can be hundreds of rooms, and nobody should invent a short name for each |
+| 116 | 2027-01-01 | Only admins change places | Proposed | They belong to all units, and a change affects the events of others |
+| 117 | 2027-01-01 | Organisations have an address | Given | |
+| 118 | 2027-01-01 | The address of an organisation is its own, not a reference to a managed place | Proposed | An office is rarely a venue, editors can change it without admins, and events cannot end up there by accident |
