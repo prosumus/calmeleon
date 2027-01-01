@@ -13,4 +13,13 @@ spec:
       {{- include "calmeleon.podSettings" . | nindent 6 }}
       {{- include "calmeleon.podSecurity" 1000 | nindent 6 }}
       restartPolicy: Never
+      {{- if .Values.backup.enabled }}
+      # A backup before every update. Without it, nothing is changed.
+      initContainers:
+        {{- include "calmeleon.dumpContainer" . | nindent 8 }}
+        {{- include "calmeleon.uploadContainer" (list . "updates/") | nindent 8 }}
+      volumes:
+        - name: backup
+          emptyDir: {}
+      {{- end }}
       containers: {{- include "calmeleon.schemaContainer" (list . "migrate") | nindent 8 }}

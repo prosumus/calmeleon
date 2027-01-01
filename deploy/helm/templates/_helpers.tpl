@@ -99,6 +99,79 @@ securityContext:
     limits: { memory: 512Mi }
 {{- end -}}
 
+{{/* Most of a container with pg_dump, pg_restore and psql. */}}
+{{- define "calmeleon.databaseTool" -}}
+image: {{ .Values.postgresql.image }}
+env: {{- include "calmeleon.databaseEnv" . | nindent 2 }}
+{{ include "calmeleon.containerSecurity" . }}
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { memory: 512Mi }
+volumeMounts:
+  - { name: backup, mountPath: /backup }
+{{- end -}}
+
+{{- define "calmeleon.waitForDatabase" -}}
+# A network plugin can need some seconds until it lets a new pod through.
+for attempt in $(seq 30); do
+  pg_isready --quiet --dbname="$DATABASE_URL" && break
+  sleep 2
+done
+{{- end -}}
+
+{{/* Most of a container that stores or fetches a backup. Call with (list $ "folder/"). */}}
+{{- define "calmeleon.backupTool" -}}
+{{- $folder := index . 1 -}}
+{{- with index . 0 -}}
+{{- $root := . -}}
+image: {{ include "calmeleon.image" . }}
+imagePullPolicy: {{ .Values.image.pullPolicy }}
+env:
+  {{- with .Values.backup }}
+  - { name: S3_ENDPOINT, value: {{ .s3.endpoint | quote }} }
+  - { name: S3_REGION, value: {{ .s3.region | quote }} }
+  - { name: S3_BUCKET, value: {{ .s3.bucket | quote }} }
+  - { name: S3_PREFIX, value: {{ print .s3.prefix $folder | quote }} }
+  - { name: S3_PATH_STYLE, value: {{ .s3.pathStyle | quote }} }
+  - { name: BACKUP_COPIES, value: {{ .copies | quote }} }
+  - { name: BACKUP_NAME, value: {{ .restoreFrom | quote }} }
+  {{- end }}
+  {{- range list "AWS_ACCESS_KEY_ID" "AWS_SECRET_ACCESS_KEY" }}
+  - name: {{ . }}
+    valueFrom:
+      secretKeyRef:
+        name: {{ $root.Values.backup.existingSecret | default (printf "%s-backup" (include "calmeleon.fullname" $root)) }}
+        key: {{ . }}
+  {{- end }}
+{{ include "calmeleon.containerSecurity" . }}
+resources:
+  requests: { cpu: 50m, memory: 128Mi }
+  limits: { memory: 512Mi }
+volumeMounts:
+  - { name: backup, mountPath: /backup }
+{{- end -}}
+{{- end -}}
+
+{{- define "calmeleon.dumpContainer" -}}
+- name: dump
+  {{- include "calmeleon.databaseTool" . | nindent 2 }}
+  command:
+    - sh
+    - -ec
+    - |
+      {{- include "calmeleon.waitForDatabase" . | nindent 6 }}
+      pg_dump --dbname="$DATABASE_URL" --format=custom --file=/backup/dump
+      # Checks that the file can be read.
+      pg_restore --list /backup/dump > /dev/null
+{{- end -}}
+
+{{/* Call with (list $ "folder/"). Each folder keeps its own number of copies. */}}
+{{- define "calmeleon.uploadContainer" -}}
+- name: upload
+  {{- include "calmeleon.backupTool" . | nindent 2 }}
+  command: [node, worker/dist/backup.js, upload, /backup/dump]
+{{- end -}}
+
 {{/* What every pod of calmeleon may reach. */}}
 {{- define "calmeleon.egressToDnsAndDatabase" -}}
 - ports:
@@ -114,4 +187,11 @@ securityContext:
 - ports:
     - { port: {{ .Values.externalDatabase.port }} }
 {{- end }}
+{{- end }}
+
+{{/* The storage of the backups, which can also be inside the cluster or its network. A policy cannot name a host. */}}
+{{- define "calmeleon.egressToStorage" -}}
+{{- $endpoint := urlParse .Values.backup.s3.endpoint -}}
+- ports:
+    - { port: {{ regexFind "[0-9]+$" (regexFind ":[0-9]+$" $endpoint.host) | default (ternary 80 443 (eq $endpoint.scheme "http")) }} }
 {{- end }}

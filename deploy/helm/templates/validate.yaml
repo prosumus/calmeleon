@@ -6,4 +6,6 @@
 {{- if not (or .postgresql.enabled .externalDatabase.url .secrets.existingSecret) }}{{ fail "Without postgresql, set externalDatabase.url or secrets.existingSecret." }}{{ end }}
 {{- if and .postgresql.enabled .externalDatabase.url }}{{ fail "externalDatabase.url needs postgresql.enabled=false." }}{{ end }}
 {{- if and .secrets.existingSecret .externalDatabase.url }}{{ fail "With secrets.existingSecret, put DATABASE_URL into that Secret instead of externalDatabase.url." }}{{ end }}
+{{- if and .autoUpdate.enabled (or .image.digest (not .backup.enabled)) }}{{ fail "autoUpdate needs image.tag instead of image.digest, and backup.enabled=true." }}{{ end }}
+{{- if and .backup.enabled (not .backup.s3.bucket) }}{{ fail "backup needs backup.s3.bucket." }}{{ end }}
 {{- end }}

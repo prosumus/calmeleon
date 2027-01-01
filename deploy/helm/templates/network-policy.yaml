@@ -27,6 +27,14 @@ spec:
   podSelector:
     matchLabels: {{- include "calmeleon.selector" (list . "worker") | nindent 6 }}
   policyTypes: [Ingress, Egress]
+  {{- if .Values.monitoring.enabled }}
+  ingress:
+    - ports:
+        - { port: health }
+      {{- with .Values.monitoring.from }}
+      from: {{- toYaml . | nindent 8 }}
+      {{- end }}
+  {{- end }}
   egress:
     {{- include "calmeleon.egressToDnsAndDatabase" . | nindent 4 }}
     # The calendars: anywhere on the internet, on any port, but not inside the cluster or its network
@@ -51,6 +59,47 @@ spec:
   policyTypes: [Ingress, Egress]
   egress:
     {{- include "calmeleon.egressToDnsAndDatabase" . | nindent 4 }}
+    {{- if .Values.backup.enabled }}
+    {{- include "calmeleon.egressToStorage" . | nindent 4 }}
+    {{- end }}
+{{- if .Values.backup.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-backup
+  labels: {{- include "calmeleon.labels" (list . "backup") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: calmeleon
+      app.kubernetes.io/instance: {{ .Release.Name }}
+    matchExpressions:
+      - { key: app.kubernetes.io/component, operator: In, values: [backup, restore] }
+  policyTypes: [Ingress, Egress]
+  egress:
+    {{- include "calmeleon.egressToDnsAndDatabase" . | nindent 4 }}
+    {{- include "calmeleon.egressToStorage" . | nindent 4 }}
+{{- end }}
+{{- if .Values.autoUpdate.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-update
+  labels: {{- include "calmeleon.labels" (list . "update") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "calmeleon.selector" (list . "update") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  egress:
+    # The API of Kubernetes
+    - ports:
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+        - { port: 443 }
+        - { port: 6443 }
+{{- end }}
 {{- if .Values.postgresql.enabled }}
 ---
 apiVersion: networking.k8s.io/v1
@@ -69,7 +118,7 @@ spec:
               app.kubernetes.io/name: calmeleon
               app.kubernetes.io/instance: {{ .Release.Name }}
             matchExpressions:
-              - { key: app.kubernetes.io/component, operator: In, values: [web, worker, migrate] }
+              - { key: app.kubernetes.io/component, operator: In, values: [web, worker, migrate, backup, restore] }
       ports:
         - { port: postgresql }
 {{- end }}

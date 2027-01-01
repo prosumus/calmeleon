@@ -101,7 +101,7 @@ For the remaining events there was no suggestion, because nothing was similar en
 - **Only decisions by people count:** corrected units and categories, and rejected suggestions. What rules assign proves nothing about the model. Each decision is checked without using the event itself or others with the same text.
 - **So at first there are no suggestions.** They start after editors have corrected some 200 events, or earlier if an admin lowers the limit.
 - Each suggestion names the similar events it is based on. Events that the user may not edit are only counted.
-- Each is stored with its model version and with whether it was accepted. Admins see how many were accepted and rejected on the same page.
+- Each is stored with its model version and with whether it was accepted. Admins see how many were accepted and rejected on the same page, and Prometheus gets the numbers as `calmeleon_suggestions_decided`.
 - Admins can switch off each kind separately. Its open suggestions are then deleted; decisions stay.
 - People see suggestions only for events they may edit. Unassigned events therefore go to admins.
 

@@ -29,10 +29,14 @@ RUN pnpm --filter @calmeleon/worker deploy --prod /out/worker \
   && cp -a /out/worker/package.json /out/worker/node_modules /out/worker/dist /out/app/worker/ \
   && cp -a apps/web/.next/standalone /out/app/web \
   && cp -a packages/db/migrations /out/app/db/ \
-  && cp -a packages/db/prisma/contract.json /out/app/db/prisma/
+  && cp -a packages/db/prisma/contract.json /out/app/db/prisma/ \
+  && cp -a deploy/helm /out/app/chart \
+  && echo "sha-${VERSION}" > /out/app/version
 
 FROM ${NODE_IMAGE}
-LABEL org.opencontainers.image.source="https://github.com/prosumus/calmeleon" \
+ARG VERSION=""
+LABEL org.opencontainers.image.revision="${VERSION}" \
+  org.opencontainers.image.source="https://github.com/prosumus/calmeleon" \
   org.opencontainers.image.licenses="MIT"
 WORKDIR /app
 ENV NODE_ENV=production \

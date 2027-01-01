@@ -111,6 +111,11 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 103 | 2027-01-01 | The files of the model come from its authors, not from the conversion for transformers.js | Proposed | Only the original states its licence, and both were equally good in the trial |
 | 104 | 2027-01-01 | The language model runs in a process of its own that ends after the work | Proposed | It needs no memory while idle, and neither a crash nor its computing time affects syncs |
 | 105 | 2027-01-01 | The reports of ONNX Runtime to Microsoft are switched off in the code | Proposed | They are on by default, and nothing about the events or their use may leave the cluster |
-| 106 | 2027-01-01 | Suggestions come from the most similar events (a weighted vote), not from a trained classifier | Proposed | Every decision counts at once, new units need no training, and each suggestion can name its reasons |
-| 107 | 2027-01-01 | The quality of suggestions is measured only on decisions by people | Proposed | Measured on what rules assign, it would show how well the model copies the rules. Suggestions therefore start late |
-| 108 | 2027-01-01 | An accepted suggestion is stored as a correction | Proposed | It survives syncs, can be undone and is logged without a second mechanism |
+| 106 | 2027-01-01 | Daily backups go to S3 | Given | Works with many providers and survives the loss of the cluster |
+| 107 | 2027-01-01 | Restoring is a Job from a suspended CronJob, and refuses while the application runs | Proposed | It needs the same settings and keys as the backup, can be tested, and nothing is written meanwhile |
+| 108 | 2027-01-01 | Every version on `main` that passed the checks can be installed at once | Given | The project owner wants to see the current state |
+| 109 | 2027-01-01 | The cluster fetches updates itself; GitHub does not push them | Proposed | No access to the cluster is stored outside of it, and nothing has to be opened |
+| 110 | 2027-01-01 | The worker reports metrics from the database at each request | Proposed | They are right after a restart, and with several workers |
+| 111 | 2027-01-01 | Suggestions come from the most similar events (a weighted vote), not from a trained classifier | Proposed | Every decision counts at once, new units need no training, and each suggestion can name its reasons |
+| 112 | 2027-01-01 | The quality of suggestions is measured only on decisions by people | Proposed | Measured on what rules assign, it would show how well the model copies the rules. Suggestions therefore start late |
+| 113 | 2027-01-01 | An accepted suggestion is stored as a correction | Proposed | It survives syncs, can be undone and is logged without a second mechanism |
