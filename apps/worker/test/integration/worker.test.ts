@@ -3,7 +3,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 
-import { openDatabase, queueSync, type Database } from "@calmeleon/db";
+import { openDatabase, openJobQueue, queueSync, type Database } from "@calmeleon/db";
 import { startTestDatabase, type TestDatabase } from "@calmeleon/db/testing";
 import { PgBoss } from "pg-boss";
 import { pino } from "pino";
@@ -202,6 +202,43 @@ test("a confirmed removal passes through the queue", async () => {
     );
   } finally {
     await boss.stop();
+    await worker.stop();
+  }
+});
+
+test("the website can have a link tried out, which stores nothing", async () => {
+  await using web = await startFeedServer((request, response) => {
+    if (request.url === "/feed.ics") response.end(FEED);
+    else response.writeHead(404).end();
+  });
+  const worker = await start();
+  const queue = openJobQueue({ url: server.url, onError: () => undefined });
+  try {
+    const timeZone = "Europe/Berlin";
+    expect(await queue.testFeed({ url: `${web.origin}/feed.ics`, timeZone })).toEqual({
+      ok: true,
+      name: null,
+      events: 1,
+      skipped: 0,
+      samples: [
+        {
+          title: null,
+          time: {
+            allDay: false,
+            startsAt: "2099-01-01T10:00:00Z",
+            endsAt: "2099-01-01T10:00:00Z",
+            timeZone: "UTC",
+          },
+        },
+      ],
+    });
+    expect(await queue.testFeed({ url: `${web.origin}/missing`, timeZone })).toEqual({
+      ok: false,
+      error: "http-status: The server answered with 404",
+    });
+    expect(await database.sources.list()).toEqual([]);
+  } finally {
+    await queue.close();
     await worker.stop();
   }
 });

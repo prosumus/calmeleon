@@ -222,6 +222,37 @@ describe("source events", () => {
     expect(await store(source.id)).toMatchObject({ id, removedAt: null });
   });
 
+  test("are listed without removed ones, coming ones first", async () => {
+    const source = await createSource();
+    const add = (uid: string, startsAt: string, changes = {}) =>
+      store(source.id, {
+        uid,
+        recurrence: null,
+        time: { allDay: false, startsAt, endsAt: startsAt, timeZone: "UTC" },
+        ...changes,
+      });
+    await add("past", "2026-12-31T20:00:00Z");
+    await add("late", "2027-03-01T20:00:00Z");
+    await add("today", "", {
+      time: { allDay: true, startsOn: "2027-01-01", endsOn: "2027-01-02" },
+    });
+    await add("series", "2020-01-01T20:00:00Z", {
+      recurrence: { rules: ["FREQ=WEEKLY"], additional: [], excluded: [] },
+    });
+    const { id } = await add("removed", "2027-02-01T20:00:00Z");
+    await db.sourceEvents.markRemoved([id], new Date());
+
+    const from = new Date("2027-01-01T12:00:00Z");
+    const list = async (limit: number) =>
+      (await db.sourceEvents.listPresentBySource(source.id, { from, limit })).map(
+        ({ event }) => event.uid,
+      );
+    expect(await list(10)).toEqual(["series", "today", "late", "past"]);
+    expect(await list(2)).toEqual(["series", "today"]);
+    expect(await db.sourceEvents.countPresentBySource(source.id)).toBe(4);
+    expect(await db.sourceEvents.countPresentBySource(randomUUID())).toBe(0);
+  });
+
   test("disappear together with their source", async () => {
     const source = await createSource();
     const { id } = await store(source.id);
@@ -267,6 +298,16 @@ describe("sync runs", () => {
     expect(finished).toMatchObject({ id: older.id, outcome: "unchanged", finishedAt: second });
     expect(await db.syncRuns.listBySource(source.id)).toEqual([newer, finished]);
     expect(await db.syncRuns.listBySource(source.id, 1)).toEqual([newer]);
+  });
+
+  test("are given as the latest of each source", async () => {
+    const [source, without] = [await createSource(), await createSource()];
+    await db.syncRuns.start(source.id, new Date("2027-01-01T10:00:00Z"));
+    const latest = await db.syncRuns.start(source.id, new Date("2027-01-01T11:00:00Z"));
+
+    const runs = await db.syncRuns.listLatest();
+    expect(runs.filter(({ sourceId }) => sourceId === source.id)).toEqual([latest]);
+    expect(runs.map(({ sourceId }) => sourceId)).not.toContain(without.id);
   });
 
   test("that never ended are closed by the next one", async () => {

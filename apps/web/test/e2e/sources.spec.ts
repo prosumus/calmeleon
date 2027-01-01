@@ -19,7 +19,7 @@ interface Feed {
 
 const test = base.extend<{ feed: Feed }>({
   // eslint-disable-next-line no-empty-pattern -- Playwright asks for this form.
-  feed: async ({}, use) => {
+  feed: async ({}, provide) => {
     const feed: Feed = { url: "", body: calendar(event("1", "Sommerfest"), event("2", "Konzert")) };
     const server = createServer((_request, response) => {
       response.statusCode = feed.body === null ? 404 : 200;
@@ -27,7 +27,7 @@ const test = base.extend<{ feed: Feed }>({
     });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     feed.url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/feed.ics`;
-    await use(feed);
+    await provide(feed);
     server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
   },
