@@ -1,15 +1,43 @@
-import type { AuditEntry, OrgUnit, PublishedEvent, Source, SyncRun } from "@calmeleon/db";
+import { NO_ADDRESS } from "@calmeleon/core";
+import type { AuditEntry, OrgUnit, Place, PublishedEvent, Source, SyncRun } from "@calmeleon/db";
 
 // Rows as the database returns them, for tests of components.
 
 const timestamps = { createdAt: new Date(0), updatedAt: new Date(0) };
 
-export const unitRow = (id: string, name: string, parentId: string | null = null): OrgUnit => ({
+export const unitRow = (
+  id: string,
+  name: string,
+  parentId: string | null = null,
+  changes: Partial<OrgUnit> = {},
+): OrgUnit => ({
   id,
   name,
   parentId,
   slug: id,
+  ...NO_ADDRESS,
   ...timestamps,
+  ...changes,
+});
+
+export const placeRow = (
+  id: string,
+  name: string,
+  kind: Place["kind"],
+  parentId: string | null = null,
+  changes: Partial<Place> = {},
+): Place => ({
+  id,
+  name,
+  kind,
+  parentId,
+  aliases: [],
+  address: null,
+  mapUrl: null,
+  latitude: null,
+  longitude: null,
+  ...timestamps,
+  ...changes,
 });
 
 export const sourceRow = (changes: Partial<Source> = {}): Source => ({

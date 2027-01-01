@@ -70,6 +70,7 @@ describe("an editor", () => {
     ["a pair with an unassigned event", duplicate("unit", null), []],
 
     ["the rules", { type: "RuleSet" }, []],
+    ["a place", { type: "Place" }, []],
     ["users and rights", { type: "User" }, []],
     ["the list of all changes", { type: "AuditLog" }, []],
     ["an own token", { type: "ApiToken", userId: "editor" }, actions],
@@ -87,6 +88,7 @@ const everyObject: [string, ProtectedObject][] = [
   ["an organisation", unit("root", null)],
   ["a pair with an unassigned event", duplicate("unit", null)],
   ["the rules", { type: "RuleSet" }],
+  ["a place", { type: "Place" }],
   ["users and rights", { type: "User" }],
   ["the list of all changes", { type: "AuditLog" }],
 ];

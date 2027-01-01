@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { requireSession, type Session } from "../../server/current-user.ts";
-import { createUnit, deleteUnit, moveUnit, renameUnit } from "../../server/units.ts";
+import { createUnit, deleteUnit, moveUnit, renameUnit, updateUnit } from "../../server/units.ts";
 import { type ActionState, runAction } from "../action.ts";
+import { addressForm } from "../address/address-input.ts";
 import { adminAreaPath } from "../areas.ts";
 import { names } from "../names.ts";
 import { TOP } from "./unit-options.ts";
@@ -16,6 +17,12 @@ const path = adminAreaPath("units");
 const parentId = z.union([z.literal(TOP).transform(() => null), z.uuid()]);
 const NewUnit = z.object({ ...names, parentId });
 const Names = z.object({ ...names, unitId: z.uuid() });
+const UnitAddress = z
+  .object({ ...addressForm, unitId: z.uuid() })
+  .transform(({ unitId, coordinates, ...address }) => ({
+    unitId,
+    address: { ...address, ...coordinates },
+  }));
 const Move = z.object({ unitId: z.uuid(), parentId });
 
 async function change<Result>(
@@ -42,6 +49,17 @@ export async function createUnitAction(_: ActionState, form: FormData): Promise<
 export async function renameUnitAction(_: ActionState, form: FormData): Promise<ActionState> {
   return change(form, async ({ database, access, queue }, entries) => {
     await renameUnit(database, access, queue, Names.parse(entries));
+    return undefined;
+  });
+}
+
+export async function updateUnitAddressAction(
+  _: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  return change(form, async ({ database, access, queue }, entries) => {
+    const { unitId, address } = UnitAddress.parse(entries);
+    await updateUnit(database, access, queue, unitId, address);
     return undefined;
   });
 }

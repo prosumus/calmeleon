@@ -1,22 +1,13 @@
-import type { OrgUnit } from "@calmeleon/db";
 import { expect, test } from "vitest";
 
+import { unitRow } from "../../test/support/rows.ts";
 import { unitLabels, unitPathLabels } from "./unit-labels.ts";
 
-const unit = (id: string, name: string, parentId: string | null): OrgUnit => ({
-  id,
-  name,
-  parentId,
-  slug: id,
-  createdAt: new Date(0),
-  updatedAt: new Date(0),
-});
-
 const units = [
-  unit("choir", "Chor", "music"),
-  unit("parish", "Ärztekammer", null),
-  unit("music", "Musikschule", "city"),
-  unit("city", "Stadt", null),
+  unitRow("choir", "Chor", "music"),
+  unitRow("parish", "Ärztekammer", null),
+  unitRow("music", "Musikschule", "city"),
+  unitRow("city", "Stadt", null),
 ];
 
 test("units are named by their path and sorted by it", () => {

@@ -31,11 +31,20 @@ test("an admin builds a tree, moves a part of it and deletes it", async ({ page 
 
   const rename = page
     .locator("form")
+    .filter({ has: page.getByLabel("Kurzname") })
     .filter({ has: page.getByRole("button", { name: "Speichern" }) });
   await rename.getByLabel("Name", { exact: true }).fill(`${sibling} neu`);
   await rename.getByRole("button", { name: "Speichern" }).click();
   await expect(rename.getByText("Gespeichert.")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: `${sibling} neu` })).toBeVisible();
+
+  const address = page.locator("form").filter({ has: page.getByLabel("Koordinaten") });
+  await address.getByLabel("Adresse").fill("Markt 1, 12345 Musterstadt");
+  await address.getByLabel("Koordinaten").fill("50.5, 11.25");
+  await address.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Adresse der Organisation geändert")).toBeVisible();
+  await page.reload();
+  await expect(address.getByLabel("Koordinaten")).toHaveValue("50.5, 11.25");
 
   // A unit with something below it stays.
   await page.goto("/admin/units");

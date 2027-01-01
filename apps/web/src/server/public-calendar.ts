@@ -2,6 +2,8 @@ import {
   type EventFilter,
   type FeedEvent,
   type FeedSeries,
+  type Position,
+  toPosition,
   unitPaths,
   writeFeed,
 } from "@calmeleon/core";
@@ -34,6 +36,10 @@ export interface PublicUnit {
   name: string;
   /** Path of the unit above, or `null`. */
   parent: string | null;
+  /** Its own one; units without an address have that of the unit above. */
+  address: string | null;
+  coordinates: Position | null;
+  mapUrl: string | null;
 }
 
 export interface PublicCalendar {
@@ -51,11 +57,14 @@ export async function listUnits(database: Database): Promise<Map<string, PublicU
   const paths = new Map(Array.from(unitPaths(units), ([path, id]) => [id, path]));
   return new Map(
     units
-      .map(({ id, name, parentId }) => ({
+      .map(({ id, name, parentId, ...unit }) => ({
         id,
         path: paths.get(id)!,
         name,
         parent: parentId === null ? null : paths.get(parentId)!,
+        address: unit.address,
+        coordinates: toPosition(unit),
+        mapUrl: unit.mapUrl,
       }))
       .toSorted((a, b) => (a.path < b.path ? -1 : 1))
       .map((unit) => [unit.id, unit]),

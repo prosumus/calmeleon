@@ -42,6 +42,7 @@ import {
   mayCreateOrganisation,
   moveUnit,
   renameUnit,
+  updateUnit,
 } from "../../src/server/units.ts";
 
 // The service functions against a real database. Only the way to the worker is replaced; it has
@@ -378,6 +379,7 @@ describe("units", () => {
       () => createUnit(db, editor, input(null)),
       () => createUnit(db, editor, input(root.id)),
       () => renameUnit(db, editor, queue, { unitId: sibling.id, ...names }),
+      () => updateUnit(db, editor, queue, root.id, { address: "Markt 1" }),
       () => moveUnit(db, editor, queue, { unitId: unit.id, parentId: null }),
       () => moveUnit(db, editor, queue, { unitId: child.id, parentId: sibling.id }),
       () => moveUnit(db, editor, queue, { unitId: child.id, parentId: null }),
@@ -390,8 +392,9 @@ describe("units", () => {
     const added = await createUnit(db, editor, input(unit.id));
     const withAdded = createAccess({ ...editor, unitIds: [...editor.unitIds, added.id] });
     await renameUnit(db, editor, queue, { unitId: unit.id, ...names });
+    await updateUnit(db, editor, queue, unit.id, { address: "Markt 1" });
     await moveUnit(db, withAdded, queue, { unitId: added.id, parentId: child.id });
-    expect(await db.orgUnits.get(unit.id)).toMatchObject(names);
+    expect(await db.orgUnits.get(unit.id)).toMatchObject({ ...names, address: "Markt 1" });
     expect(await db.orgUnits.get(added.id)).toMatchObject({ parentId: child.id });
     await deleteUnit(db, withAdded, queue, added.id);
     expect(await db.orgUnits.get(added.id)).toBeNull();

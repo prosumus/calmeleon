@@ -24,6 +24,12 @@ model OrgUnit {
   name             String
   parentId         Uuid?
   parent           OrgUnit?            @relation(fields: [parentId], references: [id], index: false, onDelete: Restrict)
+  /// Full address. It is not a place of events, and no event gets it as its place.
+  address          String?
+  latitude         Float?
+  longitude        Float?
+  /// Link to the address in Google Maps.
+  mapUrl           String?
   +Timestamps
 
   children         OrgUnit[]
@@ -38,6 +44,47 @@ model OrgUnit {
   @@index([slug], unique: true, where: sql`"parentId" IS NULL`, name: "OrgUnit_root_slug")
   @@check(expression: sql`slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`, name: "OrgUnit_slug_format")
   @@check(expression: sql`"parentId" <> id`, name: "OrgUnit_not_own_parent")
+  @@check(expression: sql`(latitude IS NULL) = (longitude IS NULL) AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180`, name: "OrgUnit_coordinates")
+}
+
+// Places
+
+enum PlaceKind {
+  @@type("pg/text@1")
+  Country = "country"
+  City = "city"
+  Building = "building"
+  Floor = "floor"
+  Room = "room"
+  /// Anything else with a place of its own: a campus, a square, a wing.
+  Area = "area"
+}
+
+/// Where events take place. packages/core decides which kind can be below which.
+model Place {
+  id        Uuid      @id @onCreate(uuid())
+  kind      PlaceKind
+  name      String
+  /// Other names and spellings.
+  aliases   String[]
+  /// Street and number. Floors and rooms have that of their building.
+  address   String?
+  /// Entered by hand, so that they may be published.
+  latitude  Float?
+  longitude Float?
+  /// Link to the place in Google Maps.
+  mapUrl    String?
+  parentId  Uuid?
+  parent    Place?    @relation(fields: [parentId], references: [id], index: false, onDelete: Restrict)
+  +Timestamps
+
+  children  Place[]
+
+  @@unique([parentId, name])
+  @@index([name], unique: true, where: sql`"parentId" IS NULL`, name: "Place_root_name")
+  @@check(expression: sql`(kind = 'country') = ("parentId" IS NULL)`, name: "Place_country_at_top")
+  @@check(expression: sql`"parentId" <> id`, name: "Place_not_own_parent")
+  @@check(expression: sql`(latitude IS NULL) = (longitude IS NULL) AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180`, name: "Place_coordinates")
 }
 
 // Import

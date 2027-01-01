@@ -1,7 +1,7 @@
 import { type Access, authorize } from "@calmeleon/core";
 import type { AuditEntry, Database } from "@calmeleon/db";
 
-import { unitLabels } from "../admin/unit-labels.ts";
+import { treeLabels, unitLabels } from "../admin/unit-labels.ts";
 
 /** An entry of the audit log, with names instead of IDs. */
 export interface Change {
@@ -17,10 +17,11 @@ const LIMIT = 200;
 /** The latest changes to anything, newest first. */
 export async function listChanges(database: Database, access: Access): Promise<Change[]> {
   authorize(access, "read", { type: "AuditLog" });
-  const [entries, users, units, sources, calendars] = await Promise.all([
+  const [entries, users, units, places, sources, calendars] = await Promise.all([
     database.auditLog.listLatest(LIMIT),
     database.users.list(),
     database.orgUnits.list(),
+    database.places.list(),
     database.sources.list(),
     database.publishedCalendars.list(),
   ]);
@@ -32,6 +33,7 @@ export async function listChanges(database: Database, access: Access): Promise<C
   const names = new Map([
     ...people,
     ...unitLabels(units),
+    ...treeLabels(places),
     ...[...sources, ...calendars].map(({ id, name }): [string, string] => [id, name]),
     ...events.map(({ id, title }): [string, string] => [id, title]),
   ]);
@@ -45,7 +47,7 @@ export async function listChanges(database: Database, access: Access): Promise<C
 /** What happened to one object, newest first. The caller checks the right to read it. */
 export async function changesOf(
   database: Database,
-  targetType: "Source" | "OrgUnit" | "PublishedCalendar" | "Event",
+  targetType: "Source" | "OrgUnit" | "Place" | "PublishedCalendar" | "Event",
   target: { id: string; name: string },
 ): Promise<Change[]> {
   const entries = await database.auditLog.listByTarget(targetType, target.id);

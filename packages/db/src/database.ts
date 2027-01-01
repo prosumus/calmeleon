@@ -20,6 +20,7 @@ import {
 import { createOrgUnitRepository, type OrgUnitRepository } from "./org-units.ts";
 import { createPasswordLinkRepository, type PasswordLinkRepository } from "./password-links.ts";
 import { createPasswordRepository, type PasswordRepository } from "./passwords.ts";
+import { createPlaceRepository, type PlaceRepository } from "./places.ts";
 import {
   createPossibleDuplicateRepository,
   type PossibleDuplicateRepository,
@@ -42,6 +43,7 @@ import { createUserRepository, type UserRepository } from "./users.ts";
 
 export interface Repositories {
   orgUnits: OrgUnitRepository;
+  places: PlaceRepository;
   sources: SourceRepository;
   sourceEvents: SourceEventRepository;
   events: EventRepository;
@@ -75,6 +77,7 @@ export interface Database extends Repositories {
 function createRepositories(db: Queries): Repositories {
   return {
     orgUnits: createOrgUnitRepository(db),
+    places: createPlaceRepository(db),
     sources: createSourceRepository(db),
     sourceEvents: createSourceEventRepository(db),
     events: createEventRepository(db),

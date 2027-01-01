@@ -26,9 +26,10 @@ test.each([
   expect(isInAdminArea(pathname, "users")).toBe(expected);
 });
 
-test("only rules, users and the log are closed to editors", () => {
+test("only places, rules, users and the log are closed to editors", () => {
   expect(areas.filter((area) => !isAreaOpen(area, { isAdmin: false })).toSorted()).toEqual([
     "audit-log",
+    "places",
     "rules",
     "users",
   ]);

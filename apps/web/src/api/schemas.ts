@@ -53,6 +53,11 @@ export const EventDetailsSchema = EventSchema.extend({
 export const UnitSchema = UnitNameSchema.extend({
   id: z.uuid().openapi({ description: "Stays the same when the unit is renamed or moved" }),
   parent: z.string().nullable().openapi({ description: "`path` of the unit above" }),
+  address: z.string().nullable().openapi({
+    description: "Units without an address have that of the unit above",
+  }),
+  coordinates: z.object({ latitude: z.number(), longitude: z.number() }).nullable(),
+  mapUrl: z.string().nullable().openapi({ description: "Link to a map" }),
 }).openapi("Unit");
 
 export const UnitListSchema = z

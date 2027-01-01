@@ -4,13 +4,20 @@ import { useTranslations } from "next-intl";
 import { PageHeader } from "../../components/page-header.tsx";
 import { SelectField } from "../../components/select-field.tsx";
 import type { UnitDetails } from "../../server/units.ts";
+import { AddressFields } from "../address/address-fields.tsx";
 import { adminAreaPath } from "../areas.ts";
 import { ChangeSection } from "../changes/change-section.tsx";
 import { DeleteForm } from "../delete-form.tsx";
 import { EditForm } from "../edit-form.tsx";
 import { Section } from "../section.tsx";
 import { unitLabels } from "../unit-labels.ts";
-import { createUnitAction, deleteUnitAction, moveUnitAction, renameUnitAction } from "./actions.ts";
+import {
+  createUnitAction,
+  deleteUnitAction,
+  moveUnitAction,
+  renameUnitAction,
+  updateUnitAddressAction,
+} from "./actions.ts";
 import { UnitNames } from "./unit-names.tsx";
 import { TOP } from "./unit-options.ts";
 
@@ -38,6 +45,16 @@ export function UnitPage({ unit, units, rights, changes }: UnitDetails) {
         <Section title={t("rename.title")}>
           <EditForm action={renameUnitAction} values={{ unitId: unit.id }} submit={tForms("save")}>
             <UnitNames unit={unit} />
+          </EditForm>
+        </Section>
+        <Section title={t("address.title")}>
+          <p>{t("address.description")}</p>
+          <EditForm
+            action={updateUnitAddressAction}
+            values={{ unitId: unit.id }}
+            submit={tForms("save")}
+          >
+            <AddressFields address={unit} label={t("address.title")} hint={t("address.hint")} />
           </EditForm>
         </Section>
         <Section title={t("children.title")}>

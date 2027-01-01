@@ -1,5 +1,6 @@
 import {
   type Access,
+  type Address,
   authorize,
   isAllowed,
   parseRuleSet,
@@ -17,6 +18,7 @@ import {
 } from "@calmeleon/db";
 
 import { unitLabels } from "../admin/unit-labels.ts";
+import { forLog } from "./audit-details.ts";
 import { type Change, changesOf } from "./changes.ts";
 import { ifPossible } from "./if-possible.ts";
 import { NameTakenError, NotFoundError, UnitInRulesError, UnitInUseError } from "./errors.ts";
@@ -115,7 +117,7 @@ export async function createUnit(
         action: "unit.created",
         targetType: "OrgUnit",
         targetId: unit.id,
-        details: { ...input },
+        details: forLog({ ...input }),
       });
       return unit;
     }),
@@ -123,35 +125,46 @@ export async function createUnit(
 }
 
 /** What can be changed about a unit. */
-export type UnitChanges = Partial<Pick<OrgUnit, "name" | "slug" | "parentId">>;
+export type UnitChanges = Partial<Pick<OrgUnit, "name" | "slug" | "parentId"> & Address>;
 
 /**
- * Changes what is given: the name, the short name, which is part of the unit's path in rules, and
- * the place in the tree. A unit moves with everything below it; `null` puts it at the top.
+ * Changes what is given: the name, the short name, which is part of the unit's path in rules, the
+ * address, and the place in the tree. A unit moves with everything below it; `null` puts it at the top.
  */
 export async function updateUnit(
   database: Database,
   access: Access,
   queue: JobQueue,
   unitId: string,
-  { parentId, ...names }: UnitChanges,
+  { parentId, ...fields }: UnitChanges,
 ): Promise<void> {
   await explainRefusal(() =>
     database.transaction(async (repositories) => {
       const { orgUnits, auditLog } = repositories;
       const unit = await requireUnit(orgUnits, unitId);
-      const renames = names.name !== undefined || names.slug !== undefined;
-      if (renames || parentId === undefined) authorize(access, "update", protectedUnit(unit));
+      if (Object.keys(fields).length > 0 || parentId === undefined)
+        authorize(access, "update", protectedUnit(unit));
       if (parentId !== undefined) {
         authorize(access, "move", protectedUnit(unit), protectedUnit({ id: unitId, parentId }));
       }
-      const wanted = { name: unit.name, slug: unit.slug, ...names };
+      const { name = unit.name, slug = unit.slug, ...givenAddress } = fields;
+      const wanted = { name, slug };
+      const address = Object.fromEntries(
+        Object.entries(givenAddress).filter(
+          ([field, value]) => value !== unit[field as keyof Address],
+        ),
+      ) as Partial<Address>;
+      const hasNewAddress = Object.keys(address).length > 0;
       const isRenamed = wanted.name !== unit.name || wanted.slug !== unit.slug;
       const isMoved = parentId !== undefined && parentId !== unit.parentId;
-      if (!isRenamed && !isMoved) return;
+      if (!isRenamed && !isMoved && !hasNewAddress) return;
       if (isMoved && parentId !== null) await requireUnit(orgUnits, parentId);
       await keepUnitsOfRules(repositories, () =>
-        orgUnits.update(unitId, { ...(isRenamed && wanted), ...(isMoved && { parentId }) }),
+        orgUnits.update(unitId, {
+          ...(isRenamed && wanted),
+          ...address,
+          ...(isMoved && { parentId }),
+        }),
       );
       const record = (action: string, details: Record<string, string | null>) =>
         auditLog.record({
@@ -162,6 +175,7 @@ export async function updateUnit(
           details,
         });
       if (isRenamed) await record("unit.renamed", wanted);
+      if (hasNewAddress) await record("unit.address-changed", forLog(address));
       if (isMoved) await record("unit.moved", { parentId });
     }),
   );

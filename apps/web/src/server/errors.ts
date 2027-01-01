@@ -91,6 +91,21 @@ export class UnitInRulesError extends Error {
   override name = "UnitInRulesError";
 }
 
+/** Another place at the same spot has this name. */
+export class PlaceNameTakenError extends Error {
+  override name = "PlaceNameTakenError";
+}
+
+/** There is still something below the place. */
+export class PlaceInUseError extends Error {
+  override name = "PlaceInUseError";
+}
+
+/** A place of this kind cannot be there, such as a city in a building. */
+export class PlaceMisfitError extends Error {
+  override name = "PlaceMisfitError";
+}
+
 /** A sync of the source is waiting or running already. */
 export class SyncBusyError extends Error {
   override name = "SyncBusyError";

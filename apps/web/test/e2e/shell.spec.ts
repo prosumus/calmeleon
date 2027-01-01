@@ -48,6 +48,7 @@ for (const path of [
   "/admin/sources",
   "/admin/sources/new",
   "/admin/units",
+  "/admin/places",
   "/admin/users",
   "/admin/api-tokens",
   "/admin/audit-log",

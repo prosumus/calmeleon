@@ -178,9 +178,21 @@ test("editors manage units below theirs", async () => {
     name: "Choir",
     path: `city/music/${input.slug}`,
     parent: "city/music",
+    address: null,
+    coordinates: null,
+    mapUrl: null,
   });
   const name = { name: "Big choir" };
   expect(await call(editor, "PATCH", path, 200, name)).toEqual({ ...unit, ...name });
+
+  const address = {
+    address: "Markt 1, 12345 Musterstadt",
+    coordinates: { latitude: 50.5, longitude: 11.25 },
+    mapUrl: "https://maps.example.org/markt",
+  };
+  expect(await call(editor, "PATCH", path, 200, address)).toMatchObject({ ...name, ...address });
+  const without = { ...address, coordinates: null };
+  expect(await call(editor, "PATCH", path, 200, { coordinates: null })).toMatchObject(without);
 
   // Both at once: to the top, under another name.
   const moved = await call(admin, "PATCH", path, 200, { slug: `${input.slug}-2`, parentId: null });
@@ -189,6 +201,8 @@ test("editors manage units below theirs", async () => {
   expect(log.map(({ action }) => action)).toEqual([
     "unit.created",
     "unit.renamed",
+    "unit.address-changed",
+    "unit.address-changed",
     "unit.renamed",
     "unit.moved",
   ]);
@@ -301,6 +315,14 @@ describe("what cannot be done is explained", () => {
     expect(await problemsOf("POST", "/units", { slug: "a" })).toEqual([
       { field: "name", code: "missing" },
     ]);
+    expect(
+      await problemsOf("POST", "/units", {
+        name: "x",
+        slug: "x",
+        coordinates: { latitude: 91, longitude: 0 },
+        mapUrl: "javascript:alert(1)",
+      }),
+    ).toMatchObject([{ field: "coordinates.latitude" }, { field: "mapUrl" }]);
     const filter = { unit: ["city"], color: ["red"] };
     expect(await problemsOf("POST", "/calendars", { ...newCalendar(city), filter })).toEqual([
       { field: "filter.unit.0", code: "invalid-value" },

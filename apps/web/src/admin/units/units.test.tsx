@@ -13,6 +13,7 @@ vi.mock("./actions.ts", () => ({
   deleteUnitAction: vi.fn(),
   moveUnitAction: vi.fn(),
   renameUnitAction: vi.fn(),
+  updateUnitAddressAction: vi.fn(),
 }));
 
 const texts = messages.admin.areas.units;
@@ -73,6 +74,13 @@ describe("the page of a unit", () => {
 
     expect(page({ unit: city })).toContain(texts.top);
     expect(page({ unit: sport })).toContain(texts.children.empty);
+  });
+
+  test("has the address of the unit", () => {
+    const address = { address: "Markt 1", latitude: 50.5, longitude: 11.25 };
+    const html = page({ unit: unitRow("city", "Stadt", null, address) });
+    expect(html).toContain('value="Markt 1"');
+    expect(html).toContain('value="50.5, 11.25"');
   });
 
   test("offers only what the user may do", () => {

@@ -1,0 +1,49 @@
+import { expect, type Page, test } from "@playwright/test";
+
+import { expectAccessible } from "./accessible.ts";
+import { logIn, newName } from "./log-in.ts";
+
+/** Adds places on the page that is open. `kind` only if there is a choice. */
+async function add(page: Page, names: string[], kind?: string) {
+  const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Anlegen" }) });
+  if (kind !== undefined) {
+    await form.getByRole("button", { name: /Art/ }).click();
+    await page.getByRole("option", { name: kind }).click();
+  }
+  await form.getByLabel("Namen", { exact: true }).fill(names.join("\n"));
+  await form.getByRole("button", { name: "Anlegen" }).click();
+  await expect(page.getByRole("link", { name: names.at(-1)!, exact: true })).toBeVisible();
+}
+
+async function open(page: Page, name: string) {
+  await page.getByRole("link", { name, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name, exact: true })).toBeVisible();
+}
+
+test("an admin adds a town with a building and its rooms", async ({ page }) => {
+  const country = newName();
+  await logIn(page, "admin", "/admin/places");
+  await add(page, [country]);
+  await open(page, country);
+  await add(page, ["Nachbarstadt", "Musterstadt"]);
+  await open(page, "Musterstadt");
+  await add(page, ["Rathaus"], "Gebäude");
+  await open(page, "Rathaus");
+  await expect(page.getByText(`Gebäude in ${country} › Musterstadt`)).toBeVisible();
+  await add(page, ["Ratssaal", "Trauzimmer"], "Raum");
+
+  await page.getByLabel("Straße und Hausnummer").fill("Markt 1");
+  await page.getByLabel("Koordinaten").fill("hier");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Diese Angabe ist nicht gültig.")).toBeVisible();
+  await page.getByLabel("Koordinaten").fill("50.5, 11.25");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Geändert: Straße und Hausnummer, Koordinaten")).toBeVisible();
+  await expectAccessible(page);
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+  await page.getByRole("button", { name: "Ort löschen" }).click();
+  await page.getByRole("button", { name: "Endgültig löschen" }).click();
+  await expect(page.getByText("Zu diesem Ort gehören noch andere.")).toBeVisible();
+});
