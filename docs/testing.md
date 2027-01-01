@@ -19,6 +19,8 @@ UI texts are covered by `test/ui-texts.test.ts`: it proves that lint refuses har
 - `startTestDatabase()` from `@calmeleon/db/testing` starts an empty PostgreSQL 18 in Docker with all migrations applied. Call it once per test file and stop it at the end. Its `execute` runs SQL for data that has no repository method.
 - Tests never call the internet. Feeds come from files in `packages/core/test/fixtures`. `startFeedServer` in `apps/worker/test/feed-server.ts` serves them, or any other answer, on a local port.
 - Logins run against a real OpenID Connect provider on a local port. `startLoginEnvironment` in `apps/web/test/support` starts it together with a database, `Visitor` logs in over HTTP, and `logIn` does so in the end-to-end tests. Nothing about the login is mocked.
+- The end-to-end tests also run the worker. `startTestWorker` in `apps/web/test/support` starts one that may fetch from this computer, which the real one refuses; `startFeedServer` gives it feeds.
+- Components without interaction are tested with `renderHtml` from `apps/web/test/support/render.tsx`, with the rows in `rows.ts`. Interaction belongs in end-to-end tests, which check accessibility with `expectAccessible`.
 - A bug fix starts with a test that fails because of the bug.
 - Each integration test creates its own data and can run alone.
 - Time is passed in as a parameter, so that tests do not depend on today's date.
