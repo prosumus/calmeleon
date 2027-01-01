@@ -32,6 +32,19 @@ If you find more work on the way, open a new issue instead of widening the curre
 - New decisions are recorded in [docs/decisions.md](docs/decisions.md).
 - UI texts are in the message file, in German.
 
+## Libraries
+
+Use a library instead of writing your own code wherever that is reasonable. Look for one before you start, beginning with the [list already chosen](docs/architecture.md#libraries-instead-of-own-code).
+
+A library fits if it
+
+- is maintained: a release within about a year, or finished and widely used
+- has a licence that allows use in an MIT project: MIT, ISC, BSD, Apache-2.0 or MPL-2.0 without changes to its files. GPL and AGPL do not fit; ask about any other.
+- works with the versions in use, above all Prisma 8, React 19 and Node.js 26
+- solves a good part of the problem. A few clear lines of own code are better than a dependency.
+
+Do not wrap or rebuild what a library already does. If you write something yourself although a library exists, give the reason in the pull request. New libraries for a whole task go into the list and, if the choice was not obvious, into the [decisions](docs/decisions.md).
+
 ## Conventions
 
 - Code, comments, commits, issues and documentation in English.

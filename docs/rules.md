@@ -31,7 +31,7 @@ duplicates:
     require: { uid: equal, start: equal }
     verdict: merge
   - name: Same time and place, similar title
-    require: { start: equal, location: { similarity: 0.8 }, title: { similarity: 0.85 } }
+    require: { start: equal, location: { similarity: 0.8 }, title: { similarity: 0.9, numbers: equal } }
     verdict: merge
   - name: Same time, similar title, place unknown
     require: { start: equal, title: { similarity: 0.85 } }
@@ -68,7 +68,8 @@ Within one source, `UID` plus `RECURRENCE-ID` identifies an event. Across source
 - An event joins a group only if it fits **every** member. This stops A = B and B = C from merging A with a C it does not resemble.
 - Fuzzy rules never put two events from the same source into one group.
 - A recurring event is merged only with a series on the same dates. A single event that falls on a date of a series goes to review.
-- Titles and places are compared after removing case, punctuation and repeated spaces. Similarity is a value from 0 to 1. The values above are starting points, to be set against real feeds.
+- Titles and places are compared with `fuzzball`'s `token_sort_ratio`, which ignores case, punctuation and word order. Similarity is its result divided by 100, from 0 to 1.
+- `numbers: equal` requires the same words containing digits in both texts. Without it, "Deutschkurs A1" and "Deutschkurs B1" reach 0.93 and would be merged if they start at the same time in the same place. Every `merge` rule that uses title similarity must set it; validation enforces this. The values above are starting points, to be set against real feeds.
 
 In a merged event each field comes from the source with the highest priority that has a value. The event page names all its sources.
 

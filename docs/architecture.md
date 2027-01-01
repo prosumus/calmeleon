@@ -29,13 +29,42 @@ Versions were checked on 2027-01-01. "Tried" means the packages were installed a
 | next-intl | 4.17 | yes | UI texts, German only for now |
 | pg-boss | 12 | yes | Job queue in PostgreSQL |
 | ical.js | 2.2 | yes | Parsing, recurrence and writing ICS; MPL-2.0, usable as a dependency of an MIT project |
-| Zod / zod-openapi | 4.6 / 6.0 | no | Validation and the OpenAPI document |
+| Zod | 4.6 | yes | Validation |
 | re2js | 2.13 | no | Regular expressions in rules, without catastrophic backtracking |
 | `@huggingface/transformers` | 4.4 | yes | Language model for suggestions, on the CPU |
 | Better Auth | 1.7 | no | Login; see the note below |
 | Vitest, Testcontainers, Playwright | 5.1, 12.2, 1.66 | no | See [testing](testing.md) |
 
+More libraries are listed in the next section.
+
 **Better Auth and Prisma 8.** Better Auth's own Prisma adapter supports Prisma 5 to 7. Prisma publishes `@prisma/orm-better-auth` 8.0 for version 8. npm still refuses to install the two together, because Better Auth lists `prisma` up to 7 as an optional peer. The login work package has to start by proving this combination with a narrow pnpm peer override; if it fails, use an OIDC client library with a small session table.
+
+## Libraries instead of own code
+
+Use a maintained library wherever one does the job; the criteria are in [CONTRIBUTING](../CONTRIBUTING.md#libraries). "Tried" means a short trial on 2027-01-01.
+
+| Task | Library | Tried |
+|---|---|---|
+| ICS parsing, recurrence, writing | `ical.js` | yes |
+| Downloading feeds: timeouts, redirects | `got` | no |
+| Blocking internal addresses | `request-filtering-agent` | yes, IPv4, IPv6 and `localhost` |
+| REST routes, validation, OpenAPI document | `hono` with `@hono/zod-openapi`, mounted in a Next.js route | yes, outside Next.js |
+| Text similarity | `fuzzball` | yes |
+| Safe regular expressions, YAML | `re2js`, `yaml` | no |
+| Permissions | `@casl/ability` | yes |
+| Login | `better-auth` | see above |
+| Jobs, schedules, retries | `pg-boss` | yes |
+| Language model | `@huggingface/transformers` | yes |
+| Calendar month view | `@fullcalendar/react` | no |
+| Forms, filter state in the URL, YAML editor | `react-hook-form`, `nuqs`, `@uiw/react-codemirror` | no |
+| Logs, metrics | `pino`, `@prometheus-io/client` | no |
+| Import boundaries between packages | `eslint-plugin-boundaries` | no |
+
+**What remains own code**, because it is the product itself or only a few lines:
+
+- the order and meaning of the rule sections, on top of Zod, `re2js` and `fuzzball`. General rule engines bring their own format, which would replace the readable one in [rules](rules.md).
+- grouping duplicates and merging their fields
+- choosing the nearest events for suggestions, a dot product over stored vectors
 
 ## Repository layout
 
@@ -106,7 +135,7 @@ The core of this model (`OrgUnit`, `Source`, `SourceEvent`, `Event`) was tried w
 
 ## REST API
 
-Base path `/api/v1`, JSON, described by an OpenAPI document at `/api/v1/openapi.json` that is generated from the same Zod schemas that validate requests.
+Base path `/api/v1`, JSON, described by an OpenAPI document at `/api/v1/openapi.json` that is generated from the same Zod schemas that validate requests. The routes are written with Hono and mounted in one Next.js catch-all route.
 
 | Endpoint | Access | Purpose |
 |---|---|---|
@@ -170,7 +199,7 @@ All ICS links are views of the same cleaned and merged events. Each link has its
 - **Fetching.** Only `http` and `https`. Private, loopback and link-local addresses are refused after DNS resolution and again on each redirect, on the address actually connected to. Limits: 3 redirects, 30 seconds, 20 MB.
 - **Event content is untrusted.** Descriptions are shown as text; only `http(s)` links become clickable.
 - **Secrets in URLs.** Some ICS links contain a private token. Source URLs are visible only to people who may edit the source, are masked in logs, and never appear in public output.
-- **Access.** Rights are checked in the service functions, by one shared permission function, not only in the UI. They are read on every request, so a withdrawn right ends at once. An API token has its owner's rights and never more. API tokens are stored as hashes. Changes by editors are written to the audit log.
+- **Access.** Rights are checked in the service functions, by one shared permission function built on CASL, not only in the UI. They are read on every request, so a withdrawn right ends at once. An API token has its owner's rights and never more. API tokens are stored as hashes. Changes by editors are written to the audit log.
 
 ## Deployment on Kubernetes
 

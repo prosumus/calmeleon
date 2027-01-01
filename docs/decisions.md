@@ -33,3 +33,6 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 25 | 2027-01-01 | Use machine learning | Given | |
 | 26 | 2027-01-01 | It only suggests, for organisations, categories and duplicates; people confirm | Proposed | In a trial the model rated some different events higher than real duplicates |
 | 27 | 2027-01-01 | The model runs in the cluster, not at an external service | Proposed | Events can contain personal data; a small model on the CPU is fast enough |
+| 28 | 2027-01-01 | Use libraries as much as reasonable | Given | |
+| 29 | 2027-01-01 | Hono for the REST API, CASL for permissions, fuzzball for text similarity, request-filtering-agent for blocking internal addresses | Proposed | Each replaces own code and worked in a short trial |
+| 30 | 2027-01-01 | Titles that differ in words with digits are never merged automatically | Proposed | Text similarity alone rates "A1" and "B1" courses as equal |

@@ -28,7 +28,7 @@ Everything that is built is covered by unit **and** integration tests. A change 
 | Time | Daylight saving changes, all-day events, times without a zone, series with exceptions and moved dates |
 | Fetching | `304`, timeout, oversized file, redirects, redirect to a private address, HTML instead of ICS |
 | Removal | Event disappears, source returns an empty calendar, more than half of the events vanish |
-| Matching | Chain of similar events, two sources with the same `UID` for different events, editor's decision against a rule |
+| Matching | Chain of similar events, titles that differ only in a number or level (course A1 and B1), two sources with the same `UID` for different events, editor's decision against a rule |
 | Rights | Right on a parent, the unit itself, a sibling and a child; moving an event between units; withdrawn right; token of a restricted user; lists without foreign entries |
 | Corrections | Correction survives a sync, source changes the corrected field, event is split after a correction |
 | Suggestions | Model switched off or failing, private events left out, suggestion for an event the user may not edit, quality below the limit, new model version |
@@ -39,4 +39,4 @@ Fixtures must not contain personal data. Anonymise real feeds before committing 
 
 ## Pull request checks
 
-Formatting, lint, type check, unit tests, integration tests, `prisma migration check`, build, end-to-end tests. All of them must pass before merging.
+Formatting, lint, type check, dependency licences, unit tests, integration tests, `prisma migration check`, build, end-to-end tests. All of them must pass before merging.

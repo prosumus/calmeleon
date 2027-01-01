@@ -20,6 +20,7 @@ calmeleon synchronises ICS calendars, applies rules for organisers and duplicate
 - **Work from an issue.** Use GitHub's own issue states as described in [CONTRIBUTING.md](CONTRIBUTING.md). Assign the issue when you start and link the pull request with `Closes #<number>`. Create no status labels and no task lists in files.
 - **Test everything** with unit and integration tests in the same pull request. Never skip or weaken a test.
 - **Document everything** in the same pull request, for both audiences: people (`README.md`, `docs/`) and agents (this file). Delete statements that are no longer true.
+- **Use libraries** instead of own code wherever reasonable. Check the [chosen libraries](docs/architecture.md#libraries-instead-of-own-code) and the [criteria](CONTRIBUTING.md#libraries) first, and look up the current version and licence in the registry rather than from memory.
 - **English** for code, comments, commits, issues and docs. **German** for UI texts, and only in `apps/web/messages/de.json`.
 - Record new decisions in `docs/decisions.md`. Entries marked *Given* come from the project owner: ask before departing from them.
 
