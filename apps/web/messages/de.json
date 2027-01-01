@@ -60,7 +60,45 @@
       },
       "duplicates": {
         "title": "Dubletten",
-        "description": "Entscheiden, ob zwei Einträge dieselbe Veranstaltung sind"
+        "description": "Entscheiden, ob zwei Einträge dieselbe Veranstaltung sind",
+        "open": {
+          "title": "Offene Paare",
+          "empty": "Zurzeit gibt es nichts zu entscheiden.",
+          "count": "{count, plural, one {# Paar wartet} other {# Paare warten}} auf eine Entscheidung.",
+          "limited": "Gezeigt werden die {shown, number, integer} ähnlichsten."
+        },
+        "similarity": "Die Titel sind zu {similarity, number, percent} ähnlich.",
+        "reasons": {
+          "rule": "Die Regel „{rule}“ verlangt eine Prüfung.",
+          "numbers": "Die Titel unterscheiden sich in einer Zahl oder Stufe.",
+          "dates": "Nur ein Teil der Termine stimmt überein.",
+          "group": "Nur einer der bereits zusammengeführten Einträge passt zum anderen."
+        },
+        "event": {
+          "noTitle": "Ohne Titel",
+          "allDay": "{start, date, fullDate}",
+          "allDays": "{start, date, date} bis {end, date, date}",
+          "timed": "{start, date, dateTime} bis {end, date, dateTime}",
+          "series": "Terminserie",
+          "notPublic": "Nicht öffentlich",
+          "location": "Ort",
+          "source": "Quelle",
+          "unit": "Organisation",
+          "noUnit": "Nicht zugeordnet",
+          "unknown": "Keine Angabe"
+        },
+        "same": "Dieselbe Veranstaltung",
+        "different": "Verschiedene Veranstaltungen",
+        "pairLabel": "{verdict}: {first} und {second}",
+        "decided": {
+          "title": "Entscheidungen",
+          "description": "Eine zurückgenommene Entscheidung überlässt das Paar wieder den Regeln.",
+          "empty": "Es gibt noch keine Entscheidungen.",
+          "limited": "Gezeigt werden die {shown, number, integer} neuesten von {count, number, integer}.",
+          "at": "Entschieden am {date, date, dateTime}",
+          "undo": "Zurücknehmen",
+          "undoLabel": "Entscheidung zu {first} und {second} zurücknehmen"
+        }
       },
       "suggestions": {
         "title": "Vorschläge",

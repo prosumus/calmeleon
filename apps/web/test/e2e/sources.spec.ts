@@ -115,7 +115,7 @@ test("a source is changed, paused and deleted", async ({ page, feed }) => {
   await addSource(page, name, feed.url);
   await page.getByRole("button", { name: "Speichern" }).click();
 
-  await page.getByRole("link", { name: "Bearbeiten" }).click();
+  await page.getByRole("link", { name: "Einstellungen bearbeiten" }).click();
   await page.getByLabel("Freigabe zur Veröffentlichung").fill("Mail der Stadt vom 1. Januar");
   await expectAccessible(page);
   await page.getByRole("button", { name: "Speichern" }).click();

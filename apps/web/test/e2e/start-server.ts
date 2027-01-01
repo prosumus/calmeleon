@@ -1,4 +1,5 @@
 import { startLoginEnvironment } from "../support/login-environment.ts";
+import { addPossibleDuplicates } from "../support/possible-duplicates.ts";
 import { startWebServer } from "../support/web-server.ts";
 import { startTestWorker } from "../support/worker.ts";
 
@@ -8,7 +9,13 @@ const environment = await startLoginEnvironment(`http://127.0.0.1:${port}`);
 
 const { orgUnits } = environment.database;
 const city = await orgUnits.create({ slug: "stadt", name: "Stadt", parentId: null });
-await orgUnits.create({ slug: "musikschule", name: "Musikschule", parentId: city.id });
+const school = await orgUnits.create({
+  slug: "musikschule",
+  name: "Musikschule",
+  parentId: city.id,
+});
+
+await addPossibleDuplicates(environment.database, { city: city.id, school: school.id });
 
 const worker = await startTestWorker(environment.databaseServer.url);
 const server = await startWebServer(port, environment.env);

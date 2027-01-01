@@ -2,7 +2,7 @@
 
 Rules are edited graphically. Behind the editor, a rule set is one document with four sections, applied in this order: `filter`, `transform`, `organiser`, `duplicates`. It is shown here as YAML, which is also the import and export format.
 
-> **State:** all sections are checked, and the worker applies the active rule set after every sync. Versions can be saved, previewed and activated in code, but the editor and the page for the review list are still missing. All similarity values are provisional, because no real feeds have been available yet.
+> **State:** all sections are checked, and the worker applies the active rule set after every sync. Versions can be saved, previewed and activated in code, but the editor is still missing. All similarity values are provisional, because no real feeds have been available yet.
 
 ```yaml
 version: 1
@@ -154,6 +154,8 @@ A pair gets there for one of these reasons, which are stored with it:
 | `group` | A rule would merge them, but one does not fit all events that were merged with the other |
 
 The list has one pair for any two published events, the one with the most similar titles. Any decision between the two takes it off the list. Every run rebuilds the list; a pair that is still uncertain keeps its ID.
+
+Editors decide in the administration under "Dubletten". A decision takes effect at once and can be undone there, which leaves the pair to the rules again. The page shows the 50 most similar pairs and the 50 newest decisions the user has rights on. Events that are not on the list cannot be joined or split there yet.
 
 ## Checking a rule set
 

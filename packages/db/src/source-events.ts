@@ -2,6 +2,7 @@ import type { SourceEvent } from "@calmeleon/core";
 import type { Scalars } from "@prisma/orm-postgres/components/runtime";
 
 import type { Models } from "../prisma/contract.d.ts";
+import { chunks } from "./chunks.ts";
 import type { Queries } from "./client.ts";
 
 type Row = Scalars<Models.public_SourceEvent>;
@@ -60,6 +61,27 @@ export function createSourceEventRepository(db: Queries) {
     async get(id: string): Promise<StoredSourceEvent | null> {
       const row = await events.first({ id });
       return row && fromRow(row);
+    },
+
+    async listByIds(ids: string[]): Promise<StoredSourceEvent[]> {
+      const rows: Row[] = [];
+      for (const some of chunks(ids)) {
+        rows.push(...(await events.where((event) => event.id.in(some)).all()));
+      }
+      return rows.map(fromRow);
+    },
+
+    /** The unit of the published event that each source event is part of, `null` for none. */
+    async listUnitIds(ids: string[]): Promise<Map<string, string | null>> {
+      const rows = await db.query(
+        db.raw.sql`
+          SELECT stored.id, event."unitId" FROM "SourceEvent" stored
+          LEFT JOIN "Event" event ON event.id = stored."eventId"
+          WHERE stored.id::text = ANY(string_to_array(${ids.join()}, ','))`
+          .returnsRow({ id: "pg/uuid@1", unitId: { codecId: "pg/uuid@1", nullable: true } })
+          .build(),
+      );
+      return new Map(rows.map(({ id, unitId }) => [id, unitId]));
     },
 
     /** All events of a source, including removed ones. */

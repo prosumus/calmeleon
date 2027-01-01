@@ -48,7 +48,7 @@ Editing rights are given to users **per organisation**. A right on an organisati
 | Source | The unit responsible for it | That unit; its default unit must be covered too |
 | Published calendar | The unit responsible for it | That unit; the filter may include events of any unit |
 | Organisation unit | Its parent | The unit itself to rename it, the parent to add, move or delete it |
-| Possible duplicate | The units of both events | Both units; otherwise an admin decides |
+| Possible duplicate | The units of both events | Both units; otherwise an admin decides. This also holds for undoing a decision |
 | Rule set | The whole installation | Admins only, because one rule can affect every unit |
 
 - Running a source gives no rights on its events if the rules assign them to another unit.
