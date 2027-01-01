@@ -1,5 +1,6 @@
 import {
   createPlaceFinder,
+  venueIds,
   type SimilarPair,
   occurrenceWindow,
   unitPaths,
@@ -40,6 +41,7 @@ export async function loadInput(repositories: Repositories, now: Date): Promise<
     unitIds,
     placeIds: new Set(places.map(({ id }) => id)),
     findPlace: createPlaceFinder(places, placeDecisions),
+    venueIds: venueIds(places),
     stored,
     // A list, because several runs read it.
     units: [...unitIds.keys()],

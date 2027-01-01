@@ -36,6 +36,7 @@ function compare(
       })),
       units: ["org", "org/music"],
       findPlace: (text) => ({ placeId: text, suggestion: null }),
+      venueIds: new Set(),
       ruleSet: { version: 1, ...rules },
       decisions: [],
       window: { from: "2027-01-01T00:00:00Z", to: "2028-01-01T00:00:00Z" },

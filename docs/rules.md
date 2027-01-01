@@ -125,6 +125,7 @@ If no rule fits, both stay published and nothing is reported, unless the [langua
 - An event joins a group only if it fits **every** member. This stops A = B and B = C from merging A with a C it does not resemble. The most similar titles are joined first, and the pair that is left over goes to review.
 - Only events with the same visibility are compared or joined, and only if publishing is allowed for both sources or for neither. Otherwise a private text could get into a public event. Editors cannot override this.
 - A missing title or place never fits, not even another missing one.
+- `place: equal` compares the managed [places](architecture.md#sync-pipeline) of the two events instead of the texts, so it also fits if the sources write "Town hall, blue room" and "Blue room (town hall)". Both must have the same building, area, floor or room. A town is not enough, and a room is not the same as its building. An event whose place is not known for certain never fits.
 - Fuzzy rules never put two events from the same source into one group.
 - A recurring event is merged only with a series on the same dates, within the [window of stored dates](architecture.md#sync-pipeline). If two events share only some dates, such as a single event on a date of a series, a `merge` becomes a `review`. Excluded, cancelled and moved dates count as what they are.
 - Titles and places are compared with `fuzzball`'s `token_sort_ratio`, which ignores case, punctuation and word order. Similarity is its result divided by 100, from 0 to 1.

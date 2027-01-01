@@ -21,6 +21,8 @@ async function choose(within: Locator, label: string, option: string, index = 0)
     .nth(index)
     .click();
   await within.page().getByRole("option", { name: option, exact: true }).click();
+  // The list fades out, and the next one could have the same options.
+  await expect(within.page().getByRole("option")).toHaveCount(0);
 }
 
 async function nameRule(page: Page, name: string) {
@@ -106,6 +108,7 @@ test("rules for every section can be built without writing YAML", async ({ page 
   await addRule(page, "Dubletten");
   await nameRule(page, "Gleich");
   await choose(form, "Ergebnis", "Zusammenführen");
+  await choose(form, "Vergleich: Ortsangabe", "ist gleich");
   await choose(form, "Vergleich: Ort", "ist gleich");
   await form.getByText("Zahlen müssen gleich sein").click();
   await expect(form.getByText("muss gleiche Zahlen verlangen")).toBeVisible();
@@ -115,6 +118,7 @@ test("rules for every section can be built without writing YAML", async ({ page 
   await similarity.blur();
   await expect(yaml).toContainText("similarity: 0.85");
   await expect(yaml).toContainText("location: equal");
+  await expect(yaml).toContainText("place: equal");
   await expect(namesIn(page).getByText("Fehler")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Speichern und Vorschau zeigen" })).toBeEnabled();
 });

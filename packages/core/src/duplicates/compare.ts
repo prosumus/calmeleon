@@ -18,6 +18,8 @@ export interface Candidate {
   uid: string;
   title: ComparableText | null;
   location: ComparableText | null;
+  /** ID of its building or a part of it. `null` if the place is unknown or only a town. */
+  venueId: string | null;
   /** All its starts, sorted and without repetitions. */
   dates: readonly EventDate[];
 }
@@ -73,11 +75,12 @@ export function compareCandidates(
 
 function fits(a: Candidate, b: Candidate, require: DuplicateRule["require"]): boolean {
   // `start` needs no check: only candidates with a common start are compared.
-  const { uid, title, location } = require;
+  const { uid, title, location, place } = require;
   return (
     (uid === undefined || a.uid === b.uid) &&
     (title === undefined || textFits(a.title, b.title, title)) &&
-    (location === undefined || textFits(a.location, b.location, location))
+    (location === undefined || textFits(a.location, b.location, location)) &&
+    (place === undefined || (a.venueId !== null && a.venueId === b.venueId))
   );
 }
 

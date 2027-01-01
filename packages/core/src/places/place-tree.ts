@@ -23,6 +23,17 @@ export const kindsBelow = (parent: PlaceKind | null): PlaceKind[] =>
 /** Whether a place of this kind has an address and coordinates of its own. */
 export const hasAddress = (kind: PlaceKind): boolean => kind === "building" || kind === "area";
 
+/**
+ * IDs of the places that are precise enough to say that two events are at the same place. A town
+ * is not, because most events of an installation are in the same few.
+ */
+export const venueIds = (places: Iterable<Pick<PlaceNode, "id" | "kind">>): Set<string> =>
+  new Set(
+    Array.from(places)
+      .filter(({ kind }) => kind !== "country" && kind !== "city")
+      .map(({ id }) => id),
+  );
+
 export interface PlaceNode {
   id: string;
   kind: PlaceKind;
