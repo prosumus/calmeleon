@@ -24,7 +24,7 @@ UI texts are covered by `test/ui-texts.test.ts`: it proves that lint refuses har
 - A bug fix starts with a test that fails because of the bug.
 - Each integration test creates its own data and can run alone.
 - Time is passed in as a parameter, so that tests do not depend on today's date.
-- Suggestion logic is tested with a fake model that returns fixed vectors. A few integration tests run the real model from a local file and check rankings, not exact scores.
+- Suggestion logic is tested with a fake model that returns fixed vectors. A few integration tests run the real model and check rankings, not exact scores. Download it once with `pnpm model:fetch`; without it they fail.
 - Never skip, disable or loosen a test to get a green build.
 - Coverage must be at least 90 % of lines and branches in `packages/core` and 80 % elsewhere. It shows gaps; it does not prove that the tests are good.
 
@@ -48,7 +48,7 @@ They are in `deploy/test/`. `chart.test.ts` renders the chart and needs only Hel
 | Custom expressions | Too large or too deep, built-in `matches`, hostile pattern in `matchesPattern`, repetition inside a repetition, unknown or missing field, wrong result type, unknown unit, failure at run time |
 | Matching | Chain of similar events, titles that differ only in a number or level (course A1 and B1), two sources with the same `UID` for different events, editor's decision against a rule |
 | Rights | Right on a parent, the unit itself, a sibling and a child; moving an event between units; withdrawn right; token of a restricted user; lists without foreign entries |
-| Corrections | Correction survives a sync, source changes the corrected field, event is split after a correction |
+| Corrections | Correction survives a sync, source changes the corrected field, event is split after a correction, changed occurrence of a corrected series, moving an event back without the right on the old unit, sending an unchanged form |
 | Suggestions | Model switched off or failing, private events left out, suggestion for an event the user may not edit, quality below the limit, new model version |
 | Repetition | Running the same sync twice changes nothing; the order of the sources does not change the result |
 | Public API | Every filter field and its exclusion, pages with equal starts, unknown parameters and units, hidden events, answers match the OpenAPI document |

@@ -754,6 +754,13 @@
                   "kind": "scalar"
                 }
               },
+              "sourceValues": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/jsonb@1",
+                  "kind": "scalar"
+                }
+              },
               "startsAt": {
                 "nullable": false,
                 "type": {
@@ -1026,6 +1033,9 @@
                 },
                 "seriesId": {
                   "column": "seriesId"
+                },
+                "sourceValues": {
+                  "column": "sourceValues"
                 },
                 "startsAt": {
                   "column": "startsAt"
@@ -3950,6 +3960,11 @@
                   "dataType": "pg/uuid",
                   "nullable": true
                 },
+                "sourceValues": {
+                  "codecId": "pg/jsonb@1",
+                  "dataType": "pg/jsonb",
+                  "nullable": true
+                },
                 "startsAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -6144,7 +6159,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "cb259172c5e6058ed8896013a9f6910f5337c9a96bb5c337738238718002bccc"
+    "storageHash": "63f6c93afcc40b1bfe0f8b0c0ad06152545e86955976196796762d7dd3db1688"
   },
   "execution": {
     "executionHash": "b72b53f6e04f969f03b900aa332e85e3264ab719caa73d9b2343cb907e37511a",

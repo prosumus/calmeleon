@@ -7,7 +7,7 @@ calmeleon collects calendars from ICS links, cleans them up with configurable ru
 - **Merge duplicates**: the same event from several sources is published once.
 - **Publish** the result through any number of ICS links, each with its own filter.
 
-> **Status: early development.** People can log in to the administration, where admins give rights on organisations. Editors add sources there and see what the worker downloads from them, and maintain the tree of organisations. The worker also applies the active rules and merges duplicates, and editors decide about uncertain ones. Admins edit the rules graphically and see a preview before they put them into use. Visitors see the published events as a list or by month, and can read them through [ICS links](#ics-links) and the [REST API](#rest-api). The pages to correct events and to create published calendars are still missing. Progress is tracked in the [issues](https://github.com/prosumus/calmeleon/issues), grouped by [epics](https://github.com/prosumus/calmeleon/issues?q=is%3Aissue%20type%3AEpic).
+> **Status: early development.** People can log in to the administration, where admins give rights on organisations. Editors add sources there and see what the worker downloads from them, and maintain the tree of organisations. The worker also applies the active rules and merges duplicates, and editors decide about uncertain ones. Editors also correct published events, and a later sync keeps their corrections. Admins edit the rules graphically and see a preview before they put them into use. Visitors see the published events as a list or by month, and can read them through [ICS links](#ics-links) and the [REST API](#rest-api). The page to create published calendars is still missing. Progress is tracked in the [issues](https://github.com/prosumus/calmeleon/issues), grouped by [epics](https://github.com/prosumus/calmeleon/issues?q=is%3Aissue%20type%3AEpic).
 
 ## Documentation
 
@@ -32,7 +32,7 @@ pnpm dev      # website on http://localhost:3000, and the worker, which needs th
 pnpm check    # everything CI checks
 ```
 
-The integration tests start PostgreSQL 18 in Docker. For a database to develop with, run
+The integration tests start PostgreSQL 18 in Docker, and some need the [language model](docs/machine-learning.md#in-the-worker), which `pnpm model:fetch` downloads once (135 MB). For a database to develop with, run
 
 ```sh
 docker run -d --name calmeleon-db -p 5432:5432 -e POSTGRES_PASSWORD=dev postgres:18-alpine

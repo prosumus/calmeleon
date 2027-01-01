@@ -4,6 +4,10 @@ import { createApiTokenRepository, type ApiTokenRepository } from "./api-tokens.
 import { createAuditLogRepository, type AuditLogRepository } from "./audit-log.ts";
 import { createClient, type ClientOptions, type Queries } from "./client.ts";
 import {
+  createEventCorrectionRepository,
+  type EventCorrectionRepository,
+} from "./event-corrections.ts";
+import {
   createEventEmbeddingRepository,
   type EventEmbeddingRepository,
 } from "./event-embeddings.ts";
@@ -42,6 +46,7 @@ export interface Repositories {
   sourceEvents: SourceEventRepository;
   events: EventRepository;
   eventEmbeddings: EventEmbeddingRepository;
+  eventCorrections: EventCorrectionRepository;
   matchDecisions: MatchDecisionRepository;
   possibleDuplicates: PossibleDuplicateRepository;
   publicEvents: PublicEventRepository;
@@ -74,6 +79,7 @@ function createRepositories(db: Queries): Repositories {
     sourceEvents: createSourceEventRepository(db),
     events: createEventRepository(db),
     eventEmbeddings: createEventEmbeddingRepository(db),
+    eventCorrections: createEventCorrectionRepository(db),
     matchDecisions: createMatchDecisionRepository(db),
     possibleDuplicates: createPossibleDuplicateRepository(db),
     publicEvents: createPublicEventRepository(db),

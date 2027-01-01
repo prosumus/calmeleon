@@ -184,6 +184,9 @@ model Event {
   unitId        Uuid?
   unit          OrgUnit?          @relation(fields: [unitId], references: [id], onDelete: SetNull)
   withdrawnAt   DateTime?
+  /// What the sources and rules say in the fields that corrections change, by field. Empty if no
+  /// correction is in effect.
+  sourceValues  Jsonb?
   /// The source event this one was first made for. It gets its event back after a merge is undone.
   /// Empty for a changed occurrence, which is found through its series.
   originId      Uuid?
@@ -220,7 +223,8 @@ model EventOccurrence {
   @@check(expression: sql`"endsAt" >= "startsAt"`, name: "EventOccurrence_end_after_start")
 }
 
-/// An editor's value for one field of an event. Empty means that the editor cleared the field.
+/// An editor's value for one field of an event: a key of `CorrectableValues` in packages/core.
+/// Empty means that the editor cleared the field.
 model EventCorrection {
   id          Uuid   @id @onCreate(uuid())
   eventId     Uuid

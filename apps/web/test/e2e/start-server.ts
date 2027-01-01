@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 
 import { publishEvents } from "@calmeleon/pipeline";
 
+import { addCorrectableEvent } from "../support/correctable-event.ts";
 import { startLoginEnvironment } from "../support/login-environment.ts";
 import { addPossibleDuplicates } from "../support/possible-duplicates.ts";
 import { addPublicEvents } from "../support/public-events.ts";
@@ -23,6 +24,7 @@ const school = await orgUnits.create({
 
 await addPossibleDuplicates(environment.database, { city: city.id, school: school.id });
 await addPublicEvents(environment.database, { city: city.id, school: school.id });
+await addCorrectableEvent(environment.database, school.id);
 
 // For the rules. In June there are the possible duplicates.
 const office = await environment.database.sources.create({

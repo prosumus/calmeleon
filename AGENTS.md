@@ -2,7 +2,7 @@
 
 calmeleon synchronises ICS calendars, applies rules for organisers and duplicates, and publishes the result.
 
-**Status: early development.** The workspace, the UI shell with login, rights and API tokens, the data model with its first repositories and the worker exist. The worker fetches the sources on schedule and stores their events (`apps/worker/src/sync/`), and then builds the published events from them (`packages/pipeline`). In the administration, editors maintain sources and organisation units and decide about possible duplicates, and admins edit the rules. The public website, the REST API and the ICS links show the published events. There is no page yet for published calendars. Features follow issue by issue.
+**Status: early development.** The workspace, the UI shell with login, rights and API tokens, the data model with its first repositories and the worker exist. The worker fetches the sources on schedule and stores their events (`apps/worker/src/sync/`), and then builds the published events from them (`packages/pipeline`). In the administration, editors maintain sources and organisation units, correct published events and decide about possible duplicates, and admins edit the rules. The public website, the REST API and the ICS links show the published events. There is no page yet for published calendars. Features follow issue by issue.
 
 ## Commands
 
@@ -18,8 +18,9 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 | `pnpm licenses:check` | Refuse dependencies whose licence does not fit an MIT project |
 | `pnpm db <command>` | Prisma CLI for `packages/db`, see [below](#changing-the-data-model) |
 | `pnpm db:check` | Check that the migration files are intact |
-| `pnpm test:integration` | Needs Docker. Build, then integration tests. Without a new build: `pnpm vitest run --project integration <path>` |
-| `pnpm test:coverage` | Build, then unit and integration tests with the coverage limits |
+| `pnpm model:fetch` | Download the language model, once. Integration tests need it |
+| `pnpm test:integration` | Needs Docker and the language model. Build, then integration tests. Without a new build: `pnpm vitest run --project integration <path>` |
+| `pnpm test:coverage` | Needs the same. Build, then unit and integration tests with the coverage limits |
 | `pnpm test:chart` | Needs Helm. Render the Helm chart for the supported values |
 | `pnpm test:deployment` | Needs Docker, Helm, kind and kubectl. Build the image and install it in a new local cluster |
 | `pnpm test:e2e` | Needs Docker. Build, then Playwright. Once: `pnpm playwright install chromium`, or set `PLAYWRIGHT_CHROMIUM_PATH` to an installed Chromium |
@@ -41,10 +42,12 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 - **Rules:** check a document with `parseRuleSet` or `parseRuleSetYaml` before it is saved, and run it with `createRuleEngine`, once per rule set and not per event. Both need the paths from `unitPaths`. A new operator, field or problem code needs its schema in `rule-set.ts`, its meaning in `engine.ts` and a line in `docs/rules.md`, and its place in the editor (`apps/web/src/admin/rules/`) with a German text. Code for the browser imports from `@calmeleon/core/rules`, which leaves out everything else.
 - **Patterns and expressions from rules** run only through `compilePattern` and `compileExpression`, never through `RegExp` or the CEL library directly. Before you allow another CEL function, make sure that it cannot repeat or make texts grow.
 - **Published events** are written only by `publishEvents` in `packages/pipeline`, which the worker runs after every change (`queuePublish`). To change how they are derived, change `runPipeline` in `packages/core/src/pipeline/`; its result must not depend on the order of sources or events. Whoever shows or publishes events leaves out those with `withdrawnAt`.
+- **Corrections:** change them only through `apps/web/src/server/events.ts`. Never write a corrected value into `Event` directly; the next run would overwrite it. A new field that can be corrected needs its type in `packages/core/src/corrections/corrections.ts`, its check in `correction-values.ts`, its column in `packages/pipeline/src/event-row.ts`, its place in the form in `apps/web/src/admin/events/` and a line in `docs/architecture.md`.
 - **Changing rule sets:** the website saves, previews and activates versions only through `apps/web/src/server/rule-sets.ts`. Never set `RuleSet.status` without running the pipeline in the same transaction, as `activateRuleSet` in `packages/pipeline` does.
 - **Public events:** whatever the public sees comes from `publicEvents` in `packages/db`, which also evaluates filters. Never read `events` for it. A new filter field needs its name in `packages/core/src/filter/event-filter.ts`, its meaning in `matching` in `packages/db/src/public-events.ts`, its parameter in `apps/web/src/calendar/event-query.ts` and `view-state.ts`, its field in `filter-bar.tsx` and a line in `docs/architecture.md`.
 - **REST API:** routes are in `apps/web/src/api/api.ts` with their schemas in `schemas.ts`. Throw the errors of `src/server/errors.ts`; `problem.ts` turns them into answers. Test a route in `test/integration/api.test.ts` with `ask`, which checks the answer against the OpenAPI document.
 - **Jobs from the website:** use `queue` from `areaPage` or `requireSession`. Send after the transaction, and through `ifPossible` when the request only follows a saved change. A new queue needs its name and data type in `packages/db/src/job-queue.ts`, and the worker creates it in a `start…Jobs` function. The website itself never fetches a feed.
+- **Language model:** open it only with `openEmbedder` from `@calmeleon/ml/embedder`, which switches off the reports of ONNX Runtime to Microsoft, and in the worker only in its own process (`startEmbedProcess`). `@calmeleon/ml` itself does not load it. What the model reads comes from `eventText`.
 - **ICS output:** only through `writeFeed` in `packages/core/src/ics/`. Every change there needs a test that reads the result back with `parseFeed`.
 - **Duplicates:** compare texts only through `comparableText` and `similarity` in `packages/core/src/duplicates/`.
 - Apps reach the database through `openDatabase()` from `@calmeleon/db` and its repositories, one file per model in `packages/db/src/`. Add methods there when a feature needs them. Writes that belong together go into `database.transaction((repositories) => …)`.

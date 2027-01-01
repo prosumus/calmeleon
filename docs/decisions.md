@@ -101,3 +101,11 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 93 | 2027-01-01 | The public calendar keeps its whole view in the address, and the server chooses the events | Proposed | A view can be passed on and found again with the back button, and filters work the same as in the API |
 | 94 | 2027-01-01 | FullCalendar shows only the grid of a month; our own links change the month | Proposed | The links work like all others, also without waiting for a script, and the month is part of the address |
 | 95 | 2027-01-01 | Visitors cannot build excluding filters on the page, only open addresses that have them | Proposed | Few need it, and twice as many fields would make the filter harder for everybody |
+| 96 | 2027-01-01 | An event keeps what its sources say in corrected fields, next to the corrected values | Proposed | Shows a changed source without running the rules again, also for dates that follow the correction of their series |
+| 97 | 2027-01-01 | Corrections of a series also count for its changed occurrences where the sources agree | Proposed | A new title would otherwise miss on every date that was only moved |
+| 98 | 2027-01-01 | The time of a series cannot be corrected | Proposed | Its rule, cancelled dates and changed occurrences all refer to the original start |
+| 99 | 2027-01-01 | Editors can hide an event, but not publish one that its source keeps private | Proposed | Whoever runs the source decides what may become public |
+| 100 | 2027-01-01 | `onnxruntime-node` with `@huggingface/tokenizers` instead of `@huggingface/transformers` | Proposed | The same model with some 20 lines of own code; transformers.js would add about 180 MB for browsers and images to the worker |
+| 101 | 2027-01-01 | The files of the model come from its authors, not from the conversion for transformers.js | Proposed | Only the original states its licence, and both were equally good in the trial |
+| 102 | 2027-01-01 | The language model runs in a process of its own that ends after the work | Proposed | It needs no memory while idle, and neither a crash nor its computing time affects syncs |
+| 103 | 2027-01-01 | The reports of ONNX Runtime to Microsoft are switched off in the code | Proposed | They are on by default, and nothing about the events or their use may leave the cluster |
