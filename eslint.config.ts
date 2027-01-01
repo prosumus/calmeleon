@@ -7,7 +7,15 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 /** npm packages that packages/core may use. All of them only compute: no I/O, no clock. */
-const pureLibraries = ["@marcbachmann/cel-js", "fuzzball", "ical.js", "re2js", "yaml", "zod"];
+const pureLibraries = [
+  "@marcbachmann/cel-js",
+  "fuzzball",
+  "ical.js",
+  "re2js",
+  "windows-iana",
+  "yaml",
+  "zod",
+];
 
 const prismaPackages = ["prisma", "prisma/**", "@prisma/*", "@prisma/*/**"];
 

@@ -51,6 +51,7 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 |---|---|---|
 | ICS parsing, recurrence, writing | `ical.js` | yes |
 | Downloading feeds: timeouts, redirects | `got` | yes |
+| Windows names of time zones | `windows-iana` | yes |
 | Blocking internal addresses | `request-filtering-agent` | yes, IPv4, IPv6 and `localhost` |
 | REST routes, validation, OpenAPI document | `hono` with `@hono/zod-openapi`, mounted in a Next.js route | yes, outside Next.js |
 | Text similarity | `fuzzball` | yes |
@@ -99,8 +100,8 @@ flowchart LR
 ```
 
 1. **Fetch.** Conditional request (`ETag`, `Last-Modified`) with a timeout and size limit. Unchanged content ends the run. Both values are stored only after the run has succeeded; otherwise the next run would skip a file that was never processed. A feed that is not valid UTF-8 is read in the encoding the server names, otherwise as Windows-1252.
-2. **Parse.** ical.js reads the file. A faulty event is logged and skipped; a faulty file fails the run and changes nothing.
-3. **Store.** Each event is saved as delivered, keyed by source, `UID` and `RECURRENCE-ID`, with a content hash. This layer is never edited, except that attendees are dropped.
+2. **Parse.** `parseFeed` in `packages/core` cuts the file into events and lets ical.js read each one. A faulty event is skipped and listed in `problems`; a faulty file throws `FeedFormatError`, which fails the run and changes nothing. See [reading ICS](#reading-ics).
+3. **Store.** Each event is saved as delivered, keyed by source, `UID` and `RECURRENCE-ID`, with a content hash. The hash leaves out `raw`, because many servers write a new `DTSTAMP` at every request. This layer is never edited, except that attendees are dropped.
 4. **Apply rules.** The active rule set filters, normalises and assigns the organiser.
 5. **Match.** Events from different sources are compared; see [rules](rules.md#duplicates).
 6. **Merge.** One published event is built per group, taking each field from the source with the highest priority that has it. Editors' corrections are applied last.
@@ -116,6 +117,25 @@ After a sync, a separate job computes [suggestions](machine-learning.md). If it 
 **Concurrency.** At most one sync per source runs at a time, and the match and merge steps take a PostgreSQL advisory lock. Running a second worker is safe.
 
 **Recurring events.** The series is stored with its rule and its exceptions. Occurrences are expanded for a rolling window (3 months back, 18 months ahead) into their own table, which the website, API filters and matching use. ICS output contains the series, not the expansion.
+
+### Reading ICS
+
+Feeds often break the standard. What happens then:
+
+| In the feed | Result |
+|---|---|
+| The end of the file is missing, or it has events but none is readable | The file is refused |
+| An event is not valid or has no usable start | Skipped. It must not count as removed, because it is still in the feed |
+| No `UID` | One is made from start and title. Changing either makes it a new event |
+| The same `UID` and `RECURRENCE-ID` twice | The higher `SEQUENCE` is kept, then the later change, then the later one in the file |
+| The end is before the start | The end is ignored |
+| An all-day event ends on the day it starts | It lasts that day |
+| `CLASS` has an unknown value | Private, as the standard asks |
+| A single additional date has its own duration, or a change applies to "this and all following" dates | The duration is ignored; only that one date changes |
+
+`problems` reports all of this except the one-day event and `CLASS`. It belongs into the source's run history.
+
+**Time zone names** are resolved in this order: IANA name, IANA name behind a prefix (`/mozilla.org/…/Europe/Berlin`), Windows name, location named in the file's own definition (`VTIMEZONE`). The runtime then supplies the rules. If the name stays unknown but the definition behaves like the source's default zone, that zone is used. Otherwise its offset at the start of the event applies, which is wrong for a series that crosses a clock change and is therefore reported. Without any definition the default zone applies, also reported.
 
 **Event type.** `SourceEvent` in `packages/core` is the form in which events pass from the parser to storage, rules and matching. All its values are plain JSON.
 

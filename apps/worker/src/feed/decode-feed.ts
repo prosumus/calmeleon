@@ -11,13 +11,29 @@ export function decodeFeed(bytes: Uint8Array, contentType?: string): string {
   );
   const announced = /;\s*charset\s*=\s*"?([^\s;"]+)/i.exec(contentType ?? "")?.[1];
 
-  for (const encoding of [utf16, "utf-8", announced]) {
-    if (!encoding) continue;
-    try {
-      return new TextDecoder(encoding, { fatal: true }).decode(bytes);
-    } catch {
-      // Unknown encoding, or the bytes do not fit it.
-    }
+  return (
+    (utf16 && tryDecode(bytes, utf16)) ??
+    tryDecode(bytes, "utf-8") ??
+    tryDecode(unfold(bytes), "utf-8") ??
+    (announced && tryDecode(bytes, announced)) ??
+    new TextDecoder("windows-1252").decode(bytes)
+  );
+}
+
+/** `undefined` if the encoding is unknown or the bytes do not fit it. */
+function tryDecode(bytes: Uint8Array, encoding: string): string | undefined {
+  try {
+    return new TextDecoder(encoding, { fatal: true }).decode(bytes);
+  } catch {
+    return undefined;
   }
-  return new TextDecoder("windows-1252").decode(bytes);
+}
+
+/**
+ * Joins folded lines. Some programs fold after a number of bytes, in the middle of a letter,
+ * which leaves no valid UTF-8 until the lines are joined again.
+ */
+function unfold(bytes: Uint8Array): Uint8Array {
+  const oneCharacterPerByte = Buffer.from(bytes).toString("latin1");
+  return Buffer.from(oneCharacterPerByte.replace(/\r?\n[ \t]/g, ""), "latin1");
 }

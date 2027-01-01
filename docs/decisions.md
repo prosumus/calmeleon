@@ -46,3 +46,5 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 38 | 2027-01-01 | ESLint 10 with the Next.js and React Hooks plugins instead of `eslint-config-next` | Proposed | ESLint 9 is no longer supported, and `eslint-config-next` brings plugins that do not accept 10 |
 | 39 | 2027-01-01 | Accept `@img/sharp-libvips` (LGPL-3.0-or-later), `caniuse-lite` (CC-BY-4.0), `spdx-exceptions` and `spdx-ranges` (CC-BY-3.0) | Proposed | libvips is a separate, unchanged shared library that Next.js uses for images; the others are data that only ask for attribution |
 | 40 | 2027-01-01 | `main` requires one check, `all-checks`, that depends on all others | Proposed | New jobs need no change to the repository settings |
+| 41 | 2027-01-01 | `Temporal` for all date calculations in `packages/core` | Proposed | Part of Node.js 26; handles time zones, clock changes and calendar days without a library |
+| 42 | 2027-01-01 | Time zone rules come from the runtime, not from the feed's `VTIMEZONE`; `windows-iana` translates Windows names | Proposed | Definitions in feeds are often shortened or outdated, and Outlook uses Windows names |
