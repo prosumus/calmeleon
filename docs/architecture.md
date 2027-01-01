@@ -159,9 +159,10 @@ Feeds often break the standard. What happens then:
 | `RuleSet` | Version of the rules | `version`, `document`, `status`, `activatedAt` |
 | `PublishedCalendar` | A named filter with its own ICS link; any number of them | `ownerUnitId`, `slug`, `name`, `filter`, `enabled` |
 | `UnitMembership` | Editing right of a user on a unit and everything below it | `userId` + `unitId` (unique), `grantedBy` |
-| `User`, `Session`, `ApiToken`, `AuditLog` | Access and traceability | token hash, role, actor, action |
+| `User`, `Session`, `Account`, `Verification` | Login, written by Better Auth | role, identity at the provider |
+| `ApiToken`, `AuditLog` | Access for programs, traceability | token hash, actor, action |
 
-All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces. Only `OrgUnit`, `Source` and `SourceEvent` have repositories so far; the others get theirs with the features that use them.
+All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces. The models for published events, rules and suggestions have no repositories yet; they get them with the features that use them.
 
 - **Names in rules.** A unit's `slug` is unique below its parent, so a unit is named by its path, such as `example-org/music`. A source's `slug` is unique.
 - **Source events** keep the delivered `VEVENT` in `raw` and the parsed fields as JSON in `data`. `recurrenceId` is an empty text instead of `NULL` for the event itself, because a unique key treats two `NULL` values as different.
@@ -169,7 +170,7 @@ All models are defined in [`contract.prisma`](../packages/db/prisma/contract.pri
 - **Series.** A changed occurrence is an `Event` of its own with `seriesId` and `recurrenceId`.
 - **Corrections.** `sourceValue` is the value at the time of the correction, which shows later changes by the source. An empty `value` means that the editor cleared the field.
 - **Deleting.** A unit cannot be deleted while it has sub-units, sources or published calendars. A source takes its source events and runs with it. A deleted user's decisions and audit entries stay without a name.
-- `User` and `Session` have the columns Better Auth expects. Further tables it needs are added with the login.
+- `User`, `Session`, `Account` and `Verification` have the names and columns Better Auth expects.
 
 Identifiers are UUIDs. An `Event` keeps its ID when its members change, as long as one of them remains, because that ID is the `UID` subscribers see.
 
