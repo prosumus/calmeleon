@@ -7,7 +7,7 @@ calmeleon collects calendars from ICS links, cleans them up with configurable ru
 - **Merge duplicates**: the same event from several sources is published once.
 - **Publish** the result through any number of ICS links, each with its own filter.
 
-> **Status: early development.** People can log in to the administration, where admins give rights on organisations. The worker downloads the sources on schedule and stores their events, but there is no page yet to add sources or see events. The worker also applies the active rules and merges duplicates, but the editor for rules and the list of uncertain duplicates are still missing. Progress is tracked in the [issues](https://github.com/prosumus/calmeleon/issues), grouped by [epics](https://github.com/prosumus/calmeleon/issues?q=is%3Aissue%20type%3AEpic).
+> **Status: early development.** People can log in to the administration, where admins give rights on organisations. The worker downloads the sources on schedule and stores their events, but there is no page yet to add sources or see events. Published events can be read through the [REST API](#rest-api). The worker also applies the active rules and merges duplicates, but the editor for rules and the list of uncertain duplicates are still missing. Progress is tracked in the [issues](https://github.com/prosumus/calmeleon/issues), grouped by [epics](https://github.com/prosumus/calmeleon/issues?q=is%3Aissue%20type%3AEpic).
 
 ## Documentation
 
@@ -72,6 +72,21 @@ calmeleon keeps no passwords. People log in through an existing provider that su
 3. Log in with one of the addresses in `ADMIN_EMAILS`. Everybody else can log in too, but may change nothing until an admin gives them an organisation under *Benutzer und Rechte*. People appear there after their first login.
 
 Without any `OIDC_…` variable there is no administration, only the public website. Removing an address from `ADMIN_EMAILS` does not take the role away; another admin does that in the administration. After a change of provider, people with a known address are refused, because their old account is not theirs for certain; delete the rows of the table `User` to start anew.
+
+## REST API
+
+Everybody can read the published events as JSON, without a login:
+
+```sh
+curl 'http://localhost:3000/api/v1/events?unit=example-org/music&from=2027-01-01&limit=10'
+```
+
+| Address | Answer |
+|---|---|
+| `/api/v1/events` | Events by date. Filter with `from`, `to`, `calendar`, `unit`, `category`, `location` and `q`; a hyphen excludes, as in `-category=Internal` |
+| `/api/v1/events/{id}` | One event with its sources and dates |
+| `/api/v1/units`, `/api/v1/calendars` | Organisations with their units, published calendars |
+| `/api/v1/openapi.json` | Description of all of this for programs (OpenAPI 3.1) |
 
 ## Stack
 

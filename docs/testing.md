@@ -41,6 +41,7 @@ UI texts are covered by `test/ui-texts.test.ts`: it proves that lint refuses har
 | Corrections | Correction survives a sync, source changes the corrected field, event is split after a correction |
 | Suggestions | Model switched off or failing, private events left out, suggestion for an event the user may not edit, quality below the limit, new model version |
 | Repetition | Running the same sync twice changes nothing; the order of the sources does not change the result |
+| Public API | Every filter field and its exclusion, pages with equal starts, unknown parameters and units, hidden events, answers match the OpenAPI document |
 | Publishing | Our own ICS output can be read back without loss; private events and e-mail addresses never appear |
 
 Fixtures must not contain personal data. Anonymise real feeds before committing them.

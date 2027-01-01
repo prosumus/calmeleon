@@ -76,3 +76,7 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 68 | 2027-01-01 | Events are compared only if the same people may see them | Proposed | Merging fills in missing fields, and a private text must not become public that way |
 | 69 | 2027-01-01 | `packages/pipeline` for work on the database that the website and the worker share | Proposed | `packages/core` may not do I/O, and `packages/db` should not know the rules |
 | 70 | 2027-01-01 | Activating a rule set builds the published events in the same transaction, not in a job afterwards | Proposed | Rules and events always fit together, and the admin sees the result or the error at once |
+| 71 | 2027-01-01 | The public gets events only through `publicEvents` in `packages/db`, and filters are evaluated there in SQL | Proposed | One place decides what is visible and what matches, for the API, the ICS links and the website |
+| 72 | 2027-01-01 | The list of events has one entry per date, and a filter never covers more than the stored window | Proposed | Visitors ask what takes place when; a series without end has no last entry |
+| 73 | 2027-01-01 | An unknown unit or parameter is an error, an unknown category is not | Proposed | Categories come from the feeds and can vanish for a while; a subscription must not break because of that |
+| 74 | 2027-01-01 | A changed occurrence is public only if its series is, too | Proposed | Programs often mark only the series as private |
