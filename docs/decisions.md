@@ -95,7 +95,10 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 87 | 2027-01-01 | The list of events has one entry per date, and a filter never covers more than the stored window | Proposed | Visitors ask what takes place when; a series without end has no last entry |
 | 88 | 2027-01-01 | An unknown unit or parameter is an error, an unknown category is not | Proposed | Categories come from the feeds and can vanish for a while; a subscription must not break because of that |
 | 89 | 2027-01-01 | A changed occurrence is public only if its series is, too | Proposed | Programs often mark only the series as private |
-| 90 | 2027-01-01 | An event keeps what its sources say in corrected fields, next to the corrected values | Proposed | Shows a changed source without running the rules again, also for dates that follow the correction of their series |
-| 91 | 2027-01-01 | Corrections of a series also count for its changed occurrences where the sources agree | Proposed | A new title would otherwise miss on every date that was only moved |
-| 92 | 2027-01-01 | The time of a series cannot be corrected | Proposed | Its rule, cancelled dates and changed occurrences all refer to the original start |
-| 93 | 2027-01-01 | Editors can hide an event, but not publish one that its source keeps private | Proposed | Whoever runs the source decides what may become public |
+| 90 | 2027-01-01 | `timezones-ical-library` for the time zone definitions in ICS output | Proposed | Calendar programs need a `VTIMEZONE` for every zone, and ical.js brings none; it covers every zone the runtime knows |
+| 91 | 2027-01-01 | An ICS link has the events of the stored window, not all that were ever published | Proposed | It then has the same events as the API with the same filter, and does not grow forever |
+| 92 | 2027-01-01 | A changed occurrence keeps the `UID` of its series, even in a feed without the series | Proposed | Programs know this form from invitations to a single date, and an event has the same `UID` in every feed |
+| 93 | 2027-01-01 | An event keeps what its sources say in corrected fields, next to the corrected values | Proposed | Shows a changed source without running the rules again, also for dates that follow the correction of their series |
+| 94 | 2027-01-01 | Corrections of a series also count for its changed occurrences where the sources agree | Proposed | A new title would otherwise miss on every date that was only moved |
+| 95 | 2027-01-01 | The time of a series cannot be corrected | Proposed | Its rule, cancelled dates and changed occurrences all refer to the original start |
+| 96 | 2027-01-01 | Editors can hide an event, but not publish one that its source keeps private | Proposed | Whoever runs the source decides what may become public |
