@@ -6,10 +6,10 @@ import { freePort, startWebServer, type WebServer } from "../support/web-server.
 // The web process without any settings: only the public website.
 let server: WebServer;
 
-const loginSettings = ["APP_URL", "AUTH_SECRET", "SETUP_CODE"];
+const settings = ["DATABASE_URL", "APP_URL", "AUTH_SECRET", "SETUP_CODE"];
 
 beforeAll(async () => {
-  const none = Object.fromEntries(loginSettings.map((name) => [name, ""]));
+  const none = Object.fromEntries(settings.map((name) => [name, ""]));
   server = await startWebServer(await freePort(), none);
 });
 afterAll(() => server?.stop());
@@ -29,6 +29,16 @@ test("the start page is served in German", async () => {
   expect(html).toContain('<html lang="de">');
   expect(html).toContain("Es sind noch keine Veranstaltungen veröffentlicht.");
   expect(html).toMatch(/Heute ist (\p{L}+tag|Mittwoch), \d{1,2}\. \p{L}+ \d{4}\./u);
+});
+
+test("the API describes itself and says that there is no database", async () => {
+  const document = await fetch(`${server.url}/api/v1/openapi.json`);
+  expect(document.status).toBe(200);
+  expect(await document.json()).toMatchObject({ openapi: "3.1.0" });
+
+  const events = await fetch(`${server.url}/api/v1/events`);
+  expect(events.status).toBe(503);
+  expect(await events.json()).toMatchObject({ code: "unavailable" });
 });
 
 test.each(["/admin", ...adminGroups.flatMap((group) => group.areas).map(adminAreaPath)])(

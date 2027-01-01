@@ -29,6 +29,26 @@ export class LoginError extends Error {
   }
 }
 
+export interface ParameterProblem {
+  parameter: string;
+  code:
+    | "unknown-parameter"
+    /** The value has the right form, but nothing has this name. */
+    | "unknown-value"
+    | "invalid-value";
+}
+
+/** A request for events has parameters that are not understood. They are never just ignored. */
+export class InvalidQueryError extends Error {
+  override name = "InvalidQueryError";
+  readonly problems: readonly ParameterProblem[];
+
+  constructor(problems: readonly ParameterProblem[]) {
+    super(`Invalid parameters: ${problems.map(({ parameter }) => parameter).join(", ")}`);
+    this.problems = problems;
+  }
+}
+
 /** The short name is used already: by another source, or by another unit below the same parent. */
 export class NameTakenError extends Error {
   override name = "NameTakenError";

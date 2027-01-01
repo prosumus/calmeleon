@@ -117,5 +117,5 @@ export function toTime({ startsAt, endsAt, startsOn, endsOn, timeZone }: EventRo
       };
 }
 
-const toInstant = (date: Date) =>
+export const toInstant = (date: Date) =>
   Temporal.Instant.fromEpochMilliseconds(date.getTime()).toString({ smallestUnit: "second" });

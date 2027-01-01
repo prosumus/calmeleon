@@ -99,3 +99,15 @@ export {
   correctionValues,
   type CorrectionValues,
 } from "./corrections/correction-values.ts";
+export {
+  eventFilterSchema,
+  filterClauses,
+  filterFields,
+  filterKeys,
+  filterValueSchema,
+  MAX_FILTER_VALUES,
+  type EventFilter,
+  type FilterClause,
+  type FilterField,
+  type FilterKey,
+} from "./filter/event-filter.ts";

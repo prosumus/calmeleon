@@ -3,6 +3,8 @@ import { expect, type Page } from "@playwright/test";
 
 /** Checks the page as it is now. */
 export async function expectAccessible(page: Page): Promise<void> {
+  // Next.js replaces the title shortly after the page when an action has refreshed it.
+  await expect(page).toHaveTitle(/./);
   // Something that is fading in has too little contrast for a moment. Spinners never end.
   await page.evaluate(() =>
     Promise.allSettled(

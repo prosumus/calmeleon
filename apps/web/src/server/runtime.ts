@@ -1,13 +1,8 @@
-import {
-  type Database,
-  type JobQueue,
-  openDatabase,
-  openJobQueue,
-  readDatabaseUrl,
-} from "@calmeleon/db";
+import { type Database, type JobQueue, openJobQueue, readDatabaseUrl } from "@calmeleon/db";
 
 import { type Auth, createAuth } from "./auth.ts";
 import { type AuthSettings, readAuthSettings } from "./auth-settings.ts";
+import { requireDatabase } from "./database.ts";
 import { createLoginLimits, type LoginLimits } from "./login-limits.ts";
 
 export interface Runtime {
@@ -28,7 +23,7 @@ export function createRuntime(
   return { settings, database, queue, auth, limits: createLoginLimits() };
 }
 
-// Next.js loads modules more than once, above all in development. The process needs one pool.
+// As in database.ts, one for the whole process.
 const shared = globalThis as typeof globalThis & { calmeleonRuntime?: Runtime | null };
 
 /** The database and the login of this process, or `null` if no login is set up. */
@@ -36,12 +31,11 @@ export function getRuntime(): Runtime | null {
   if (shared.calmeleonRuntime === undefined) {
     const settings = readAuthSettings(process.env);
     if (settings) {
-      const url = readDatabaseUrl(process.env);
       const queue = openJobQueue({
-        url,
+        url: readDatabaseUrl(process.env),
         onError: (error) => console.error("The job queue failed", error),
       });
-      shared.calmeleonRuntime = createRuntime(openDatabase({ url }), queue, settings);
+      shared.calmeleonRuntime = createRuntime(requireDatabase(), queue, settings);
     } else {
       shared.calmeleonRuntime = null;
     }
