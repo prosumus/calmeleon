@@ -6,13 +6,16 @@ export { migrateDatabase, waitForSchema, type SchemaOptions } from "./migrate.ts
 export { isStillInUse, isTaken } from "./errors.ts";
 export { maskFeedUrl, normaliseFeedUrl } from "./feed-url.ts";
 export type { PublishedEvent, PublishedEventInput } from "./events.ts";
+export type { EmbeddableEvent, EventVector, StoredVector } from "./event-embeddings.ts";
 export type { MatchDecision, MatchDecisionInput } from "./match-decisions.ts";
 export type { RepeatingEvent } from "./event-occurrences.ts";
 export {
+  EMBEDDING_QUEUE,
   FEED_TEST_QUEUE,
   JobQueueUnavailableError,
   openJobQueue,
   PUBLISH_QUEUE,
+  queueEmbedding,
   queuePublish,
   queueSync,
   SYNC_QUEUE,

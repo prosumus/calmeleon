@@ -14,6 +14,7 @@
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "pnpm --recursive run typecheck && tsc --noEmit",
+    "model:fetch": "node packages/ml/scripts/fetch-model.ts",
     "test": "pnpm test:coverage && pnpm test:e2e",
     "licenses:check": "node scripts/check-licenses.ts",
     "db": "pnpm --filter @calmeleon/db exec prisma",

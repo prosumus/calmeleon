@@ -63,7 +63,12 @@ web:
 worker:
   resources:
     requests: { cpu: 100m, memory: 256Mi }
-    limits: { memory: 1Gi }
+    # The language model needs about 400 MB of it while it works.
+    limits: { memory: 1536Mi }
+
+suggestions:
+  # Whether the language model in the image reads the published events. Nothing leaves the cluster.
+  enabled: true
 
 networkPolicy:
   # Needs a network plugin that enforces policies

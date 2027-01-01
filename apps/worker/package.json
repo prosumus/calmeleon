@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "got": "^16.3.2",
+    "onnxruntime-node": "catalog:",
     "pg-boss": "catalog:",
     "pino": "^10.4.0",
     "request-filtering-agent": "^3.3.2"
@@ -19,6 +20,7 @@
   "devDependencies": {
     "@calmeleon/core": "workspace:*",
     "@calmeleon/db": "workspace:*",
+    "@calmeleon/ml": "workspace:*",
     "@calmeleon/pipeline": "workspace:*",
     "@types/node": "catalog:",
     "tsdown": "^0.23.13",
