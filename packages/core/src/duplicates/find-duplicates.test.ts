@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 
 import type { DuplicateRule } from "../rules/rule-set.ts";
 import type { Candidate } from "./compare.ts";
-import { findDuplicates, type Decision } from "./find-duplicates.ts";
+import { findDuplicates, type Decision, type SimilarPair } from "./find-duplicates.ts";
 import { comparableText } from "./similarity.ts";
 
 const sameUid: DuplicateRule = {
@@ -54,8 +54,13 @@ const decide = (
   day = 1,
 ): Decision => ({ firstId, secondId, verdict, decidedAt: `2027-01-0${day}T00:00:00Z` });
 
-function find(events: Candidate[], ruleList = rules, decisions: Decision[] = []) {
-  const { groups, possible } = findDuplicates(events, ruleList, decisions);
+function find(
+  events: Candidate[],
+  ruleList = rules,
+  decisions: Decision[] = [],
+  similar: SimilarPair[] = [],
+) {
+  const { groups, possible } = findDuplicates(events, ruleList, decisions, similar);
   return { groups: groups.map((group) => group.map(({ id }) => id).join("")), possible };
 }
 
@@ -313,4 +318,75 @@ test("the order of events and decisions changes nothing", () => {
     }),
     { numRuns: 500 },
   );
+});
+
+describe("what the language model finds similar", () => {
+  const similar = [{ firstId: "b", secondId: "a" }];
+  const german = event("a", { title: "Weihnachtskonzert" });
+  const english = event("b", { title: "Christmas concert" });
+  const findSimilar = (events: Candidate[], ruleList = rules, decisions: Decision[] = []) =>
+    find(events, ruleList, decisions, similar);
+
+  test("goes to review where no rule fits, and is never merged", () => {
+    expect(findSimilar([german, english])).toEqual({
+      groups: ["a", "b"],
+      possible: [
+        {
+          firstId: "a",
+          secondId: "b",
+          reason: "meaning",
+          rule: "",
+          similarity: 0.53,
+        },
+      ],
+    });
+    expect(findSimilar([german, english], []).possible).toHaveLength(1);
+  });
+
+  test("changes nothing where a rule fits", () => {
+    const keepApart: DuplicateRule = { ...review, name: "Apart", verdict: "distinct" };
+    const a = event("a", { title: "Summer concert" });
+    const b = event("b", { title: "Summer concerts in May" });
+    expect(findSimilar([a, b]).possible).toMatchObject([{ reason: "rule" }]);
+    expect(findSimilar([a, b], [keepApart]).possible).toEqual([]);
+    expect(findSimilar([a, event("b", { title: "Summer concert" })])).toEqual({
+      groups: ["ab"],
+      possible: [],
+    });
+  });
+
+  test("changes nothing where an editor has decided", () => {
+    for (const verdict of ["same", "different"] as const) {
+      const decision = decide("a", verdict, "b");
+      expect(findSimilar([german, english], rules, [decision]).possible).toEqual([]);
+    }
+    // Nor for what was merged with one of the two.
+    const copy = event("c", { title: "Weihnachtskonzert" });
+    const decision = decide("c", "different", "b");
+    expect(findSimilar([german, english, copy], rules, [decision])).toEqual({
+      groups: ["ac", "b"],
+      possible: [],
+    });
+  });
+
+  test("leaves out levels that differ, but not a number that one title lacks", () => {
+    const a = event("a", { title: "Deutschkurs A1" });
+    const course = (title: string) => findSimilar([a, event("b", { title })], []).possible;
+    expect(course("Deutschkurs B1")).toEqual([]);
+    expect(course("Deutsch für Anfänger")).toHaveLength(1);
+    expect(course("German course A1")).toHaveLength(1);
+  });
+
+  test.each<[string, Changes]>([
+    ["of one source", { source: "source-a" }],
+    ["that different people may see", { audience: "private" }],
+    ["without a common start", { dates: ["2027-03-02"] }],
+  ])("leaves out events %s", (_, changes) => {
+    const other = event("b", { title: "Christmas concert", ...changes });
+    expect(findSimilar([german, other]).possible).toEqual([]);
+  });
+
+  test("leaves out events that are gone", () => {
+    expect(findSimilar([german]).possible).toEqual([]);
+  });
 });

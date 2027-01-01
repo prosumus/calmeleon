@@ -1,10 +1,11 @@
-import { type Database, EMBEDDING_QUEUE, queueEmbedding } from "@calmeleon/db";
+import { type Database, EMBEDDING_QUEUE, queueEmbedding, queuePublish } from "@calmeleon/db";
 import { MODEL } from "@calmeleon/ml";
 import type { Logger } from "pino";
 import type { PgBoss } from "pg-boss";
 
 import { startEmbedProcess } from "./embed-process.ts";
 import { updateEmbeddings } from "./update-embeddings.ts";
+import { updateSimilarEvents } from "./update-similar-events.ts";
 import { updateSuggestions } from "./update-suggestions.ts";
 
 /** Where the language model is. */
@@ -24,8 +25,8 @@ export interface EmbeddingJobDependencies {
 }
 
 /**
- * Keeps the vectors of the published events and the suggestions up to date. It has a queue of its own, so nothing that
- * goes wrong here affects a sync or the published events.
+ * Keeps the vectors of the published events and the suggestions up to date. It has a queue of its
+ * own, so nothing that goes wrong here affects a sync or the published events.
  */
 export async function startEmbeddingJobs({
   boss,
@@ -51,12 +52,15 @@ export async function startEmbeddingJobs({
         startEmbedProcess({ entry: model.entry, modelDirectory: model.directory, signal: stop }),
       );
       logger.info(update, "vectors updated");
-      for (const suggestions of await updateSuggestions(database, MODEL.id, new Date(), {
-        signal: stop,
-        done,
-      })) {
+      const now = new Date();
+      const options = { signal: stop, done };
+      for (const suggestions of await updateSuggestions(database, MODEL.id, now, options)) {
         logger.info(suggestions, "suggestions updated");
       }
+      const similar = await updateSimilarEvents(database, MODEL.id, now, options);
+      if (similar) logger.info(similar, "similar events updated");
+      // The run after that finds the same pairs, so this does not go in circles.
+      if (similar?.changed) await queuePublish(boss);
     } catch (error) {
       if (!stop.aborted) logger.error({ err: error }, "suggestions failed");
       throw error;

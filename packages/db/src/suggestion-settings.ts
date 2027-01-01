@@ -43,7 +43,7 @@ export function createSuggestionSettingRepository(db: Queries) {
       return { kind, isEnabled, requiredDecisions, requiredPrecision, checked, right, checkedAt };
     },
 
-    setLimits: (kind: SuggestionKind, limits: SuggestionLimits): Promise<void> =>
+    setLimits: (kind: SuggestionKind, limits: Partial<SuggestionLimits>): Promise<void> =>
       save(kind, limits),
 
     setQuality: (

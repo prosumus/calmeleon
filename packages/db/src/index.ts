@@ -51,7 +51,13 @@ export type { StoredRuleSet } from "./rule-sets.ts";
 export type { DeliveredEvent, EventLink, StoredSourceEvent } from "./source-events.ts";
 export type { Source, SourceInput, SourceSchedule } from "./sources.ts";
 export type { SuggestionLimits, SuggestionSetting } from "./suggestion-settings.ts";
-export type { LabelledEvent, Suggestion, SuggestionInput, SuggestionKind } from "./suggestions.ts";
+export type {
+  LabelledEvent,
+  SharedStart,
+  Suggestion,
+  SuggestionInput,
+  SuggestionKind,
+} from "./suggestions.ts";
 export type { SyncCounts, SyncResult, SyncRun } from "./sync-runs.ts";
 export type { UnitMembership } from "./unit-memberships.ts";
 export type { User, UserRole } from "./users.ts";

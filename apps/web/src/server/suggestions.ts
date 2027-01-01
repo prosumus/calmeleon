@@ -12,8 +12,11 @@ import { NotFoundError } from "./errors.ts";
 import { correctWithin } from "./events.ts";
 
 /** The kinds that are accepted here. Duplicates have their own list. */
-export const suggestionKinds = ["unit", "category"] as const;
-export type LabelKind = (typeof suggestionKinds)[number];
+const labelKinds = ["unit", "category"] as const;
+export type LabelKind = (typeof labelKinds)[number];
+
+/** All kinds that admins can switch off. */
+export const suggestionKinds = [...labelKinds, "duplicate"] as const;
 
 export interface SuggestedLabel {
   id: string;
@@ -40,7 +43,7 @@ export async function listSuggestions(
   limit: number,
 ): Promise<{ items: SuggestedEvent[]; count: number }> {
   const open: Suggestion[] = [];
-  for (const kind of suggestionKinds) {
+  for (const kind of labelKinds) {
     if (isShown(await database.suggestionSettings.get(kind))) {
       open.push(...(await database.suggestions.listOpen(kind)));
     }
@@ -126,24 +129,29 @@ export async function decideSuggestion(
 
 /** How a kind of suggestion is doing. */
 export interface SuggestionState extends SuggestionSetting {
-  kind: LabelKind;
   /** Whether people get to see it at the moment. */
   isShown: boolean;
   accepted: number;
+  /** For duplicates, pairs that only the model found and that are different events. */
   rejected: number;
 }
 
 /** For admins. */
 export async function listSuggestionStates(
-  { suggestions, suggestionSettings }: Database,
+  { suggestions, suggestionSettings, matchDecisions }: Database,
   access: Access,
 ): Promise<SuggestionState[]> {
   authorize(access, "read", { type: "SuggestionSetting" });
   return Promise.all(
     suggestionKinds.map(async (kind) => {
       const setting = await suggestionSettings.get(kind);
-      const decided = await suggestions.countDecided(kind);
-      return { ...setting, ...decided, kind, isShown: isShown(setting) };
+      if (kind !== "duplicate") {
+        const decided = await suggestions.countDecided(kind);
+        return { ...setting, ...decided, isShown: isShown(setting) };
+      }
+      // There is nothing to check them on: editors have only decided about what was on the list.
+      const { same, different } = await matchDecisions.countByReason("meaning");
+      return { ...setting, accepted: same, rejected: different, isShown: setting.isEnabled };
     }),
   );
 }
@@ -151,7 +159,7 @@ export async function listSuggestionStates(
 export async function setSuggestionLimits(
   database: Database,
   access: Access,
-  { kind, ...limits }: SuggestionLimits & { kind: LabelKind },
+  { kind, ...limits }: Partial<SuggestionLimits> & Pick<SuggestionSetting, "kind">,
 ): Promise<void> {
   authorize(access, "update", { type: "SuggestionSetting" });
   await database.transaction(async ({ suggestionSettings, auditLog }) => {

@@ -250,6 +250,7 @@
           "rule": "Die Regel „{rule}“ verlangt eine Prüfung.",
           "numbers": "Die Titel unterscheiden sich in einer Zahl oder Stufe.",
           "dates": "Nur ein Teil der Termine stimmt überein.",
+          "meaning": "Keine Regel passt, aber die Texte bedeuten vermutlich dasselbe.",
           "group": "Nur einer der bereits zusammengeführten Einträge passt zum anderen."
         },
         "event": {
@@ -299,15 +300,18 @@
         "settings": {
           "title": {
             "unit": "Organisationen vorschlagen",
-            "category": "Kategorien vorschlagen"
+            "category": "Kategorien vorschlagen",
+            "duplicate": "Anders formulierte Dubletten vorschlagen"
           },
           "off": "Ausgeschaltet.",
           "unchecked": "Noch nicht geprüft.",
           "shown": "Die Vorschläge sind sichtbar.",
+          "onReviewList": "Paare mit ähnlicher Bedeutung stehen unter „Dubletten“ zur Prüfung.",
           "hidden": "Die Vorschläge sind noch nicht sichtbar, weil eine der beiden Grenzen nicht erreicht ist.",
           "quality": "Geprüft an {checked, plural, one {# früheren Entscheidung} other {# früheren Entscheidungen}}: {precision, number, percent} richtig.",
           "noQuality": "Es gibt noch keine früheren Entscheidungen, an denen sich die Vorschläge prüfen lassen.",
           "decided": "Übernommen: {accepted, number, integer}, abgelehnt: {rejected, number, integer}.",
+          "decidedPairs": "Von den Paaren, die nur das Sprachmodell gefunden hat, waren {accepted, number, integer} dieselbe Veranstaltung und {rejected, number, integer} verschiedene.",
           "isEnabled": "Vorschläge",
           "enabled": "Eingeschaltet",
           "disabled": "Ausgeschaltet",

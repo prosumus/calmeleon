@@ -1,5 +1,6 @@
 import type { Instant } from "../events/source-event.ts";
 import type { DuplicateRule } from "../rules/rule-set.ts";
+import { similarity } from "./similarity.ts";
 import {
   compareCandidates,
   type Candidate,
@@ -15,13 +16,16 @@ export interface Decision {
   decidedAt: Instant;
 }
 
+/** Two source events of which the language model finds that they mean the same. */
+export type SimilarPair = Pick<Decision, "firstId" | "secondId">;
+
 /** Two events that may be the same, for an editor to decide. */
 export interface PossibleDuplicate {
   /** The smaller ID. */
   firstId: string;
   secondId: string;
   reason: PossibleDuplicateReason;
-  /** Name of the rule that applied. */
+  /** Name of the rule that applied. Empty for the reason `meaning`. */
   rule: string;
   /** Of the titles, from 0 to 1. */
   similarity: number;
@@ -39,12 +43,14 @@ const pairKey = (a: number, b: number) => (a < b ? `${a},${b}` : `${b},${a}`);
 
 /**
  * Finds out which events are the same. The result depends on neither the order of the candidates
- * nor that of the decisions.
+ * nor that of the decisions. What only the language model finds similar is never joined, and it
+ * counts only where neither a rule nor an editor has said anything.
  */
 export function findDuplicates(
   candidates: readonly Candidate[],
   rules: readonly DuplicateRule[],
   decisions: readonly Decision[],
+  similar: readonly SimilarPair[] = [],
 ): Duplicates {
   const sorted = candidates.toSorted((a, b) => byText(a.key, b.key));
   const decided = resolveDecisions(sorted, decisions);
@@ -53,7 +59,7 @@ export function findDuplicates(
   const groups = joinByRules(sorted, blocks, pairs, decided);
   return {
     groups: [...new Set(groups)].map((members) => members.map((index) => sorted[index]!)),
-    possible: listPossible(sorted, groups, pairs, decided),
+    possible: listPossible(sorted, groups, pairs, decided, similar),
   };
 }
 
@@ -182,6 +188,7 @@ function listPossible(
   groups: Groups,
   pairs: Pair[],
   decided: IndexedDecision[],
+  similar: readonly SimilarPair[],
 ): PossibleDuplicate[] {
   const groupPair = (a: number, b: number) => pairKey(groups[a]![0]!, groups[b]![0]!);
   const settled = new Set(decided.map(({ a, b }) => groupPair(a, b)));
@@ -189,16 +196,53 @@ function listPossible(
   const open = pairs
     .filter(({ a, b, result }) => result.verdict !== "distinct" && groups[a] !== groups[b])
     .toSorted((x, y) => y.result.similarity - x.result.similarity || x.a - y.a || x.b - y.b);
-  for (const { a, b, result } of open) {
+  const add = (a: number, b: number, why: Omit<PossibleDuplicate, "firstId" | "secondId">) => {
     const key = groupPair(a, b);
-    if (settled.has(key) || possible.has(key)) continue;
+    if (settled.has(key) || possible.has(key)) return;
     const [firstId, secondId] = [candidates[a]!.id, candidates[b]!.id].toSorted(byText) as [
       string,
       string,
     ];
+    possible.set(key, { firstId, secondId, ...why });
+  };
+  for (const { a, b, result } of open) {
     const { rule, similarity } = result;
-    const reason = result.verdict === "review" ? result.reason : "group";
-    possible.set(key, { firstId, secondId, reason, rule, similarity });
+    add(a, b, { reason: result.verdict === "review" ? result.reason : "group", rule, similarity });
+  }
+
+  const distinct = new Set(
+    pairs.filter(({ result }) => result.verdict === "distinct").map(({ a, b }) => groupPair(a, b)),
+  );
+  const indexes = new Map(candidates.map(({ id }, index) => [id, index]));
+  const found = similar
+    .flatMap(({ firstId, secondId }) => {
+      const [a, b] = [indexes.get(firstId), indexes.get(secondId)];
+      return a === undefined || b === undefined ? [] : [{ a: Math.min(a, b), b: Math.max(a, b) }];
+    })
+    .toSorted((x, y) => x.a - y.a || x.b - y.b);
+  for (const { a, b } of found) {
+    if (distinct.has(groupPair(a, b)) || !canMeanTheSame(candidates, groups[a]!, groups[b]!)) {
+      continue;
+    }
+    const [first, second] = [candidates[a]!.title, candidates[b]!.title];
+    // The model rates courses A1 and B1 as nearly equal.
+    if (first?.numbers && second?.numbers && first.numbers !== second.numbers) continue;
+    add(a, b, {
+      reason: "meaning",
+      rule: "",
+      similarity: first && second ? similarity(first, second) : 0,
+    });
   }
   return [...possible.values()];
+}
+
+/** Whether a rule could join the two groups: the same limits hold for what the model finds. */
+function canMeanTheSame(candidates: Candidate[], first: number[], second: number[]): boolean {
+  const has = (test: (x: Candidate, y: Candidate) => boolean) =>
+    somePair(first, second, (x, y) => test(candidates[x]!, candidates[y]!));
+  return (
+    first !== second &&
+    !has((x, y) => x.source === y.source || x.audience !== y.audience) &&
+    has((x, y) => x.dates.some((date) => y.dates.includes(date)))
+  );
 }

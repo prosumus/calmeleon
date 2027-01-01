@@ -51,20 +51,24 @@ test("reports good and failed runs, and leaves out paused sources", async () => 
       expect(metrics.contentType).toContain("text/plain");
       expect(metrics.text).toContain('calmeleon_sync_runs_total{outcome="unchanged"} 1');
       expect(metrics.text).toContain('calmeleon_sync_runs_total{outcome="failed"} 1');
+      // A run can end while the metrics are read, and then only the counter knows about it.
+      expect(metrics.text).toContain('calmeleon_source_failures{source="broken"} 1');
+      expect(metrics.text).toMatch(/last_success_timestamp_seconds\{source="good"\} [1-9]/);
       expect(metrics.text).toContain('calmeleon_queue_jobs{queue="sync-source",state="active"} 0');
       return metrics.text;
     },
     { timeout: 20_000, interval: 200 },
   );
 
-  expect(text).toContain('calmeleon_source_failures{source="broken"} 1');
   expect(text).toContain('calmeleon_source_failures{source="good"} 0');
   expect(text).toContain('calmeleon_source_held{source="good"} 0');
   expect(text).toContain('calmeleon_source_last_success_timestamp_seconds{source="broken"} 0');
   expect(text).toContain('calmeleon_source_interval_seconds{source="good"} 3600');
   const success = /last_success_timestamp_seconds\{source="good"\} ([\d.]+)/.exec(text)?.[1];
   expect(Number(success)).toBeGreaterThanOrEqual(before);
-  expect(text).toContain('calmeleon_suggestions_decided{kind="unit",verdict="accepted"} 0');
+  for (const kind of ["unit", "duplicate"]) {
+    expect(text).toContain(`calmeleon_suggestions_decided{kind="${kind}",verdict="accepted"} 0`);
+  }
   expect(text).toContain("process_resident_memory_bytes");
   expect(text).not.toContain("paused");
   expect(text).not.toContain("token");

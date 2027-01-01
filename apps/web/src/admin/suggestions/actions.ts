@@ -20,7 +20,7 @@ const Decision = z.object({
 
 const Limits = z
   .object({
-    kind: z.enum(suggestionKinds),
+    kind: z.enum(suggestionKinds).exclude(["duplicate"]),
     isEnabled: z.stringbool(),
     requiredDecisions: z.coerce.number().int().min(1).max(100_000),
     requiredPercent: z.coerce.number().int().min(0).max(100),
@@ -29,6 +29,12 @@ const Limits = z
     ...limits,
     requiredPrecision: requiredPercent / 100,
   }));
+
+/** Duplicates have no limits. They go to the review list, where people decide anyway. */
+const Settings = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("duplicate"), isEnabled: z.stringbool() }),
+  Limits,
+]);
 
 const path = adminAreaPath("suggestions");
 
@@ -46,7 +52,7 @@ export async function decideSuggestionAction(_: ActionState, form: FormData): Pr
 export async function setLimitsAction(_: ActionState, form: FormData): Promise<ActionState> {
   const { database, access, queue } = await requireSession(path);
   const state = await runAction(async () => {
-    await setSuggestionLimits(database, access, Limits.parse(Object.fromEntries(form)));
+    await setSuggestionLimits(database, access, Settings.parse(Object.fromEntries(form)));
     await ifPossible(queue.requestSuggestions());
     return undefined;
   });

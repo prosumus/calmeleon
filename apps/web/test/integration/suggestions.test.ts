@@ -165,6 +165,7 @@ test("a kind is hidden when it is switched off or below its limits", async () =>
   expect(await listSuggestionStates(db, admin)).toMatchObject([
     { kind: "unit", isEnabled: false, isShown: false, checked: 250, right: 240 },
     { kind: "category", isEnabled: true, isShown: false, requiredDecisions: 251 },
+    { kind: "duplicate", isEnabled: true, isShown: true },
   ]);
 
   await setSuggestionLimits(db, admin, { ...limits, kind: "category", requiredPrecision: 0.96 });
@@ -177,6 +178,25 @@ test("a kind is hidden when it is switched off or below its limits", async () =>
     action: "suggestion.settings-changed",
     details: { isEnabled: "false" },
   });
+});
+
+test("counts the duplicates that only the model found, and switches them off", async () => {
+  const [first, second] = await db.sourceEvents.listPresent();
+  await db.matchDecisions.decide({
+    sourceEventIds: [first!.id, second!.id],
+    verdict: "same",
+    reason: "meaning",
+    decidedById: null,
+  });
+  expect((await listSuggestionStates(db, admin)).at(-1)).toMatchObject({
+    kind: "duplicate",
+    isShown: true,
+    accepted: 1,
+    rejected: 0,
+  });
+  await setSuggestionLimits(db, admin, { kind: "duplicate", isEnabled: false });
+  expect((await listSuggestionStates(db, admin)).at(-1)).toMatchObject({ isShown: false });
+  await setSuggestionLimits(db, admin, { kind: "duplicate", isEnabled: true });
 });
 
 test("only admins see and change the settings", async () => {

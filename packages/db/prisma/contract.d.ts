@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'e04d6a00ef48c75bad2d06c37988423c10ab597a09012d3fa223dfc3fff3fdeb'>;
+  StorageHashBase<'aa4cb0e91db9483531a295308298105d67b64170faaa87340063d55e36b3e22d'>;
 export type ExecutionHash =
   ExecutionHashBase<'2d4f806b8b723ba1f5eb6e3be7d16a911396346d3ecfda935205f2884ffe13e8'>;
 export type ProfileHash =
@@ -304,6 +304,10 @@ type FieldTypeOverrides = {
         };
       };
       readonly MatchDecision: {
+        readonly reason: {
+          readonly output: 'rule' | 'numbers' | 'dates' | 'group' | 'meaning';
+          readonly input: 'rule' | 'numbers' | 'dates' | 'group' | 'meaning';
+        };
         readonly verdict: {
           readonly output: 'same' | 'different';
           readonly input: 'same' | 'different';
@@ -311,8 +315,8 @@ type FieldTypeOverrides = {
       };
       readonly PossibleDuplicate: {
         readonly reason: {
-          readonly output: 'rule' | 'numbers' | 'dates' | 'group';
-          readonly input: 'rule' | 'numbers' | 'dates' | 'group';
+          readonly output: 'rule' | 'numbers' | 'dates' | 'group' | 'meaning';
+          readonly input: 'rule' | 'numbers' | 'dates' | 'group' | 'meaning';
         };
       };
       readonly RuleSet: {
@@ -378,6 +382,10 @@ type ColumnTypeOverrides = {
       };
     };
     readonly MatchDecision: {
+      readonly reason: {
+        readonly output: 'rule' | 'numbers' | 'dates' | 'group' | 'meaning';
+        readonly input: 'rule' | 'numbers' | 'dates' | 'group' | 'meaning';
+      };
       readonly verdict: {
         readonly output: 'same' | 'different';
         readonly input: 'same' | 'different';
@@ -385,8 +393,8 @@ type ColumnTypeOverrides = {
     };
     readonly PossibleDuplicate: {
       readonly reason: {
-        readonly output: 'rule' | 'numbers' | 'dates' | 'group';
-        readonly input: 'rule' | 'numbers' | 'dates' | 'group';
+        readonly output: 'rule' | 'numbers' | 'dates' | 'group' | 'meaning';
+        readonly input: 'rule' | 'numbers' | 'dates' | 'group' | 'meaning';
       };
     };
     readonly RuleSet: {
@@ -563,6 +571,7 @@ export namespace Models {
     decidedById: FieldOutputTypes['public']['MatchDecision']['decidedById'];
     firstId: FieldOutputTypes['public']['MatchDecision']['firstId'];
     id: FieldOutputTypes['public']['MatchDecision']['id'];
+    reason: FieldOutputTypes['public']['MatchDecision']['reason'];
     secondId: FieldOutputTypes['public']['MatchDecision']['secondId'];
     updatedAt: FieldOutputTypes['public']['MatchDecision']['updatedAt'];
     verdict: FieldOutputTypes['public']['MatchDecision']['verdict'];
@@ -1595,6 +1604,12 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly reason: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly secondId: {
@@ -2930,7 +2945,7 @@ type ContractBase = Omit<
             };
             readonly PossibleDuplicateReason: {
               readonly kind: 'valueSet';
-              readonly values: readonly ['rule', 'numbers', 'dates', 'group'];
+              readonly values: readonly ['rule', 'numbers', 'dates', 'group', 'meaning'];
             };
             readonly RuleSetStatus: {
               readonly kind: 'valueSet';
@@ -3758,6 +3773,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly reason: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly secondId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
@@ -3818,6 +3837,7 @@ type ContractBase = Omit<
                 readonly decidedById: { readonly column: 'decidedById' };
                 readonly firstId: { readonly column: 'firstId' };
                 readonly id: { readonly column: 'id' };
+                readonly reason: { readonly column: 'reason' };
                 readonly secondId: { readonly column: 'secondId' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly verdict: { readonly column: 'verdict' };
@@ -5168,6 +5188,7 @@ type ContractBase = Omit<
               { readonly name: 'Numbers'; readonly value: 'numbers' },
               { readonly name: 'Dates'; readonly value: 'dates' },
               { readonly name: 'Group'; readonly value: 'group' },
+              { readonly name: 'Meaning'; readonly value: 'meaning' },
             ];
           };
           readonly RuleSetStatus: {
@@ -5232,6 +5253,7 @@ type ContractBase = Omit<
             { readonly name: 'Numbers'; readonly value: 'numbers' },
             { readonly name: 'Dates'; readonly value: 'dates' },
             { readonly name: 'Group'; readonly value: 'group' },
+            { readonly name: 'Meaning'; readonly value: 'meaning' },
           ];
           readonly RuleSetStatus: readonly [
             { readonly name: 'Draft'; readonly value: 'draft' },
