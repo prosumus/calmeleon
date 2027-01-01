@@ -159,8 +159,17 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - run: docker build --build-arg VERSION="$GITHUB_SHA" --tag "$IMAGE:sha-$GITHUB_SHA" --tag "$IMAGE:main" .
+          fetch-depth: 0
+      - run: docker build --build-arg VERSION="$GITHUB_SHA" --tag "$IMAGE:sha-$GITHUB_SHA" .
       - run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
         env:
           GITHUB_TOKEN: ${{ github.token }}
-      - run: docker push --all-tags "$IMAGE"
+      - run: docker push "$IMAGE:sha-$GITHUB_SHA"
+      # Installations update themselves to this tag, so an older commit must not take it back.
+      - name: Move the tag main, unless it is already at a later commit
+        run: |
+          docker pull --quiet "$IMAGE:main"
+          published=$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$IMAGE:main")
+          if [ -n "$published" ] && git merge-base --is-ancestor "$GITHUB_SHA" "$published"; then exit; fi
+          docker tag "$IMAGE:sha-$GITHUB_SHA" "$IMAGE:main"
+          docker push "$IMAGE:main"

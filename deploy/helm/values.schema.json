@@ -147,6 +147,57 @@
         }
       }
     },
+    "backup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "schedule": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timeZone": {
+          "type": "string",
+          "minLength": 1
+        },
+        "copies": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "s3": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "bucket": {
+              "type": "string"
+            },
+            "endpoint": {
+              "type": "string",
+              "pattern": "^(https?://[^/]+/?)?$"
+            },
+            "region": {
+              "type": "string",
+              "minLength": 1
+            },
+            "prefix": {
+              "type": "string"
+            },
+            "pathStyle": {
+              "type": "boolean"
+            }
+          }
+        },
+        "existingSecret": {
+          "type": "string"
+        },
+        "restoreFrom": {
+          "type": "string",
+          "pattern": "^((updates/)?calmeleon-.+\\.dump)?$"
+        }
+      }
+    },
     "web": {
       "type": "object",
       "additionalProperties": false,
@@ -175,6 +226,37 @@
       "properties": {
         "enabled": {
           "type": "boolean"
+        }
+      }
+    },
+    "autoUpdate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "schedule": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string", "minLength": 1 },
+        "helmImage": { "type": "string", "minLength": 1 }
+      }
+    },
+    "monitoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "from": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
         }
       }
     },

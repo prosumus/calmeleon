@@ -12,6 +12,7 @@ export default defineConfig({
         // Run as processes of their own, where coverage does not see them. Keep them to wiring.
         "apps/worker/src/main.ts",
         "apps/worker/src/schema.ts",
+        "apps/worker/src/backup.ts",
         "apps/worker/src/embed.ts",
         "apps/web/app/**/{layout,page,loading,error,not-found}.tsx",
         "scripts/check-licenses.ts",

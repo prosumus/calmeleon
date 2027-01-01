@@ -11,8 +11,12 @@ Neither ingress nor httpRoute is enabled, so the website cannot be reached from 
 Then open /admin and choose the password of the user "admin". You need the setup code:
 
   kubectl --namespace {{ .Release.Namespace }} get secret {{ include "calmeleon.secretName" . }} --output jsonpath='{.data.SETUP_CODE}' | base64 --decode
+{{- if not .Values.backup.enabled }}
+
+There are no automatic backups. Turn them on with "backup" in the values.
+{{- end }}
 {{- if .Values.postgresql.enabled }}
 
-There are no automatic backups yet. Uninstalling keeps the volume of the database{{ if not .Values.secrets.existingSecret }} and the Secret
+Uninstalling keeps the volume of the database{{ if not .Values.secrets.existingSecret }} and the Secret
 "{{ include "calmeleon.fullname" . }}" with its password{{ end }}.
 {{- end }}

@@ -1,0 +1,84 @@
+{{- if .Values.autoUpdate.enabled }}
+{{- $name := include "calmeleon.fullname" . }}
+# Installs the newest published version with the chart that its image contains.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $name }}-update
+  labels: {{- include "calmeleon.labels" (list . "update") | nindent 4 }}
+spec:
+  schedule: {{ .Values.autoUpdate.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          labels: {{- include "calmeleon.selector" (list . "update") | nindent 12 }}
+        spec:
+          {{- include "calmeleon.podSettings" . | replace "automountServiceAccountToken: false" "automountServiceAccountToken: true" | nindent 10 }}
+          {{- include "calmeleon.podSecurity" 1000 | nindent 10 }}
+          serviceAccountName: {{ $name }}-update
+          restartPolicy: Never
+          initContainers:
+            - name: fetch
+              image: {{ .Values.image.repository }}:{{ .Values.autoUpdate.tag }}
+              imagePullPolicy: Always
+              command: [cp, -r, chart, version, /update/]
+              {{- include "calmeleon.containerSecurity" . | nindent 14 }}
+              resources:
+                requests: { cpu: 10m, memory: 16Mi }
+                limits: { memory: 64Mi }
+              volumeMounts:
+                - { name: update, mountPath: /update }
+          containers:
+            - name: update
+              image: {{ .Values.autoUpdate.helmImage }}
+              env:
+                - { name: HOME, value: /tmp }
+                - { name: INSTALLED, value: {{ .Values.image.tag | quote }} }
+              command:
+                - sh
+                - -ec
+                - |
+                  # The installed version is set even if it did not start, so a faulty one is tried only once.
+                  newest=$(cat /update/version)
+                  if [ "$newest" = "$INSTALLED" ]; then echo "$INSTALLED is the newest version"; exit; fi
+                  echo "Updating from $INSTALLED to $newest"
+                  helm upgrade {{ .Release.Name }} /update/chart --namespace {{ .Release.Namespace }} \
+                    --reset-then-reuse-values --set-string "image.tag=$newest" --wait --timeout 10m > /dev/null
+                  echo "Updated to $newest"
+              {{- include "calmeleon.containerSecurity" . | nindent 14 }}
+              resources:
+                requests: { cpu: 50m, memory: 64Mi }
+                limits: { memory: 256Mi }
+              volumeMounts:
+                - { name: update, mountPath: /update }
+                - { name: tmp, mountPath: /tmp }
+          volumes:
+            - name: update
+              emptyDir: {}
+            - name: tmp
+              emptyDir: {}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}-update
+  labels: {{- include "calmeleon.labels" (list . "update") | nindent 4 }}
+---
+# Helm has to change everything that the chart contains, including Secrets, but only in this namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}-update
+  labels: {{- include "calmeleon.labels" (list . "update") | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: admin
+subjects:
+  - { kind: ServiceAccount, name: {{ $name }}-update, namespace: {{ .Release.Namespace }} }
+{{- end }}
