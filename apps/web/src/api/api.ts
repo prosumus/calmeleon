@@ -2,8 +2,7 @@ import type { Occurrence } from "@calmeleon/core";
 import type { Database, PublicEvent } from "@calmeleon/db";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 
-import { eventQuerySchema, toProblems } from "../calendar/event-query.ts";
-import { InvalidQueryError, NotFoundError } from "../server/errors.ts";
+import { eventQuerySchema } from "../calendar/event-query.ts";
 import {
   getEvent,
   listCalendars,
@@ -11,7 +10,11 @@ import {
   listUnits,
   type PublicUnit,
 } from "../server/public-calendar.ts";
-import { answerProblem, ProblemSchema } from "./problem.ts";
+import type { Runtime } from "../server/runtime.ts";
+import { refuseInvalid } from "./body.ts";
+import { createEditorApi } from "./editor-routes.ts";
+import { answerProblem } from "./problem.ts";
+import { json, problem } from "./responses.ts";
 import {
   CalendarListSchema,
   EventDetailsSchema,
@@ -20,14 +23,6 @@ import {
   UnitListSchema,
 } from "./schemas.ts";
 
-const json = <T extends z.ZodType>(schema: T, description: string) => ({
-  description,
-  content: { "application/json": { schema } },
-});
-const problem = (description: string) => ({
-  description,
-  content: { "application/problem+json": { schema: ProblemSchema } },
-});
 const common = { 503: problem("The server has no database") };
 
 const eventsRoute = createRoute({
@@ -72,15 +67,8 @@ const calendarsRoute = createRoute({
 });
 
 /** The REST API below `/api/v1`. */
-export function createApi(requireDatabase: () => Database) {
-  const api = new OpenAPIHono({
-    defaultHook: (result) => {
-      if (result.success) return;
-      // No event has an ID that is not a UUID.
-      if (result.target === "param") throw new NotFoundError("The event does not exist");
-      throw new InvalidQueryError(toProblems(result.error));
-    },
-  });
+export function createApi(requireDatabase: () => Database, requireRuntime: () => Runtime) {
+  const api = new OpenAPIHono({ defaultHook: refuseInvalid });
   api.onError(answerProblem);
 
   api.openapi(eventsRoute, async (c) => {
@@ -100,13 +88,19 @@ export function createApi(requireDatabase: () => Database) {
   });
   api.openapi(unitsRoute, async (c) => {
     const units = await listUnits(requireDatabase());
-    const items = Array.from(units.values(), ({ path, name, parent }) => ({ path, name, parent }));
+    const items = Array.from(units.values());
     return c.json({ items }, 200);
   });
   api.openapi(calendarsRoute, async (c) => {
     const calendars = await listCalendars(requireDatabase());
     const items = calendars.map(({ slug, name, unit }) => ({ slug, name, unit: toUnitName(unit) }));
     return c.json({ items }, 200);
+  });
+  api.route("/", createEditorApi(requireRuntime));
+  api.openAPIRegistry.registerComponent("securitySchemes", "apiToken", {
+    type: "http",
+    scheme: "bearer",
+    description: "An API token from the administration. It has the rights of its owner",
   });
   api.get("/openapi.json", (c) =>
     c.json(

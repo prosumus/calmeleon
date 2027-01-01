@@ -1,3 +1,8 @@
-import { publicApp } from "../../../../src/api/public-app.ts";
+import { answerRequest } from "../../../../src/api/public-app.ts";
 
-export const GET = (request: Request) => publicApp.fetch(request);
+export {
+  answerRequest as DELETE,
+  answerRequest as GET,
+  answerRequest as PATCH,
+  answerRequest as POST,
+};
