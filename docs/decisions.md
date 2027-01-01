@@ -126,3 +126,6 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 118 | 2027-01-01 | Only admins change places | Proposed | They belong to all units, and a change affects the events of others |
 | 119 | 2027-01-01 | Organisations have an address | Given | |
 | 120 | 2027-01-01 | The address of an organisation is its own, not a reference to a managed place | Proposed | An office is rarely a venue, editors can change it without admins, and events cannot end up there by accident |
+| 121 | 2027-01-01 | The public calendar has a map from OpenFreeMap; an event without a place is shown at the address of its organisation | Given | |
+| 122 | 2027-01-01 | The map uses `maplibre-gl` directly, without a React wrapper | Proposed | One component uses it, and `@vis.gl/react-maplibre` brings an alpha version of another library |
+| 123 | 2027-01-01 | The map loads when a visitor opens its view, without asking first; the page says what is transferred | Proposed | Opening the map is a choice already, and no other page contacts OpenFreeMap |

@@ -8,9 +8,9 @@ import type { CalendarEntry } from "./load-calendar.ts";
 import { MapSection } from "./map-section.tsx";
 
 const units = [
-  { ...unitRow("city", "Stadt"), address: "Marktplatz 1", latitude: 50, longitude: 8 },
+  unitRow("city", "Stadt", null, { address: "Marktplatz 1", latitude: 50, longitude: 8 }),
   unitRow("school", "Musikschule", "city"),
-  { ...unitRow("choir", "Chor", "school"), latitude: 51, longitude: 9 },
+  unitRow("choir", "Chor", "school", { latitude: 51, longitude: 9 }),
   unitRow("club", "Verein"),
 ];
 

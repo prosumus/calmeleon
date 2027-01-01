@@ -41,8 +41,7 @@ export function locateEvents(
   const missing: LocatedEvent[] = [];
   for (const [first, ...others] of Map.groupBy(dates, ({ event }) => event.id).values()) {
     const located = { ...first!, more: others.length };
-    const { unitId } = located.event;
-    const unit = unitId === null ? null : nearestPosition(unitId, byId);
+    const unit = nearestPosition(located.event.unitId, byId);
     if (!unit) {
       missing.push(located);
       continue;
