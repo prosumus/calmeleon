@@ -30,6 +30,7 @@ export function toUncorrected(
       time: { ...time, timeZone },
       status: content.status,
       visibility: content.visibility,
+      placeId: content.placeId,
       unitId: unit === null ? null : (unitIds.get(unit) ?? null),
     },
     recurrence,
@@ -63,6 +64,7 @@ export function toValues(event: PublishedEvent): CorrectableValues {
     status: event.status,
     visibility: event.visibility,
     unitId: event.unitId,
+    placeId: event.placeId,
   };
 }
 

@@ -79,12 +79,30 @@ model Place {
   +Timestamps
 
   children  Place[]
+  defaultOfSources Source[]
+  events    Event[]
+  decisions PlaceDecision[]
 
   @@unique([parentId, name])
   @@index([name], unique: true, where: sql`"parentId" IS NULL`, name: "Place_root_name")
   @@check(expression: sql`(kind = 'country') = ("parentId" IS NULL)`, name: "Place_country_at_top")
   @@check(expression: sql`"parentId" <> id`, name: "Place_not_own_parent")
   @@check(expression: sql`(latitude IS NULL) = (longitude IS NULL) AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180`, name: "Place_coordinates")
+}
+
+/// What an admin decided about a text that sources give as the place.
+model PlaceDecision {
+  id          Uuid    @id @onCreate(uuid())
+  /// As `locationKey` of packages/core makes it.
+  text        String  @unique
+  /// The text as it was shown.
+  original    String
+  /// Empty if the text means no place, for example "Online".
+  placeId     Uuid?
+  place       Place?  @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  decidedById Uuid?
+  decidedBy   User?   @relation(fields: [decidedById], references: [id], onDelete: SetNull)
+  +Timestamps
 }
 
 // Import
@@ -101,6 +119,9 @@ model Source {
   /// Unit of events that no organiser rule matches.
   defaultUnitId     Uuid?
   defaultUnit       OrgUnit?      @relation("SourceDefaultUnit", fields: [defaultUnitId], references: [id], onDelete: Restrict)
+  /// Place of events without a text for it.
+  defaultPlaceId    Uuid?
+  defaultPlace      Place?        @relation(fields: [defaultPlaceId], references: [id], onDelete: Restrict)
   /// A paused source is not synchronised.
   enabled           Boolean       @default(true)
   intervalMinutes   Int           @default(60)
@@ -230,6 +251,9 @@ model Event {
   series        Event?            @relation(fields: [seriesId], references: [id], index: false, onDelete: Cascade)
   unitId        Uuid?
   unit          OrgUnit?          @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  /// The managed place that `location` means.
+  placeId       Uuid?
+  place         Place?            @relation(fields: [placeId], references: [id], onDelete: SetNull)
   withdrawnAt   DateTime?
   /// What the sources and rules say in the fields that corrections change, by field. Empty if no
   /// correction is in effect.
@@ -478,6 +502,7 @@ model User {
   grantedMemberships UnitMembership[]  @relation("Granter")
   corrections        EventCorrection[]
   matchDecisions     MatchDecision[]
+  placeDecisions     PlaceDecision[]
   suggestions        Suggestion[]
   ruleSets           RuleSet[]
   auditLog           AuditLog[]

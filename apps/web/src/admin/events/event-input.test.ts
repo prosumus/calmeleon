@@ -21,6 +21,7 @@ const values: CorrectableValues = {
   status: "confirmed",
   visibility: "public",
   unitId,
+  placeId: null,
 };
 const days: CorrectableValues["time"] = {
   allDay: true,
@@ -128,4 +129,11 @@ test.each([
 test("refuses a form without what was shown", () => {
   expect(() => readChanges({ title: "Konzert" })).toThrow(ZodError);
   expect(() => readChanges({ ...send(values), seen: "{" })).toThrow(ZodError);
+});
+
+test("a place is chosen or taken away", () => {
+  const placeId = "5a7c9a52-58a5-4c43-8f0d-0f5d3f0c8a11";
+  expect(readChanges(send(values, { placeId }))).toEqual({ placeId });
+  expect(readChanges(send({ ...values, placeId }, { placeId: "" }))).toEqual({ placeId: null });
+  expect(refusedFields(send(values, { placeId: "hall" }))).toEqual(["placeId"]);
 });

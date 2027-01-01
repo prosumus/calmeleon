@@ -15,6 +15,7 @@ import type {
   EventSelection,
   FoundEvent,
   OrgUnit,
+  Place,
   PublishedEvent,
   Repositories,
 } from "@calmeleon/db";
@@ -56,6 +57,7 @@ export interface EventDetails {
   /** The changed occurrences of a series. */
   occurrences: PublishedEvent[];
   units: OrgUnit[];
+  places: Place[];
   /** IDs of the units the user may move it to. `null` stands for none. */
   moveTo: (string | null)[];
   changes: Change[];
@@ -89,15 +91,17 @@ export async function getEventDetails(
 ): Promise<EventDetails | null> {
   const event = await database.events.get(eventId);
   if (!event || event.withdrawnAt || !isAllowed(access, "read", toProtected(event))) return null;
-  const [corrected, sourceIds, sources, series, occurrences, units, changes] = await Promise.all([
-    correctedFields(database, event),
-    database.sourceEvents.listSourceIds(eventId),
-    database.sources.list(),
-    event.seriesId === null ? null : database.events.get(event.seriesId),
-    database.events.listChanges(eventId),
-    database.orgUnits.list(),
-    changesOf(database, "Event", { id: eventId, name: event.title }),
-  ]);
+  const [corrected, sourceIds, sources, series, occurrences, units, places, changes] =
+    await Promise.all([
+      correctedFields(database, event),
+      database.sourceEvents.listSourceIds(eventId),
+      database.sources.list(),
+      event.seriesId === null ? null : database.events.get(event.seriesId),
+      database.events.listChanges(eventId),
+      database.orgUnits.list(),
+      database.places.list(),
+      changesOf(database, "Event", { id: eventId, name: event.title }),
+    ]);
   const isOpen = (other: PublishedEvent) => isAllowed(access, "read", toProtected(other));
   return {
     event,
@@ -107,6 +111,7 @@ export async function getEventDetails(
     series: series && isOpen(series) ? series : null,
     occurrences: occurrences.filter(isOpen),
     units,
+    places,
     moveTo: [null, ...units.map(({ id }) => id)].filter((unitId) =>
       isAllowed(access, "update", toProtected({ unitId })),
     ),
@@ -149,7 +154,7 @@ async function correct(
   values: CorrectionValues,
 ): Promise<void> {
   const eventId = event.id;
-  const { eventCorrections, orgUnits, auditLog } = repositories;
+  const { eventCorrections, orgUnits, places, auditLog } = repositories;
   const shown = toValues(event);
   const source = sourceValuesOf(event);
   const own = new Map(
@@ -170,6 +175,9 @@ async function correct(
       if (value !== null && !(await orgUnits.get(value))) {
         throw new NotFoundError("The unit does not exist");
       }
+    }
+    if (field === "placeId" && value !== null && !(await places.get(value))) {
+      throw new NotFoundError("The place does not exist");
     }
     const sourceValue = source[field];
     // A changed occurrence would follow the correction of its series again.

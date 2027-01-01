@@ -45,5 +45,25 @@ test("an admin adds a town with a building and its rooms", async ({ page }) => {
 
   await page.getByRole("button", { name: "Ort löschen" }).click();
   await page.getByRole("button", { name: "Endgültig löschen" }).click();
-  await expect(page.getByText("Zu diesem Ort gehören noch andere.")).toBeVisible();
+  await expect(page.getByText("In diesem Ort gibt es noch andere")).toBeVisible();
+});
+
+test("an admin decides what a text means", async ({ page }) => {
+  const country = newName();
+  await logIn(page, "admin", "/admin/places");
+  await add(page, [country]);
+  const entry = page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("heading", { name: "Aula" }) });
+  await entry.getByRole("combobox", { name: "Ort" }).fill(country.slice(0, -1));
+  await page.getByRole("option", { name: country }).click();
+  await expectAccessible(page);
+  await entry.getByRole("button", { name: "Zuordnen" }).click();
+
+  const undo = page.getByRole("button", { name: "Aula: Entscheidung aufheben" });
+  await expect(undo).toBeVisible();
+  await expect(entry).toHaveCount(0);
+  await expectAccessible(page);
+  await undo.click();
+  await expect(entry).toBeVisible();
 });

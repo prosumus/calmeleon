@@ -3,6 +3,7 @@ import { normaliseFeedUrl } from "@calmeleon/db";
 import { z } from "zod";
 
 import { names } from "../names.ts";
+import { optionalPlace } from "../places/place-input.ts";
 import { MAX_PERMISSION_LENGTH, MAX_PRIORITY, MAX_URL_LENGTH, NO_UNIT } from "./source-options.ts";
 
 /** Turns a text into another one, and refuses it if the result is `null`. */
@@ -24,6 +25,7 @@ export const sourceInput = z.object({
   url: converted(normaliseFeedUrl, MAX_URL_LENGTH),
   ownerUnitId: z.uuid(),
   defaultUnitId: z.union([z.literal(NO_UNIT).transform(() => null), z.uuid()]),
+  defaultPlaceId: optionalPlace,
   // Another interval than those offered can come from the API or from an older version.
   intervalMinutes: z.coerce.number().int().min(5).max(10_080),
   priority: z.coerce.number().int().min(-MAX_PRIORITY).max(MAX_PRIORITY),

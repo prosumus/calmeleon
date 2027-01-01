@@ -5,10 +5,11 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { requireSession, type Session } from "../../server/current-user.ts";
+import { decidePlaceText, undoPlaceText } from "../../server/place-texts.ts";
 import { createPlaces, deletePlace, updatePlace } from "../../server/places.ts";
 import { type ActionState, runAction } from "../action.ts";
 import { adminAreaPath } from "../areas.ts";
-import { NewPlaces, PlaceMove, PlaceSettings } from "./place-input.ts";
+import { NewPlaces, PlaceMove, PlaceSettings, PlaceText } from "./place-input.ts";
 
 const path = adminAreaPath("places");
 
@@ -43,6 +44,19 @@ export async function movePlaceAction(_: ActionState, form: FormData): Promise<A
     const { placeId, parentId } = PlaceMove.parse(entries);
     return updatePlace(database, access, queue, placeId, { parentId });
   });
+}
+
+/** Says which place a text means, or that it means none. */
+export async function decidePlaceTextAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return change(form, ({ database, access }, entries) =>
+    decidePlaceText(database, access, PlaceText.parse(entries), new Date()),
+  );
+}
+
+export async function undoPlaceTextAction(_: ActionState, form: FormData): Promise<ActionState> {
+  return change(form, ({ database, access }, { id }) =>
+    undoPlaceText(database, access, z.uuid().parse(id), new Date()),
+  );
 }
 
 export async function deletePlaceAction(_: ActionState, form: FormData): Promise<ActionState> {

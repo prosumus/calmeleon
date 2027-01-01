@@ -17,6 +17,7 @@ import {
   type Repositories,
 } from "@calmeleon/db";
 
+import { treeLabels } from "../admin/unit-labels.ts";
 import { forLog } from "./audit-details.ts";
 import { type Change, changesOf } from "./changes.ts";
 import { NotFoundError, PlaceInUseError, PlaceMisfitError, PlaceNameTakenError } from "./errors.ts";
@@ -42,6 +43,14 @@ export interface PlaceDetails {
 export async function listPlaces(database: Database, access: Access): Promise<Place[]> {
   authorize(access, "read", PLACE);
   return database.places.list();
+}
+
+/** All places as ID and name with path, for a choice in a form. */
+export async function listPlaceChoices(
+  database: Database,
+  access: Access,
+): Promise<[string, string][]> {
+  return [...treeLabels(await listPlaces(database, access))];
 }
 
 /** `null` if the place does not exist. */

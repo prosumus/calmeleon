@@ -44,6 +44,7 @@ const entries = {
   url: "https://example.org/a.ics",
   ownerUnitId: unitId,
   defaultUnitId: "none",
+  defaultPlaceId: "",
   intervalMinutes: "60",
   priority: "0",
   timeZone: "Europe/Berlin",
@@ -52,6 +53,7 @@ const entries = {
 const settings = {
   ...entries,
   defaultUnitId: null,
+  defaultPlaceId: null,
   intervalMinutes: 60,
   priority: 0,
   publishPermission: null,

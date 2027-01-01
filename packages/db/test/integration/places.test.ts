@@ -83,3 +83,18 @@ test("the database refuses what cannot be", async () => {
     await expect(add("city", country.id, position)).rejects.toMatchObject(invalid);
   }
 });
+
+test("there is one decision for a text", async () => {
+  const country = await add("country", null);
+  const input = { text: "hall", original: "Hall", placeId: null, decidedById: null };
+  const first = await db.placeDecisions.decide(input);
+  const second = await db.placeDecisions.decide({ ...input, placeId: country.id });
+  expect(second).toMatchObject({ id: first.id, placeId: country.id });
+  expect(await db.placeDecisions.list()).toEqual([second]);
+  expect(await db.placeDecisions.get(first.id)).toEqual(second);
+
+  // It means nothing without its place.
+  await db.places.delete(country.id);
+  expect(await db.placeDecisions.list()).toEqual([]);
+  expect(await db.placeDecisions.delete(first.id)).toBe(false);
+});

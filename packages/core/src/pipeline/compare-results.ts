@@ -34,6 +34,7 @@ const contentFields = [
   "title",
   "description",
   "location",
+  "placeId",
   "url",
   "organizerName",
   "categories",

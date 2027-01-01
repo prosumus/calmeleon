@@ -4,6 +4,7 @@ import { Button, Checkbox, Form } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+import { type PlaceChoice, PlaceField } from "../../components/place-field.tsx";
 import { SelectField } from "../../components/select-field.tsx";
 import { TextInput } from "../text-input.tsx";
 import { useEditForm } from "../use-edit-form.ts";
@@ -20,6 +21,7 @@ interface EventFormProps {
   units: readonly (readonly [string, string])[];
   /** Whether the event can be left without a unit. */
   allowNoUnit: boolean;
+  places: readonly PlaceChoice[];
   /** Highest number of characters by field. */
   limits: Record<"title" | "description" | "location" | "url" | "organizerName", number>;
 }
@@ -50,7 +52,14 @@ export function EventForm({ eventId, values, ...fields }: EventFormProps) {
   );
 }
 
-function Fields({ values, hasTime, units, allowNoUnit, limits }: Omit<EventFormProps, "eventId">) {
+function Fields({
+  values,
+  hasTime,
+  units,
+  allowNoUnit,
+  places,
+  limits,
+}: Omit<EventFormProps, "eventId">) {
   const t = useTranslations("admin.areas.events");
   const unitOptions = [
     ...(allowNoUnit ? [{ id: NO_UNIT, label: t("noUnit") }] : []),
@@ -72,9 +81,17 @@ function Fields({ values, hasTime, units, allowNoUnit, limits }: Omit<EventFormP
       )}
       <TextInput
         label={t("fields.location")}
+        hint={t("form.locationHint")}
         name="location"
         maxLength={limits.location}
         defaultValue={values.location}
+      />
+      <PlaceField
+        label={t("fields.placeId")}
+        hint={t("form.placeIdHint")}
+        name="placeId"
+        places={places}
+        defaultValue={values.placeId}
       />
       <TextInput
         label={t("fields.description")}

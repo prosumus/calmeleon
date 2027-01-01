@@ -115,6 +115,7 @@ test("editors manage the sources of their units", async () => {
     id,
     url: "https://example.org/secret-token.ics",
     defaultUnitId: null,
+    defaultPlaceId: null,
     intervalMinutes: 60,
     priority: 0,
     timeZone: "Europe/Berlin",

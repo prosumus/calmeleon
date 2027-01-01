@@ -126,6 +126,10 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 118 | 2027-01-01 | Only admins change places | Proposed | They belong to all units, and a change affects the events of others |
 | 119 | 2027-01-01 | Organisations have an address | Given | |
 | 120 | 2027-01-01 | The address of an organisation is its own, not a reference to a managed place | Proposed | An office is rarely a venue, editors can change it without admins, and events cannot end up there by accident |
-| 121 | 2027-01-01 | The public calendar has a map from OpenFreeMap; an event without a place is shown at the address of its organisation | Given | |
-| 122 | 2027-01-01 | The map uses `maplibre-gl` directly, without a React wrapper | Proposed | One component uses it, and `@vis.gl/react-maplibre` brings an alpha version of another library |
-| 123 | 2027-01-01 | The map loads when a visitor opens its view, without asking first; the page says what is transferred | Proposed | Opening the map is a choice already, and no other page contacts OpenFreeMap |
+| 121 | 2027-01-01 | Every event gets a place as far as possible | Given | |
+| 122 | 2027-01-01 | A place is assigned only if it is certain; the rest waits for an admin with a suggestion | Proposed | A wrong place sends people to the wrong building, and nobody would notice it in a long list |
+| 123 | 2027-01-01 | One decision counts for all events with the same text | Proposed | Feeds repeat the same few texts |
+| 124 | 2027-01-01 | Places are found by their names in the text, without the language model | Proposed | Names and house numbers need exact words; the result can be explained and is the same in every run |
+| 128 | 2027-01-01 | The public calendar has a map from OpenFreeMap; an event without a place is shown at the address of its organisation | Given | |
+| 129 | 2027-01-01 | The map uses `maplibre-gl` directly, without a React wrapper | Proposed | One component uses it, and `@vis.gl/react-maplibre` brings an alpha version of another library |
+| 130 | 2027-01-01 | The map loads when a visitor opens its view, without asking first; the page says what is transferred | Proposed | Opening the map is a choice already, and no other page contacts OpenFreeMap |

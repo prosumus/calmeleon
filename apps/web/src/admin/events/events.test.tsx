@@ -4,7 +4,7 @@ import { expect, test, vi } from "vitest";
 
 import messages from "../../../messages/de.json";
 import { renderHtml } from "../../../test/support/render.tsx";
-import { eventRow, unitRow } from "../../../test/support/rows.ts";
+import { eventRow, placeRow, unitRow } from "../../../test/support/rows.ts";
 import type { CorrectedField, EventDetails } from "../../server/events.ts";
 import { EventList } from "./event-list.tsx";
 import { EventPage } from "./event-page.tsx";
@@ -30,6 +30,7 @@ const values: CorrectableValues = {
   status: "confirmed",
   visibility: "public",
   unitId: "music",
+  placeId: null,
 };
 
 const own = (changes: Partial<NonNullable<CorrectedField["own"]>> = {}) => ({
@@ -52,6 +53,7 @@ const page = (changes: Partial<EventDetails> = {}) =>
       series={null}
       occurrences={[]}
       units={[unitRow("city", "Stadt"), unitRow("music", "Musikschule", "city")]}
+      places={[placeRow("de", "Deutschland", "country"), placeRow("town", "Ort", "city", "de")]}
       moveTo={["music"]}
       changes={[]}
       {...changes}
@@ -99,6 +101,14 @@ test("a correction shows its value and that of the source, and can be undone", (
   expect(html).toContain("Ada, 01.01.2027, 12:00");
   expect(html).toContain("Organisation: Korrektur aufheben");
   expect(html).not.toContain(texts.corrections.confirm);
+});
+
+test("places have their path", () => {
+  const html = page({
+    corrected: [{ field: "placeId", source: null, own: own({ value: "town" }) }],
+  });
+  expect(html).toContain("Deutschland › Ort");
+  expect(html).toContain(texts.noPlace);
 });
 
 test("a changed source is shown next to what it said before", () => {

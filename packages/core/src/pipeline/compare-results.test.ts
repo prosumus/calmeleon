@@ -26,6 +26,7 @@ function compare(
         priority: 0,
         timeZone: "Europe/Berlin",
         defaultUnit: "org",
+        defaultPlace: null,
         publishable: true,
       })),
       events: Object.entries(events).map(([id, changes]) => ({
@@ -34,6 +35,7 @@ function compare(
         event: sourceEvent({ uid: id, ...changes }),
       })),
       units: ["org", "org/music"],
+      findPlace: (text) => ({ placeId: text, suggestion: null }),
       ruleSet: { version: 1, ...rules },
       decisions: [],
       window: { from: "2027-01-01T00:00:00Z", to: "2028-01-01T00:00:00Z" },
@@ -114,7 +116,7 @@ test("lists which contents change", () => {
       {
         event: expect.objectContaining({ title: "Concert" }) as unknown,
         after: expect.objectContaining({ title: "Con" }) as unknown,
-        fields: ["title", "location"],
+        fields: ["title", "location", "placeId"],
       },
     ],
   });

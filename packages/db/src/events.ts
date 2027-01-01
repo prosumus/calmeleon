@@ -23,7 +23,17 @@ export type EventSelection =
   /** Those with a correction of their own. */
   | "corrected"
   /** Those whose sources say something new in a corrected field. */
-  | "source-changed";
+  | "source-changed"
+  /** Those without a managed place. */
+  | "without-place";
+
+/** A text that published events have as their place. */
+export interface LocationText {
+  text: string;
+  /** The managed place of these events. */
+  placeId: string | null;
+  events: number;
+}
 
 export interface EventSearch {
   /** `null` finds events of all units and those without one. */
@@ -75,6 +85,32 @@ export function createEventRepository(db: Queries) {
         rows.push(...(await events.where((event) => event.id.in(some)).all()));
       }
       return rows;
+    },
+
+    /**
+     * The texts for places of upcoming events, the most frequent first. Leaves out events whose
+     * place an editor has corrected.
+     */
+    async listLocations(now: Date): Promise<LocationText[]> {
+      return db.query(
+        db.raw.sql`
+          SELECT event.location AS text, event."placeId", count(*)::int AS events
+          FROM "Event" event
+          WHERE event."withdrawnAt" IS NULL AND event.location IS NOT NULL
+            AND EXISTS (SELECT 1 FROM "EventOccurrence" occurrence
+              WHERE occurrence."eventId" = event.id
+                AND occurrence."endsAt" >= (${now.toISOString()}::text)::timestamptz)
+            AND NOT EXISTS (SELECT 1 FROM "EventCorrection" correction
+              WHERE correction."eventId" = event.id AND correction.field = 'placeId')
+          GROUP BY event.location, event."placeId"
+          ORDER BY count(*) DESC, event.location`
+          .returnsRow({
+            text: "pg/text@1",
+            placeId: { codecId: "pg/uuid@1", nullable: true },
+            events: "pg/int4@1",
+          })
+          .build(),
+      );
     },
 
     listTitles: async (ids: string[]): Promise<Pick<PublishedEvent, "id" | "title">[]> =>
@@ -130,6 +166,7 @@ export function createEventRepository(db: Queries) {
                 WHERE correction."eventId" = event.id
                   AND event."sourceValues" -> correction.field
                     <> coalesce(correction."sourceValue", 'null'::jsonb))
+              WHEN 'without-place' THEN event."placeId" IS NULL AND event.visibility = 'public'
               ELSE true
             END
           ORDER BY next."startsAt" NULLS LAST, event."startsAt" DESC, event.id

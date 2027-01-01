@@ -1,4 +1,4 @@
-import { type PlaceKind, placeKinds } from "@calmeleon/core";
+import { locationKey, type PlaceKind, placeKinds } from "@calmeleon/core";
 import { z } from "zod";
 
 import { addressForm } from "../address/address-input.ts";
@@ -47,3 +47,11 @@ export const PlaceSettings = z
   }));
 
 export const PlaceMove = z.object({ placeId: z.uuid(), parentId: z.uuid() });
+
+/** The choice of a place that can be left empty. */
+export const optionalPlace = z.union([z.literal("").transform(() => null), z.uuid()]);
+
+export const PlaceText = z.object({
+  text: z.string().refine((value) => locationKey(value) !== ""),
+  placeId: optionalPlace,
+});

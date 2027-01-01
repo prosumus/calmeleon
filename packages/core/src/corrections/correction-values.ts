@@ -72,6 +72,7 @@ const values = z.strictObject({
   /** An editor can only hide an event. Undoing that shows it again. */
   visibility: z.literal("private"),
   unitId: z.uuid().nullable(),
+  placeId: z.uuid().nullable(),
 } satisfies Record<keyof CorrectableValues, z.ZodType>);
 
 /** Checks the values of an editor for some fields of an event. */

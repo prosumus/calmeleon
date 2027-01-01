@@ -1,0 +1,623 @@
+[
+  {
+    "id": "table.PlaceDecision",
+    "label": "Create table \"PlaceDecision\"",
+    "summary": "Creates table \"PlaceDecision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "PlaceDecision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"PlaceDecision\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PlaceDecision\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"PlaceDecision\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"PlaceDecision\"",
+        "sql": "CREATE TABLE \"public\".\"PlaceDecision\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"decidedById\" uuid,\n  \"id\" uuid NOT NULL,\n  \"original\" text NOT NULL,\n  \"placeId\" uuid,\n  \"text\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"PlaceDecision\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"PlaceDecision\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"PlaceDecision\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.Event.placeId",
+    "label": "Add column \"placeId\" to \"Event\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "placeId",
+        "table": "Event"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"placeId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Event",
+          "placeId"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"placeId\" on \"Event\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"placeId\"",
+        "sql": "ALTER TABLE \"public\".\"Event\" ADD COLUMN \"placeId\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"placeId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Event",
+          "placeId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"placeId\" on \"Event\""
+        }
+      },
+      {
+        "description": "verify column \"placeId\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Event",
+          "placeId",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Source.defaultPlaceId",
+    "label": "Add column \"defaultPlaceId\" to \"Source\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "defaultPlaceId",
+        "table": "Source"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"defaultPlaceId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Source",
+          "defaultPlaceId"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"defaultPlaceId\" on \"Source\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"defaultPlaceId\"",
+        "sql": "ALTER TABLE \"public\".\"Source\" ADD COLUMN \"defaultPlaceId\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"defaultPlaceId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Source",
+          "defaultPlaceId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"defaultPlaceId\" on \"Source\""
+        }
+      },
+      {
+        "description": "verify column \"defaultPlaceId\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Source",
+          "defaultPlaceId",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.PlaceDecision.PlaceDecision_text_key",
+    "label": "Add unique constraint on \"PlaceDecision\" (text)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "PlaceDecision_text_key",
+        "table": "PlaceDecision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"PlaceDecision_text_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PlaceDecision_text_key",
+          "public",
+          "\"public\".\"PlaceDecision\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"PlaceDecision_text_key\" on \"PlaceDecision\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"PlaceDecision_text_key\"",
+        "sql": "ALTER TABLE \"public\".\"PlaceDecision\" ADD CONSTRAINT \"PlaceDecision_text_key\" UNIQUE (\"text\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"PlaceDecision_text_key\" exists on (text)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "PlaceDecision_text_key",
+          "public",
+          "\"public\".\"PlaceDecision\"",
+          "u",
+          "[\"text\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Event.Event_placeId_idx_918e92e1",
+    "label": "Create index \"Event_placeId_idx_918e92e1\" on \"Event\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Event_placeId_idx_918e92e1",
+        "table": "Event"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Event_placeId_idx_918e92e1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Event_placeId_idx_918e92e1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Event_placeId_idx_918e92e1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Event_placeId_idx_918e92e1\"",
+        "sql": "CREATE INDEX \"Event_placeId_idx_918e92e1\" ON \"public\".\"Event\" (\"placeId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Event_placeId_idx_918e92e1\" exists on \"Event\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Event_placeId_idx_918e92e1\"",
+          "i",
+          "I",
+          "\"public\".\"Event\"",
+          "btree",
+          "[\"placeId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.PlaceDecision.PlaceDecision_decidedById_idx_8194d55f",
+    "label": "Create index \"PlaceDecision_decidedById_idx_8194d55f\" on \"PlaceDecision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "PlaceDecision_decidedById_idx_8194d55f",
+        "table": "PlaceDecision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"PlaceDecision_decidedById_idx_8194d55f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PlaceDecision_decidedById_idx_8194d55f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"PlaceDecision_decidedById_idx_8194d55f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"PlaceDecision_decidedById_idx_8194d55f\"",
+        "sql": "CREATE INDEX \"PlaceDecision_decidedById_idx_8194d55f\" ON \"public\".\"PlaceDecision\" (\"decidedById\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"PlaceDecision_decidedById_idx_8194d55f\" exists on \"PlaceDecision\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"PlaceDecision_decidedById_idx_8194d55f\"",
+          "i",
+          "I",
+          "\"public\".\"PlaceDecision\"",
+          "btree",
+          "[\"decidedById\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.PlaceDecision.PlaceDecision_placeId_idx_918e92e1",
+    "label": "Create index \"PlaceDecision_placeId_idx_918e92e1\" on \"PlaceDecision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "PlaceDecision_placeId_idx_918e92e1",
+        "table": "PlaceDecision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"PlaceDecision_placeId_idx_918e92e1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PlaceDecision_placeId_idx_918e92e1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"PlaceDecision_placeId_idx_918e92e1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"PlaceDecision_placeId_idx_918e92e1\"",
+        "sql": "CREATE INDEX \"PlaceDecision_placeId_idx_918e92e1\" ON \"public\".\"PlaceDecision\" (\"placeId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"PlaceDecision_placeId_idx_918e92e1\" exists on \"PlaceDecision\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"PlaceDecision_placeId_idx_918e92e1\"",
+          "i",
+          "I",
+          "\"public\".\"PlaceDecision\"",
+          "btree",
+          "[\"placeId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Source.Source_defaultPlaceId_idx_426fc7bb",
+    "label": "Create index \"Source_defaultPlaceId_idx_426fc7bb\" on \"Source\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Source_defaultPlaceId_idx_426fc7bb",
+        "table": "Source"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Source_defaultPlaceId_idx_426fc7bb\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Source_defaultPlaceId_idx_426fc7bb\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Source_defaultPlaceId_idx_426fc7bb\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Source_defaultPlaceId_idx_426fc7bb\"",
+        "sql": "CREATE INDEX \"Source_defaultPlaceId_idx_426fc7bb\" ON \"public\".\"Source\" (\"defaultPlaceId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Source_defaultPlaceId_idx_426fc7bb\" exists on \"Source\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Source_defaultPlaceId_idx_426fc7bb\"",
+          "i",
+          "I",
+          "\"public\".\"Source\"",
+          "btree",
+          "[\"defaultPlaceId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Event.Event_placeId_fkey",
+    "label": "Add foreign key \"Event_placeId_fkey\" on \"Event\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Event_placeId_fkey",
+        "table": "Event"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Event_placeId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Event_placeId_fkey",
+          "public",
+          "\"public\".\"Event\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Event_placeId_fkey\" on \"Event\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Event_placeId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Event\"\nADD CONSTRAINT \"Event_placeId_fkey\"\nFOREIGN KEY (\"placeId\")\nREFERENCES \"public\".\"Place\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Event_placeId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Event_placeId_fkey",
+          "public",
+          "\"public\".\"Event\"",
+          "f",
+          "[\"placeId\"]",
+          "\"public\".\"Place\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.PlaceDecision.PlaceDecision_decidedById_fkey",
+    "label": "Add foreign key \"PlaceDecision_decidedById_fkey\" on \"PlaceDecision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "PlaceDecision_decidedById_fkey",
+        "table": "PlaceDecision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"PlaceDecision_decidedById_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PlaceDecision_decidedById_fkey",
+          "public",
+          "\"public\".\"PlaceDecision\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"PlaceDecision_decidedById_fkey\" on \"PlaceDecision\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"PlaceDecision_decidedById_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"PlaceDecision\"\nADD CONSTRAINT \"PlaceDecision_decidedById_fkey\"\nFOREIGN KEY (\"decidedById\")\nREFERENCES \"public\".\"User\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"PlaceDecision_decidedById_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "PlaceDecision_decidedById_fkey",
+          "public",
+          "\"public\".\"PlaceDecision\"",
+          "f",
+          "[\"decidedById\"]",
+          "\"public\".\"User\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.PlaceDecision.PlaceDecision_placeId_fkey",
+    "label": "Add foreign key \"PlaceDecision_placeId_fkey\" on \"PlaceDecision\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "PlaceDecision_placeId_fkey",
+        "table": "PlaceDecision"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"PlaceDecision_placeId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PlaceDecision_placeId_fkey",
+          "public",
+          "\"public\".\"PlaceDecision\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"PlaceDecision_placeId_fkey\" on \"PlaceDecision\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"PlaceDecision_placeId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"PlaceDecision\"\nADD CONSTRAINT \"PlaceDecision_placeId_fkey\"\nFOREIGN KEY (\"placeId\")\nREFERENCES \"public\".\"Place\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"PlaceDecision_placeId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "PlaceDecision_placeId_fkey",
+          "public",
+          "\"public\".\"PlaceDecision\"",
+          "f",
+          "[\"placeId\"]",
+          "\"public\".\"Place\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Source.Source_defaultPlaceId_fkey",
+    "label": "Add foreign key \"Source_defaultPlaceId_fkey\" on \"Source\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Source_defaultPlaceId_fkey",
+        "table": "Source"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Source_defaultPlaceId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Source_defaultPlaceId_fkey",
+          "public",
+          "\"public\".\"Source\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Source_defaultPlaceId_fkey\" on \"Source\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Source_defaultPlaceId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Source\"\nADD CONSTRAINT \"Source_defaultPlaceId_fkey\"\nFOREIGN KEY (\"defaultPlaceId\")\nREFERENCES \"public\".\"Place\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Source_defaultPlaceId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Source_defaultPlaceId_fkey",
+          "public",
+          "\"public\".\"Source\"",
+          "f",
+          "[\"defaultPlaceId\"]",
+          "\"public\".\"Place\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  }
+]

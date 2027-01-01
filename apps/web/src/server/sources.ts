@@ -23,6 +23,7 @@ export type SourceSettings = Pick<
   | "url"
   | "ownerUnitId"
   | "defaultUnitId"
+  | "defaultPlaceId"
   | "intervalMinutes"
   | "priority"
   | "timeZone"
@@ -110,8 +111,9 @@ export async function createSource(
 ): Promise<Source> {
   authorize(access, "create", protectedSource(settings));
   return refuseTakenName(() =>
-    database.transaction(async ({ orgUnits, sources, auditLog }) => {
+    database.transaction(async ({ orgUnits, places, sources, auditLog }) => {
       await requireUnits(orgUnits, settings);
+      await requirePlace(places, settings);
       const source = await sources.create(settings);
       await auditLog.record({
         actorId: access.userId,
@@ -137,7 +139,9 @@ export async function updateSource(
   const changed = (...fields: (keyof SourceSettings)[]) =>
     fields.some((field) => changes[field] !== undefined);
   if (changed("url", "timeZone")) await ifPossible(queue.requestSync({ sourceId: id }));
-  if (changed("slug", "priority", "timeZone", "defaultUnitId", "publishPermission")) {
+  if (
+    changed("slug", "priority", "timeZone", "defaultUnitId", "defaultPlaceId", "publishPermission")
+  ) {
     await ifPossible(queue.requestPublish());
   }
 }
@@ -233,7 +237,7 @@ type Changes = Partial<SourceSettings & Pick<Source, "enabled">>;
 /** Saves what differs, and returns it. */
 function change(database: Database, access: Access, id: string, wanted: Changes): Promise<Changes> {
   return refuseTakenName(() =>
-    database.transaction(async ({ orgUnits, sources, auditLog }) => {
+    database.transaction(async ({ orgUnits, places, sources, auditLog }) => {
       const source = await lockSource(sources, id);
       authorize(
         access,
@@ -246,6 +250,7 @@ function change(database: Database, access: Access, id: string, wanted: Changes)
       );
       if (Object.keys(changes).length === 0) return changes;
       await requireUnits(orgUnits, { ...source, ...changes });
+      await requirePlace(places, { ...source, ...changes });
       await sources.update(id, changes);
       const { enabled, ...settings } = changes;
       const record = (action: string, details: Record<string, string | null>) =>
@@ -275,6 +280,15 @@ async function requireUnits(
 ): Promise<void> {
   for (const id of [ownerUnitId, defaultUnitId]) {
     if (id !== null && !(await orgUnits.get(id))) throw new NotFoundError("A unit does not exist");
+  }
+}
+
+async function requirePlace(
+  places: Repositories["places"],
+  { defaultPlaceId }: Pick<Source, "defaultPlaceId">,
+): Promise<void> {
+  if (defaultPlaceId !== null && !(await places.get(defaultPlaceId))) {
+    throw new NotFoundError("The place does not exist");
   }
 }
 

@@ -205,7 +205,7 @@ describe("the preview", () => {
     ],
     [
       { changed: [{ event: event("A"), after: event("A"), fields: ["location"] }] },
-      ["Geändert: Ort.</p>"],
+      ["Geändert: Ortsangabe.</p>"],
     ],
     [
       { failures: [{ section: "filter", rule: "R", code: "expression-failed", events: 2 }] },

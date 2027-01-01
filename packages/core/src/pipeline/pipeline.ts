@@ -7,6 +7,7 @@ import {
 import type { SourceEvent } from "../events/source-event.ts";
 import { expandSeries, type SeriesWindow } from "../series/expand-series.ts";
 import { createRuleEngine, type RuleFailure, type RuleRef } from "../rules/engine.ts";
+import type { PlaceFinder } from "../places/find-place.ts";
 import type { RuleSet } from "../rules/rule-set.ts";
 import { mergeItems, type DerivedEvent } from "./merge.ts";
 import { toCandidate, toItems } from "./series-items.ts";
@@ -18,6 +19,8 @@ export interface PipelineSource {
   timeZone: string;
   /** Path of the unit for events that no rule assigns. */
   defaultUnit: string | null;
+  /** ID of the place for events that name none. */
+  defaultPlace: string | null;
   /** Whether publishing its events is allowed. */
   publishable: boolean;
 }
@@ -36,6 +39,7 @@ export interface PipelineInput {
   events: readonly PipelineEvent[];
   /** Paths of all units. */
   units: Iterable<string>;
+  findPlace: PlaceFinder;
   ruleSet: RuleSet;
   decisions: readonly Decision[];
   /** What the language model finds similar. It only adds to the possible duplicates. */
@@ -72,7 +76,9 @@ export function runPipeline(input: PipelineInput): PipelineResult {
     const source = sources.get(stored.source);
     if (!source) throw new Error(`The source of the event ${stored.id} is missing`);
     const outcome = engine.apply({ event: stored.event, source: stored.source });
-    return { input: stored, source, outcome };
+    const { location } = outcome.event;
+    const { placeId } = input.findPlace(location, source.defaultPlace);
+    return { input: stored, source, outcome, placeId };
   });
 
   const items = new Map(toItems(ruled).map((item) => [item.main.input.id, item]));
