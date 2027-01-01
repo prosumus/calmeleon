@@ -1,5 +1,18 @@
-import { type EventFilter, unitPaths } from "@calmeleon/core";
-import type { Database, PublicEvent, PublicEventDetails, PublicOccurrence } from "@calmeleon/db";
+import {
+  type EventFilter,
+  type FeedEvent,
+  type FeedSeries,
+  unitPaths,
+  writeFeed,
+} from "@calmeleon/core";
+import type {
+  Database,
+  PublicEvent,
+  PublicEventDetails,
+  PublicOccurrence,
+  PublicSeries,
+} from "@calmeleon/db";
+import { z } from "zod";
 
 import {
   decodeCursor,
@@ -89,12 +102,59 @@ export async function getEvent(
   database: Database,
   id: string,
 ): Promise<WithUnit<PublicEventDetails>> {
-  const details = await database.publicEvents.get(id);
+  // No event has an ID that is not a UUID, and the database would refuse the question.
+  const details = z.uuid().safeParse(id).success ? await database.publicEvents.get(id) : null;
   if (!details) throw new NotFoundError("The event does not exist");
   return { ...details, unit: unitOf(details.event, await listUnits(database)) };
 }
 
-const unitOf = ({ unitId }: PublicEvent, units: ReadonlyMap<string, PublicUnit>) =>
+/** Name of the calendar behind a link that a visitor has made. */
+const VISITOR_FEED_NAME = "calmeleon";
+
+/**
+ * The ICS file of a published calendar.
+ *
+ * @throws NotFoundError if there is no such calendar or it is switched off
+ */
+export async function readCalendarFeed(database: Database, slug: string): Promise<string> {
+  const calendar = await database.publishedCalendars.getEnabled(slug);
+  if (!calendar) throw new NotFoundError("The calendar does not exist");
+  return createFeed(database, calendar.name, calendar.filter);
+}
+
+/**
+ * The ICS file for the filter of a visitor.
+ *
+ * @throws InvalidQueryError if the query names something that does not exist
+ */
+export async function readFilteredFeed(database: Database, query: FilterQuery): Promise<string> {
+  const filter = toEventFilter(query, await database.orgUnits.list());
+  return createFeed(database, VISITOR_FEED_NAME, filter);
+}
+
+async function createFeed(database: Database, name: string, filter: EventFilter) {
+  const units = await listUnits(database);
+  const series = await database.publicEvents.listSeries([filter]);
+  return writeFeed(
+    name,
+    series.map((entry) => toFeedSeries(entry, units)),
+  );
+}
+
+function toFeedSeries(
+  { event, changes, hidden }: PublicSeries,
+  units: ReadonlyMap<string, PublicUnit>,
+): FeedSeries {
+  const toFeedEvent = ({ id, seriesId, updatedAt, ...content }: PublicEvent): FeedEvent => ({
+    ...content,
+    uid: seriesId ?? id,
+    unit: unitOf(content, units)?.path ?? null,
+    changedAt: updatedAt.toISOString(),
+  });
+  return { event: event && toFeedEvent(event), changes: changes.map(toFeedEvent), hidden };
+}
+
+const unitOf = ({ unitId }: Pick<PublicEvent, "unitId">, units: ReadonlyMap<string, PublicUnit>) =>
   (unitId === null ? undefined : units.get(unitId)) ?? null;
 
 async function resolveFilters(

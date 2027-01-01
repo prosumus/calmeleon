@@ -54,6 +54,7 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 | Dates of recurring events | `rrule-temporal` | yes |
 | Downloading feeds: timeouts, redirects | `got` | yes |
 | Windows names of time zones | `windows-iana` | yes |
+| Time zone definitions in ICS output | `timezones-ical-library` | yes |
 | Blocking internal addresses | `request-filtering-agent` | yes, IPv4, IPv6 and `localhost` |
 | REST routes, validation, OpenAPI document | `hono` with `@hono/zod-openapi`, mounted in a Next.js route | yes |
 | Text similarity | `fuzzball` | yes |
@@ -64,10 +65,12 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 | Limits for failed logins | `rate-limiter-flexible`, with `ipaddr.js` for the addresses | yes |
 | Jobs, schedules, retries | `pg-boss` | yes |
 | Language model | `@huggingface/transformers` | yes |
-| Calendar month view | `@fullcalendar/react` | no |
+| Calendar month view | `@fullcalendar/react` | yes |
+| Links in descriptions | `linkify-react` | yes |
 | Graphical rule editor | `react-querybuilder`, `@react-querybuilder/dnd`, see [rules](rules.md#graphical-editor) | yes |
 | Custom expressions in rules | `@marcbachmann/cel-js`, see [rules](rules.md#custom-code-for-special-cases) | yes |
-| Forms, filter state in the URL | `react-hook-form`, `nuqs` | no |
+| Filter state in the URL | `nuqs` | yes |
+| Forms | `react-hook-form` | no |
 | Finding hard-coded UI texts, missing and unused message keys | `eslint-plugin-i18next`, `@lingual/i18n-check` | yes |
 | Backups in S3 | `@aws-sdk/client-s3` | yes |
 | Logs, metrics | `pino`, `@prometheus-io/client` | `pino` only |
@@ -287,7 +290,16 @@ The filter is defined in `packages/core/src/filter`. Stored filters hold the IDs
 
 **What is public.** `publicEvents` is the only way to the events for the website, the API and the ICS links. It leaves out an event if it is withdrawn or not public, if one of its sources has no `publishPermission`, or if the series it belongs to is left out.
 
-**ICS output.** Feeds support `ETag`. The organisation path is given in `CATEGORIES` and in `X-CALMELEON-UNIT`, since ICS has no standard field for it. Events marked `PRIVATE` or `CONFIDENTIAL` are never published. Cancelled events stay in the feed as `STATUS:CANCELLED` so that subscribers are told.
+**ICS output.** `writeFeed` in `packages/core` writes the file, and `apps/web/src/api/feeds.ts` answers the links. Feeds support `ETag`. The organisation path is given in `CATEGORIES` and in `X-CALMELEON-UNIT`, since ICS has no standard field for it. Events marked `PRIVATE` or `CONFIDENTIAL` are never published. Cancelled events stay in the feed as `STATUS:CANCELLED` so that subscribers are told.
+
+- A feed has the events of the stored window, like the API. A series comes as a whole, with its rule and its changed occurrences.
+- The `UID` is the `id` of the event in the API. A changed occurrence has the `UID` of its series and a `RECURRENCE-ID`. If the filter selects only the changed occurrence, the feed has it without the series.
+- A series leaves out (`EXDATE`) the original dates of changed occurrences that are private or do not match the filter.
+- Times keep their zone, whose definition is included. An organiser has a name but never an address, written as `invalid:nomail`.
+- Rules that repeat by the minute or second are left out, and only the start remains.
+- A published calendar takes no filter parameters, and the slug `events` is reserved for the visitors' link.
+
+In a trial with 50,000 events, a feed with a thirtieth of them took 1 second and one with all of them 6 (42 MB). Nothing is cached yet.
 
 ## User interface
 
@@ -300,6 +312,14 @@ The filter is defined in `packages/core/src/filter`. Stored filters hold the IDs
 - HeroUI links and menus change the page through the Next.js router, which `ClientRouter` in the root layout hands to them.
 - Colours that differ from HeroUI are set in `apps/web/app/globals.css`. There is only a light theme so far.
 - Accessibility target is WCAG 2.2 AA, checked automatically in the end-to-end tests.
+
+**Public calendar.** `/` shows the events as a list (`view=list`, 50 dates per page from today on) or as a month (`view=month&month=2027-03`), and `/events/{id}` one event with all its sources.
+
+- The address holds the whole view, so it can be passed on. The filter has the same parameters as the API. An address can also exclude; the page then says so and can reset it, but has no fields for it.
+- The server chooses the events, also after a change of the filter. Unlike the API, the page ignores parameters it does not know, because others add them for their statistics.
+- The dialog to subscribe offers the published calendars and a link for the current filter.
+- An event in a series has one page for all dates. `date` in its address names the one that was chosen.
+- A month shows at most 1,000 dates, and says when there are more.
 
 **Administration areas.** Each area has a folder in `apps/web/app/admin` and a block under `admin.areas` in the message file. `apps/web/src/admin/areas.ts` lists them in the order of the navigation. Areas without a feature yet show a placeholder. `isAreaOpen` in the same file closes some of them to everybody but admins.
 
