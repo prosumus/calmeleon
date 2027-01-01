@@ -10,7 +10,7 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 2 | 2027-01-01 | TypeScript, Node.js, Next.js, Prisma 8, PostgreSQL, Tailwind CSS, HeroUI, REST API, Kubernetes | Given | |
 | 3 | 2027-01-01 | Code and documentation in English, UI in German, more languages later | Given | |
 | 4 | 2027-01-01 | MIT licence | Given | Already in the repository |
-| 5 | 2027-01-01 | Work is tracked in GitHub issues with their built-in states | Given | |
+| 5 | 2027-01-01 | Work is tracked in GitHub issues with GitHub's own statuses, from Backlog to Done | Given | |
 | 6 | 2027-01-01 | Unit and integration tests for everything | Given | |
 | 7 | 2027-01-01 | Everything is documented for agents and for repository users | Given | |
 | 8 | 2027-01-01 | Separate worker process, same image as the web process | Proposed | Long fetches must not depend on web requests or web replicas |
@@ -44,3 +44,5 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 36 | 2027-01-01 | `@marcbachmann/cel-js` for CEL, with its `matches` refused | Proposed | It checks fields and result types before saving and limits the size; `@bufbuild/cel` has safe regular expressions, but offers no such check and is still at 0.6 |
 | 37 | 2027-01-01 | Packages export TypeScript source; only the apps are built | Proposed | No build order and no stale output between packages; Next.js, tsdown, Vitest and Node.js 26 all read TypeScript |
 | 38 | 2027-01-01 | ESLint 10 with the Next.js and React Hooks plugins instead of `eslint-config-next` | Proposed | ESLint 9 is no longer supported, and `eslint-config-next` brings plugins that do not accept 10 |
+| 39 | 2027-01-01 | Accept `@img/sharp-libvips` (LGPL-3.0-or-later), `caniuse-lite` (CC-BY-4.0), `spdx-exceptions` and `spdx-ranges` (CC-BY-3.0) | Proposed | libvips is a separate, unchanged shared library that Next.js uses for images; the others are data that only ask for attribution |
+| 40 | 2027-01-01 | `main` requires one check, `all-checks`, that depends on all others | Proposed | New jobs need no change to the repository settings |

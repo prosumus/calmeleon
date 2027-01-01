@@ -34,7 +34,8 @@ Versions were checked on 2027-01-01. "Tried" means the packages were installed a
 | `@huggingface/transformers` | 4.4 | yes | Language model for suggestions, on the CPU |
 | Better Auth | 1.7 | no | Login; see the note below |
 | Vitest | 5.1 | yes | See [testing](testing.md) |
-| Testcontainers, Playwright | 12.2, 1.66 | no | See [testing](testing.md) |
+| Playwright | 1.66 | yes | With `@axe-core/playwright` for accessibility |
+| Testcontainers | 12.2 | no | See [testing](testing.md) |
 | ESLint | 10 | yes | With `typescript-eslint` and the Next.js and React Hooks plugins; `eslint-config-next` does not support ESLint 10 |
 | tsdown | 0.23 | yes | Bundles the worker |
 
@@ -115,6 +116,8 @@ After a sync, a separate job computes [suggestions](machine-learning.md). If it 
 **Concurrency.** At most one sync per source runs at a time, and the match and merge steps take a PostgreSQL advisory lock. Running a second worker is safe.
 
 **Recurring events.** The series is stored with its rule and its exceptions. Occurrences are expanded for a rolling window (3 months back, 18 months ahead) into their own table, which the website, API filters and matching use. ICS output contains the series, not the expansion.
+
+**Event type.** `SourceEvent` in `packages/core` is the form in which events pass from the parser to storage, rules and matching. All its values are plain JSON.
 
 **Time.** Instants are stored in UTC together with the original time zone. All-day events are stored as dates and never converted. Times without a zone use the source's default.
 
