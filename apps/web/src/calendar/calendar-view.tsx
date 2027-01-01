@@ -5,12 +5,13 @@ import { Notice } from "../components/notice.tsx";
 import { EventList } from "./event-list.tsx";
 import { FilterBar } from "./filter-bar.tsx";
 import type { CalendarPage } from "./load-calendar.ts";
+import { MapSection } from "./map-section.tsx";
 import { MonthSection } from "./month-section.tsx";
 import { SubscribeDialog } from "./subscribe-dialog.tsx";
 import { calendarPath } from "./view-state.ts";
 import { ViewSwitch } from "./view-switch.tsx";
 
-/** The public calendar: the filter, and below it the list or the month. */
+/** The public calendar: the filter, and below it the list, the month or the map. */
 export function CalendarView({ page }: { page: CalendarPage }) {
   const { state, filterQuery, units, places, categories, calendars, content } = page;
   return (
@@ -29,6 +30,7 @@ export function CalendarView({ page }: { page: CalendarPage }) {
       </div>
       {content.view === "invalid" && <InvalidFilter />}
       {content.view === "month" && <MonthSection content={content} state={state} />}
+      {content.view === "map" && <MapSection content={content} isFiltered={filterQuery !== ""} />}
       {content.view === "list" && (
         <EventList
           items={content.items}

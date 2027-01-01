@@ -34,7 +34,7 @@ export const filterParsers = {
 
 export const viewParsers = {
   ...filterParsers,
-  view: parseAsStringLiteral(["list", "month"]).withDefault("list"),
+  view: parseAsStringLiteral(["list", "month", "map"]).withDefault("list"),
   month: parseAsMonth,
   /** Where a further page of the list begins. */
   cursor: parseAsString,
