@@ -19,7 +19,13 @@ export function createMatchDecisionRepository(db: Queries) {
   const decisions = db.orm.public.MatchDecision;
 
   return {
-    list: async (): Promise<MatchDecision[]> => await decisions.all(),
+    get: (id: string): Promise<MatchDecision | null> => decisions.first({ id }),
+
+    /** All decisions, newest first. */
+    list: async (): Promise<MatchDecision[]> =>
+      await decisions
+        .orderBy([(decision) => decision.updatedAt.desc(), (decision) => decision.id.asc()])
+        .all(),
 
     /** Stores a decision, replacing an earlier one on the same pair. */
     async decide({

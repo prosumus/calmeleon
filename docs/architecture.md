@@ -115,7 +115,9 @@ flowchart LR
 
 Steps 4 to 6 read only stored data. A rule change therefore re-runs them without fetching anything, and a preview runs the same code without saving.
 
-`previewRuleSet` and `activateRuleSet` in `packages/pipeline` do this for a version of the rules. The website calls them through `apps/web/src/server/rule-sets.ts`, which checks that the user is an admin and writes the audit log. Both run within the request: with 50,000 source events a preview takes several seconds, and an activation that changes nearly every event up to a minute.
+`previewRuleSet` and `activateRuleSet` in `packages/pipeline` do this for a version of the rules. A decision about a possible duplicate also builds the events again in its own transaction (`apps/web/src/server/duplicates.ts`).
+
+The website calls the functions for rule sets through `apps/web/src/server/rule-sets.ts`, which checks that the user is an admin and writes the audit log. Both run within the request: with 50,000 source events a preview takes several seconds, and an activation that changes nearly every event up to a minute.
 
 After a sync, a separate job computes [suggestions](machine-learning.md). If it fails or is switched off, the sync result is unaffected.
 
