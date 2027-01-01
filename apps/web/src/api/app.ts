@@ -4,6 +4,7 @@ import { etag } from "hono/etag";
 
 import { NotFoundError } from "../server/errors.ts";
 import { createApi } from "./api.ts";
+import { createFeeds } from "./feeds.ts";
 import { answerProblem, UnavailableError } from "./problem.ts";
 
 /**
@@ -29,5 +30,6 @@ export function createApp(getDatabase: () => Database | null): Hono {
     if (!c.res.headers.has("Cache-Control")) c.header("Cache-Control", "public, no-cache");
   });
   app.route("/api/v1", createApi(requireDatabase));
+  app.route("/feeds", createFeeds(requireDatabase));
   return app;
 }

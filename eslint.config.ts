@@ -15,6 +15,7 @@ const pureLibraries = [
   "ical.js",
   "re2js",
   "rrule-temporal",
+  "timezones-ical-library",
   "windows-iana",
   "yaml",
   "zod",

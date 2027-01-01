@@ -39,6 +39,7 @@ export { listOccurrences, occurrenceWindow, type Occurrence } from "./series/eve
 export { expandSeries, type SeriesWindow } from "./series/expand-series.ts";
 export type { Repeating } from "./series/series.ts";
 export { DEFAULT_TIME_ZONE, ianaName } from "./time-zone.ts";
+export { writeFeed, type FeedEvent, type FeedSeries } from "./ics/write-feed.ts";
 export { parseFeed, type ParseFeedOptions } from "./ics/parse-feed.ts";
 export {
   FeedFormatError,
