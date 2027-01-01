@@ -1,14 +1,25 @@
+import { createApiTokenRepository, type ApiTokenRepository } from "./api-tokens.ts";
+import { createAuditLogRepository, type AuditLogRepository } from "./audit-log.ts";
 import { createClient, type ClientOptions, type Queries } from "./client.ts";
 import { createOrgUnitRepository, type OrgUnitRepository } from "./org-units.ts";
 import { createSourceEventRepository, type SourceEventRepository } from "./source-events.ts";
 import { createSourceRepository, type SourceRepository } from "./sources.ts";
 import { createSyncRunRepository, type SyncRunRepository } from "./sync-runs.ts";
+import {
+  createUnitMembershipRepository,
+  type UnitMembershipRepository,
+} from "./unit-memberships.ts";
+import { createUserRepository, type UserRepository } from "./users.ts";
 
 export interface Repositories {
   orgUnits: OrgUnitRepository;
   sources: SourceRepository;
   sourceEvents: SourceEventRepository;
   syncRuns: SyncRunRepository;
+  users: UserRepository;
+  unitMemberships: UnitMembershipRepository;
+  apiTokens: ApiTokenRepository;
+  auditLog: AuditLogRepository;
 }
 
 export interface Database extends Repositories {
@@ -24,6 +35,10 @@ function createRepositories(db: Queries): Repositories {
     sources: createSourceRepository(db),
     sourceEvents: createSourceEventRepository(db),
     syncRuns: createSyncRunRepository(db),
+    users: createUserRepository(db),
+    unitMemberships: createUnitMembershipRepository(db),
+    apiTokens: createApiTokenRepository(db),
+    auditLog: createAuditLogRepository(db),
   };
 }
 
