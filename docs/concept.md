@@ -12,7 +12,7 @@ Related: [architecture](architecture.md) · [rules](rules.md) · [machine learni
 | Organisers | A tree of organisations and sub-units, assigned by rules | Importing the tree from a directory service |
 | Duplicates | Automatic merging, a review list for uncertain cases, manual merge and split | Merging on the word of a model alone |
 | Machine learning | [Suggestions](machine-learning.md) for organisations, categories and duplicates, confirmed by people | Decisions without a person, external AI services, text generation |
-| Rules | Graphical rule editor; versioned rule sets with validation, preview and rollback; [custom expressions](rules.md#custom-code-for-special-cases) for special cases; YAML import and export | Programs in rules beyond single expressions |
+| Rules | Graphical rule editor; versioned rule sets with validation, preview and rollback; [CEL expressions](rules.md#custom-code-for-special-cases) for special cases; YAML import and export | Programs in rules beyond single expressions |
 | Editing | Correcting published events; rights per organisation | Creating events that come from no source |
 | Publishing | Public website, REST API, and any number of ICS links, each with its own filter | Writing back to the sources, e-mail newsletters |
 | Languages | German UI, texts kept in message files | A second language, translating event content |
@@ -56,11 +56,11 @@ Editing rights are given to users **per organisation**. A right on an organisati
 - When an event changes its unit, the rights follow at once.
 - Only admins give and withdraw rights.
 
-## Milestones
+## Epics
 
-Each milestone ends with something that can be used or demonstrated. The work packages are [GitHub issues](https://github.com/prosumus/calmeleon/issues), and their state is the only record of progress.
+Each epic ends with something that can be used or demonstrated. Epics are [GitHub issues of type Epic](https://github.com/prosumus/calmeleon/issues?q=is%3Aissue%20type%3AEpic), the work packages are their sub-issues, and the state of the issues is the only record of progress.
 
-| Milestone | Result |
+| Epic | Result |
 |---|---|
 | M1 Foundation | Empty application and worker build, test and run in CI against a real PostgreSQL |
 | M2 Import | Sources are fetched on schedule; their events are stored unchanged and survive faulty feeds |
@@ -87,6 +87,5 @@ M7 comes last because it learns from the decisions people make in M5. M3 should 
 ## Open questions
 
 1. How many feeds are there, and can a few real links be used as test data?
-2. Is React Query Builder, the current direction, the final choice for the [rule editor](rules.md#graphical-editor), and which language is used for [custom expressions](rules.md#custom-code-for-special-cases)?
-3. Which identity provider will be used for login?
-4. Where should database backups go, outside the cluster?
+2. Which identity provider will be used for login?
+3. Where should database backups go, outside the cluster?

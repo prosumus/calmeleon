@@ -49,11 +49,30 @@ Comparisons ignore case. `contains` also finds parts of words: "intern" would ma
 
 ## Custom code for special cases
 
-Where the operators above are not enough, a condition or an assignment can hold a small expression. **The expression language is still open.** Whatever is chosen must meet these conditions:
+Where the operators above are not enough, a condition or an assignment can hold an expression in [CEL](https://cel.dev), the Common Expression Language:
+
+```yaml
+organiser:
+  - name: Jazz evenings at the town hall
+    when:
+      all:
+        - source: { equals: city-feed }
+        - expression: 'title.startsWith("Konzert") && categories.exists(c, c == "Jazz")'
+    unit: example-org/music
+  - name: Department named in the title
+    when: { title: { matches: '^(Economics|Design):' } }
+    unit:
+      expression: 'title.startsWith("Economics") ? "example-org/economics" : "example-org/design"'
+```
+
+Expressions use the field names from the table above as variables. All are text, except `categories`, which is a list. Fields missing in an event are empty text or an empty list. Unlike the operators above, CEL distinguishes upper and lower case. For regular expressions there is `matchesPattern`, for example `title.matchesPattern("^A[0-9]")`.
+
+These limits apply:
 
 - It can only read the event it is given: no network, files, database or current time.
-- Running time and memory are limited, so an expression cannot block a sync.
-- It is checked when the rule set is saved, and its result is validated: true or false for a condition, an existing unit for an assignment.
+- At most 200 elements and 10 levels of nesting. CEL has no endless loops and can only repeat over `categories`, so an expression cannot block a sync.
+- CEL's built-in `matches` is refused when saving. In the library it took 15 seconds on one hostile pattern in a trial; `matchesPattern` uses RE2 syntax through `re2js` and needed a few milliseconds.
+- It is checked when the rule set is saved, including unknown fields and the type of the result. The result is validated at run time: true or false for a condition, an existing unit for an assignment.
 - An expression that fails at run time counts as "does not apply" and is reported in the run log and the preview.
 - It is stored as text in the rule document, so YAML import and export keep working.
 
@@ -85,23 +104,18 @@ In a merged event each field comes from the source with the highest priority tha
 
 ## Graphical editor
 
-Each rule is shown as "if these conditions apply, then do this", and rules can be put in order. The editor only reads and writes the document above. The engine, versions and preview do not depend on it, so the choice of library can change without touching existing rules.
+The editor is built with [React Query Builder](https://react-querybuilder.js.org/). Each rule is shown as "if these conditions apply, then do this", and rules can be put in order. The editor only reads and writes the document above. The engine, versions and preview do not depend on it, so the library could be replaced without touching existing rules.
 
-**React Query Builder is the current direction**, not yet a final decision; the alternative is Blockly. Both were tried on 2027-01-01 in a Next.js 16.5 production build with React 19:
+Findings from a trial on 2027-01-01 in a Next.js 16.5 production build with React 19 and HeroUI 3:
 
-| | React Query Builder 8.29 | Blockly 13.5 |
-|---|---|---|
-| Style | Form with nested condition groups | Puzzle blocks on a canvas |
-| Licence | MIT | Apache-2.0 |
-| Works with the stack | Yes | Yes, but only when loaded in the browser (`ssr: false`) |
-| HeroUI controls | Yes, mapped to HeroUI's select, input and button | No, draws its own interface |
-| German texts | Passed in with the other UI texts | Own German language file, plus our block texts |
-| Our format | `all`, `any` and `not` map directly in about 20 lines; adding, editing and dragging conditions gave the right result | Needs a translation from its block format; not tried |
-| Watch out for | `@react-querybuilder/dnd` needs all three `react-dnd` packages installed to build, even with another drag-and-drop library | About 650 KB of script before compression |
+- Its controls are replaced by HeroUI's select, input and button, and all labels come from the message file.
+- `all`, `any` and `not` map directly to its data in about 20 lines. Adding, editing and dragging conditions gave the right result.
+- `@react-querybuilder/dnd` needs all three `react-dnd` packages installed to build, even with another drag-and-drop library.
+- Do not use `@react-querybuilder/rules-engine`: its own README calls it "in a very early stage of development". The list of rules and their actions is built from HeroUI components instead.
 
-Do not use `@react-querybuilder/rules-engine`: its own README calls it "in a very early stage of development". The list of rules and their actions is built from HeroUI components instead.
+A condition or an assignment can be switched to "custom expression", which shows a text field for CEL. Errors appear while typing.
 
-The `duplicates` section compares two events instead of describing one, so it gets a small form of its own with either library.
+The `duplicates` section compares two events instead of describing one, so it gets a small form of its own.
 
 ## Changing rules
 

@@ -30,7 +30,7 @@ Versions were checked on 2027-01-01. "Tried" means the packages were installed a
 | pg-boss | 12 | yes | Job queue in PostgreSQL |
 | ical.js | 2.2 | yes | Parsing, recurrence and writing ICS; MPL-2.0, usable as a dependency of an MIT project |
 | Zod | 4.6 | yes | Validation |
-| re2js | 2.13 | no | Regular expressions in rules, without catastrophic backtracking |
+| re2js | 2.13 | yes | Regular expressions in rules, without catastrophic backtracking |
 | `@huggingface/transformers` | 4.4 | yes | Language model for suggestions, on the CPU |
 | Better Auth | 1.7 | no | Login; see the note below |
 | Vitest, Testcontainers, Playwright | 5.1, 12.2, 1.66 | no | See [testing](testing.md) |
@@ -50,21 +50,22 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 | Blocking internal addresses | `request-filtering-agent` | yes, IPv4, IPv6 and `localhost` |
 | REST routes, validation, OpenAPI document | `hono` with `@hono/zod-openapi`, mounted in a Next.js route | yes, outside Next.js |
 | Text similarity | `fuzzball` | yes |
-| Safe regular expressions, YAML | `re2js`, `yaml` | no |
+| Safe regular expressions | `re2js` | yes |
+| YAML | `yaml` | no |
 | Permissions | `@casl/ability` | yes |
 | Login | `better-auth` | see above |
 | Jobs, schedules, retries | `pg-boss` | yes |
 | Language model | `@huggingface/transformers` | yes |
 | Calendar month view | `@fullcalendar/react` | no |
-| Graphical rule editor | `react-querybuilder` preferred, `blockly` as alternative, see [rules](rules.md#graphical-editor) | yes, both |
-| Custom expressions in rules | open, see [rules](rules.md#custom-code-for-special-cases) | no |
+| Graphical rule editor | `react-querybuilder`, `@react-querybuilder/dnd`, see [rules](rules.md#graphical-editor) | yes |
+| Custom expressions in rules | `@marcbachmann/cel-js`, see [rules](rules.md#custom-code-for-special-cases) | yes |
 | Forms, filter state in the URL | `react-hook-form`, `nuqs` | no |
 | Logs, metrics | `pino`, `@prometheus-io/client` | no |
 | Import boundaries between packages | `eslint-plugin-boundaries` | no |
 
 **What remains own code**, because it is the product itself or only a few lines:
 
-- the order and meaning of the rule sections, on top of Zod, `re2js` and `fuzzball`. General rule engines bring their own format, which would replace the readable one in [rules](rules.md).
+- the order and meaning of the rule sections, on top of Zod, CEL, `re2js` and `fuzzball`. General rule engines bring their own format, which would replace the readable one in [rules](rules.md).
 - grouping duplicates and merging their fields
 - choosing the nearest events for suggestions, a dot product over stored vectors
 

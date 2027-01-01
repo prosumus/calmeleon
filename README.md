@@ -7,7 +7,7 @@ calmeleon collects calendars from ICS links, cleans them up with configurable ru
 - **Merge duplicates**: the same event from several sources is published once.
 - **Publish** the result through any number of ICS links, each with its own filter.
 
-> **Status: concept.** There is no runnable application yet. Progress is tracked in the [issues](https://github.com/prosumus/calmeleon/issues) and [milestones](https://github.com/prosumus/calmeleon/milestones).
+> **Status: concept.** There is no runnable application yet. Progress is tracked in the [issues](https://github.com/prosumus/calmeleon/issues), grouped by [epics](https://github.com/prosumus/calmeleon/issues?q=is%3Aissue%20type%3AEpic).
 
 ## Documentation
 

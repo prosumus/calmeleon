@@ -36,6 +36,9 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 28 | 2027-01-01 | Use libraries as much as reasonable | Given | |
 | 29 | 2027-01-01 | Hono for the REST API, CASL for permissions, fuzzball for text similarity, request-filtering-agent for blocking internal addresses | Proposed | Each replaces own code and worked in a short trial |
 | 30 | 2027-01-01 | Titles that differ in words with digits are never merged automatically | Proposed | Text similarity alone rates "A1" and "B1" courses as equal |
-| 31 | 2027-01-01 | Rules are edited graphically | Given | React Query Builder is the current direction, not final |
+| 31 | 2027-01-01 | Rules are edited graphically | Given | Built with React Query Builder; Blockly was compared as the alternative |
 | 32 | 2027-01-01 | The rule document stays independent of the editor and can be imported and exported as YAML | Proposed | The editor can be replaced; rules can be backed up and shared |
-| 33 | 2027-01-01 | Rules allow custom code for special cases, in conditions and assignments | Given | The language is still open |
+| 33 | 2027-01-01 | Rules allow custom code for special cases, in conditions and assignments | Given | Written in CEL |
+| 34 | 2027-01-01 | Issues are grouped under epics, which are issues of type Epic | Given | |
+| 35 | 2027-01-01 | Epics replace the GitHub milestones | Proposed | Both would hold the same groups and the same progress |
+| 36 | 2027-01-01 | `@marcbachmann/cel-js` for CEL, with its `matches` refused | Proposed | It checks fields and result types before saving and limits the size; `@bufbuild/cel` has safe regular expressions, but offers no such check and is still at 0.6 |

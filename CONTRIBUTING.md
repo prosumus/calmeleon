@@ -12,11 +12,11 @@ All work is tracked in [GitHub issues](https://github.com/prosumus/calmeleon/iss
 | Closed as not planned | Dropped; a comment gives the reason |
 | Closed as duplicate | Continues in the linked issue |
 
-Milestones group issues into the steps described in the [concept](docs/concept.md#milestones).
+Issues are grouped under **epics**: issues of the GitHub type *Epic*, one for each step in the [concept](docs/concept.md#epics). Every other issue is a sub-issue of exactly one epic. An epic has no code of its own and is closed as completed when all its sub-issues are closed and its result can be demonstrated. Do not use milestones or labels for grouping.
 
 ## Workflow
 
-1. Pick an open issue whose dependencies are closed, or open one. Assign it to yourself.
+1. Pick an open issue whose dependencies are closed, or open one as a sub-issue of the epic it belongs to. Assign it to yourself.
 2. Create a branch and open a draft pull request early, with `Closes #<number>` in the description.
 3. Write unit and integration tests together with the code ([testing](docs/testing.md)).
 4. Update the documentation in the same pull request.
