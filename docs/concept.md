@@ -1,0 +1,70 @@
+# Development concept
+
+calmeleon takes events from many ICS feeds, assigns each one to an organisation and sub-unit, merges duplicates, and publishes the result. Rules that editors can change drive every one of these steps. No existing open source tool was found that covers all of them, which is why this is a new development.
+
+Related: [architecture](architecture.md) · [rules](rules.md) · [testing](testing.md) · [decisions](decisions.md)
+
+## Scope of version 1
+
+| Area | Included | Not included |
+|---|---|---|
+| Sources | ICS over HTTP(S), including `webcal://` links | CalDAV, Exchange, scraping websites |
+| Organisers | A tree of organisations and sub-units, assigned by rules | Importing the tree from a directory service |
+| Duplicates | Automatic merging, a review list for uncertain cases, manual merge and split | Machine learning |
+| Rules | Versioned rule sets with validation, preview and rollback | A form-based rule builder (the editor works on YAML) |
+| Publishing | Public website, ICS feeds, REST API | Writing back to the sources, e-mail newsletters |
+| Languages | German UI, texts kept in message files | A second language, translating event content |
+
+## Assumptions
+
+These were not specified. Changing one affects the parts named beside it.
+
+| Assumption | Affects |
+|---|---|
+| Up to about 200 sources and 50,000 current events | One worker and PostgreSQL as the only data store |
+| Editors maintain rules in the UI, not in files in the repository | Rule sets live in the database; YAML import and export is available |
+| Published calendars are public; only administration needs a login | No visitor accounts |
+| One installation serves one organisation tree | No multi-tenancy |
+| Login through an existing OpenID Connect provider | No password management |
+| Events default to the `Europe/Berlin` time zone when a feed names none | Configurable per source |
+
+## Roles
+
+| Role | Can do |
+|---|---|
+| Visitor | Browse, filter and subscribe to calendars; no login |
+| Editor | Manage sources, organisation units and rules; decide on uncertain duplicates |
+| Admin | Everything an editor can, plus roles, API tokens and published calendars |
+
+## Milestones
+
+Each milestone ends with something that can be used or demonstrated. The work packages are [GitHub issues](https://github.com/prosumus/calmeleon/issues), and their state is the only record of progress.
+
+| Milestone | Result |
+|---|---|
+| M1 Foundation | Empty application and worker build, test and run in CI against a real PostgreSQL |
+| M2 Import | Sources are fetched on schedule; their events are stored unchanged and survive faulty feeds |
+| M3 Rules and duplicates | Events are assigned to organisations and merged; a rule change can be previewed first |
+| M4 Publishing | Visitors see the calendar, subscribe to ICS feeds, and the REST API is documented |
+| M5 Administration | Editors manage sources, units, rules and duplicates after logging in |
+| M6 Operation | Installed on Kubernetes with a Helm chart, monitored, with a tested restore |
+
+M3 should start with real feeds. Which fields the sources actually fill decides which rules are useful, and the similarity thresholds can only be set against real data.
+
+## Risks
+
+| Risk | Response |
+|---|---|
+| **Prisma ORM 8 is new.** 8.0.1 came out on 22 December 2026 and its API differs from Prisma 7. | All database access stays in `packages/db`. Prisma 7 [is maintained until 22 June 2028](https://www.prisma.io/docs/versioning-and-support) and is the fallback. |
+| **Wrong merges hide real events.** | Automatic merging only above a strict threshold, review for the rest, every merge can be undone. |
+| **A broken feed wipes events.** | Only a complete, valid download may remove events; a sudden large drop is held for confirmation. |
+| **Feed URLs are entered by users**, so the server could be made to call internal addresses. | Internal and private addresses are blocked at connection time. |
+| **Personal data in feeds** (attendees, e-mail addresses). | Attendees are discarded on import; organiser addresses are never published by default. |
+| **Rights to event texts and images.** | Permission is recorded per source before it is published. |
+
+## Open questions
+
+1. How many feeds are there, and can a few real links be used as test data?
+2. Is editing rules as YAML in the UI acceptable for the editors, or is a form needed in version 1?
+3. Which identity provider will be used for login?
+4. Which Kubernetes cluster is the target, and is PostgreSQL provided there?

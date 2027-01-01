@@ -1,0 +1,155 @@
+# Architecture
+
+calmeleon is one repository and one container image that runs as two processes: a **web** process (Next.js: UI, REST API, ICS output) and a **worker** (fetching and processing). PostgreSQL stores the data and the job queue, so no other service is needed.
+
+```mermaid
+flowchart LR
+  S[ICS sources] -->|HTTP| W[worker]
+  W <--> DB[(PostgreSQL<br/>data + job queue)]
+  N[web<br/>Next.js] <--> DB
+  N --> V[Website]
+  N --> F[ICS feeds]
+  N --> A[REST API]
+  E[Editors] -->|OIDC login| N
+```
+
+## Stack
+
+Versions were checked on 2027-01-01. "Tried" means the packages were installed and run together on Node.js 26 in a throwaway project: a Next.js production build in standalone mode with HeroUI and next-intl, and a Prisma 8 migration with queries against PostgreSQL 16.
+
+| Part | Version | Tried | Note |
+|---|---|---|---|
+| Node.js | 26 LTS | yes | Prisma 8 needs 22.18+, 24.11+ or 26+ |
+| TypeScript | **6.0.x**, not 7 | yes | 7.1 is current, but `typescript-eslint` 8.79 and `eslint-config-next` 16.5 require `<6.1.0` |
+| Next.js / React | 16.5 / 19.3 | yes | App Router |
+| Prisma ORM | 8.0 | yes | Generally available for PostgreSQL only; PostgreSQL 15 or newer |
+| PostgreSQL | 18 | no (16 tried) | Community support until November 2030 |
+| Tailwind CSS | 4.3 | yes | |
+| HeroUI | `@heroui/react` 3.2 | yes | Needs Tailwind 4 and React 19; also needs `react-aria`, `react-aria-components` and `@internationalized/date` |
+| next-intl | 4.17 | yes | UI texts, German only for now |
+| pg-boss | 12 | yes | Job queue in PostgreSQL |
+| ical.js | 2.2 | yes | Parsing, recurrence and writing ICS; MPL-2.0, usable as a dependency of an MIT project |
+| Zod / zod-openapi | 4.6 / 6.0 | no | Validation and the OpenAPI document |
+| re2js | 2.13 | no | Regular expressions in rules, without catastrophic backtracking |
+| Better Auth | 1.7 | no | Login; see the note below |
+| Vitest, Testcontainers, Playwright | 5.1, 12.2, 1.66 | no | See [testing](testing.md) |
+
+**Better Auth and Prisma 8.** Better Auth's own Prisma adapter supports Prisma 5 to 7. Prisma publishes `@prisma/orm-better-auth` 8.0 for version 8. npm still refuses to install the two together, because Better Auth lists `prisma` up to 7 as an optional peer. The login work package has to start by proving this combination with a narrow pnpm peer override; if it fails, use an OIDC client library with a small session table.
+
+## Repository layout
+
+```
+apps/web         Next.js: UI, /api/v1, /feeds
+apps/worker      Scheduler and sync jobs
+packages/core    Parsing, rules, matching, merging: pure functions, no I/O
+packages/db      Prisma contract, migrations, repositories
+deploy/helm      Helm chart
+docs             Documentation
+```
+
+`packages/core` must not import Prisma, Next.js or network code. That keeps the rules and matching logic testable without a database, and `packages/db` is the only place that knows Prisma. pnpm workspaces tie the packages together.
+
+## Sync pipeline
+
+```mermaid
+flowchart LR
+  F[Fetch] --> P[Parse] --> R[(Store<br/>source events)]
+  R --> M[Apply rules] --> D[Match<br/>duplicates] --> G[Merge] --> E[(Published<br/>events)]
+  D -->|uncertain| Q[Review list]
+```
+
+1. **Fetch.** Conditional request (`ETag`, `Last-Modified`) with a timeout and size limit. Unchanged content ends the run.
+2. **Parse.** ical.js reads the file. A faulty event is logged and skipped; a faulty file fails the run and changes nothing.
+3. **Store.** Each event is saved as delivered, keyed by source, `UID` and `RECURRENCE-ID`, with a content hash. This layer is never edited, except that attendees are dropped.
+4. **Apply rules.** The active rule set filters, normalises and assigns the organiser.
+5. **Match.** Events from different sources are compared; see [rules](rules.md#duplicates).
+6. **Merge.** One published event is built per group, taking each field from the source with the highest priority that has it.
+
+Steps 4 to 6 read only stored data. A rule change therefore re-runs them without fetching anything, and a preview runs the same code without saving.
+
+**Removed events.** If a future event is missing from a complete, valid download, it is marked as removed. Past events stay, because many feeds export only the future. If more than half of a source's future events vanish at once, the run is held for an editor to confirm.
+
+**Concurrency.** At most one sync per source runs at a time, and the match and merge steps take a PostgreSQL advisory lock. Running a second worker is safe.
+
+**Recurring events.** The series is stored with its rule and its exceptions. Occurrences are expanded for a rolling window (3 months back, 18 months ahead) into their own table, which the website, API filters and matching use. ICS output contains the series, not the expansion.
+
+**Time.** Instants are stored in UTC together with the original time zone. All-day events are stored as dates and never converted. Times without a zone use the source's default.
+
+## Data model
+
+| Model | Purpose | Key fields |
+|---|---|---|
+| `OrgUnit` | Organisation or sub-unit | `slug`, `name`, `parentId` |
+| `Source` | One ICS link | `url`, `intervalMinutes`, `priority`, `defaultUnitId`, `timeZone`, `etag`, `publishPermission` |
+| `SyncRun` | Log of one sync | `sourceId`, `outcome`, counts, `error` |
+| `SourceEvent` | Event as delivered | `sourceId` + `uid` + `recurrenceId` (unique), `raw`, `contentHash`, `removedAt`, `eventId` |
+| `Event` | Published event | `title`, `startsAt`, `endsAt`, `allDay`, `timeZone`, `location`, `unitId`, `status` |
+| `EventOccurrence` | Expanded date of an event | `eventId`, `startsAt`, `endsAt` |
+| `MatchDecision` | Editor's "same" or "different" for two source events | pair, `verdict`, `decidedBy` |
+| `RuleSet` | Version of the rules | `version`, `document`, `status`, `activatedAt` |
+| `PublishedCalendar` | A filtered calendar with its own feed | `slug`, `name`, `filter` |
+| `User`, `Session`, `ApiToken`, `AuditLog` | Access and traceability | token hash, role, actor, action |
+
+Identifiers are UUIDs. An `Event` keeps its ID when its members change, as long as one of them remains, because that ID is the `UID` subscribers see.
+
+The core of this model (`OrgUnit`, `Source`, `SourceEvent`, `Event`) was tried with Prisma 8. Two differences from Prisma 7 matter here: `uuid()` belongs in `@onCreate(uuid())`, not `@default`, and `upsert` names its unique key in `conflictOn`.
+
+## REST API
+
+Base path `/api/v1`, JSON, described by an OpenAPI document at `/api/v1/openapi.json` that is generated from the same Zod schemas that validate requests.
+
+| Endpoint | Access | Purpose |
+|---|---|---|
+| `GET /events`, `GET /events/{id}` | public | Filter by `from`, `to`, `unit` (including sub-units), `calendar`, `q` |
+| `GET /units`, `GET /calendars` | public | Organisation tree, published calendars |
+| `/sources`, `POST /sources/{id}/sync`, `GET /sources/{id}/runs` | editor | Manage and trigger sources |
+| `/units`, `/units/{id}` (write) | editor | Manage units |
+| `/rule-sets`, `POST /rule-sets/{id}/preview`, `POST /rule-sets/{id}/activate` | editor | Edit, test and activate rules |
+| `GET /matches`, `POST /matches/{id}/decision` | editor | Review duplicates |
+| `/calendars` (write), `/api-tokens` | admin | Publishing and tokens |
+
+- Lists use cursor pagination (`limit`, `cursor`).
+- Errors use `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)) with a stable `code`. Messages are in English; the UI translates by code.
+- Writes need a login session or an API token.
+- Breaking changes get a new base path.
+- UI server components call the same service functions directly rather than going through HTTP.
+
+**ICS output.** `GET /feeds/{slug}.ics` returns a published calendar with `ETag` support. The organisation path is given in `CATEGORIES` and in `X-CALMELEON-UNIT`, since ICS has no standard field for it. Events marked `PRIVATE` or `CONFIDENTIAL` are never published. Cancelled events stay in the feed as `STATUS:CANCELLED` so that subscribers are told.
+
+## User interface
+
+| Area | Pages |
+|---|---|
+| Public | Calendar as list and month, filter by unit, event page, subscribe dialog |
+| Administration | Sources with run history, organisation tree, rule editor with preview, duplicate review, published calendars, users and tokens |
+
+- HeroUI 3 components with Tailwind for layout. HeroUI 3 works without a provider component and differs from version 2, which most examples online still show.
+- Accessibility target is WCAG 2.2 AA, checked automatically in the end-to-end tests.
+
+**Languages.** Every UI text lives in `apps/web/messages/de.json` and is read through next-intl. Hard-coded texts fail the lint step. Dates and numbers go through next-intl's formatters. Adding a language then means a second message file, a way to pick the locale, and the decision whether it shows in the URL. Event content is not translated.
+
+## Security
+
+- **Fetching.** Only `http` and `https`. Private, loopback and link-local addresses are refused after DNS resolution and again on each redirect, on the address actually connected to. Limits: 3 redirects, 30 seconds, 20 MB.
+- **Event content is untrusted.** Descriptions are shown as text; only `http(s)` links become clickable.
+- **Secrets in URLs.** Some ICS links contain a private token. Source URLs are visible only to editors, are masked in logs, and never appear in public output.
+- **Access.** Roles are checked in the service functions, not only in the UI. API tokens are stored as hashes. Changes by editors are written to the audit log.
+
+## Deployment on Kubernetes
+
+One image is built in CI and published to GitHub Container Registry. A Helm chart installs it.
+
+| Object | Setting |
+|---|---|
+| Deployment `web` | 2 replicas, rolling update, liveness and readiness probes, disruption budget |
+| Deployment `worker` | 1 replica, finishes the running job on shutdown |
+| Job `migrate` | Runs `prisma db migrate` before each upgrade (Helm hook) |
+| Service and `HTTPRoute` or `Ingress` | Selectable; the chart assumes no specific controller, since [ingress-nginx was retired in March 2026](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/) |
+| ConfigMap, Secret | Secrets can come from an existing Secret |
+| NetworkPolicy | Only the worker may reach the internet; web additionally reaches the identity provider |
+
+- Containers run as non-root with a read-only file system.
+- PostgreSQL is not part of the chart. Use a managed database or an operator such as CloudNativePG.
+- Migrations must work with the previous application version, because both run during an upgrade. Removing a column takes two releases.
+- Several web replicas need the same `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` and a `deploymentId` ([Next.js self-hosting](https://nextjs.org/docs/app/guides/self-hosting)). Calendar pages and feeds are rendered per request, so no shared cache is needed in version 1.
+- Structured JSON logs, Prometheus metrics, and alerts for sources that keep failing or have not been synchronised for a day.

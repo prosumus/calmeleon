@@ -1,0 +1,24 @@
+# Decisions
+
+Add new decisions at the end. To change one, add a new entry and mark the old one as replaced.
+
+**Given** means the project owner specified it. **Proposed** means it was chosen while writing the concept and can still be changed cheaply.
+
+| # | Date | Decision | Status | Reason |
+|---|---|---|---|---|
+| 1 | 2027-01-01 | New development instead of adapting an existing tool | Given | No open source tool was found that combines ICS import, organiser rules, duplicates and publishing |
+| 2 | 2027-01-01 | TypeScript, Node.js, Next.js, Prisma 8, PostgreSQL, Tailwind CSS, HeroUI, REST API, Kubernetes | Given | |
+| 3 | 2027-01-01 | Code and documentation in English, UI in German, more languages later | Given | |
+| 4 | 2027-01-01 | MIT licence | Given | Already in the repository |
+| 5 | 2027-01-01 | Work is tracked in GitHub issues with their built-in states | Given | |
+| 6 | 2027-01-01 | Unit and integration tests for everything | Given | |
+| 7 | 2027-01-01 | Everything is documented for agents and for repository users | Given | |
+| 8 | 2027-01-01 | Separate worker process, same image as the web process | Proposed | Long fetches must not depend on web requests or web replicas |
+| 9 | 2027-01-01 | Job queue in PostgreSQL (pg-boss) instead of Redis | Proposed | One service less to run; load is small |
+| 10 | 2027-01-01 | Keep source events unchanged and derive published events from them | Proposed | Rule changes, previews and undoing merges need the original |
+| 11 | 2027-01-01 | Rule sets in the database, edited as YAML in the UI | Proposed | Editors can change rules without a deployment; a form can follow on the same format |
+| 12 | 2027-01-01 | TypeScript 6.0 instead of 7 | Proposed | `typescript-eslint` and `eslint-config-next` do not accept 7 yet; revisit when they do |
+| 13 | 2027-01-01 | ical.js for reading, recurrence and writing | Proposed | One library for all three; correct across daylight saving in a trial |
+| 14 | 2027-01-01 | next-intl from the start, with German only | Proposed | Extracting texts afterwards costs more than keeping them apart from day one |
+| 15 | 2027-01-01 | Login through OpenID Connect with Better Auth | Proposed | No own passwords; the combination with Prisma 8 must be proven first |
+| 16 | 2027-01-01 | Helm chart, PostgreSQL outside the chart | Proposed | Others can install it with their own values and database |
