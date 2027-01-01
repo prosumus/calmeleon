@@ -6,5 +6,8 @@
 :root {
   --accent: oklch(0.53 0.19 255);
   --danger: oklch(0.56 0.21 26);
+  /* Under the mouse HeroUI makes both lighter, again too light for white text. */
+  --accent-hover: color-mix(in oklab, var(--accent) 90%, black);
+  --danger-hover: color-mix(in oklab, var(--danger) 90%, black);
   --muted: oklch(0.5 0.0138 285.94);
 }

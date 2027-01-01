@@ -35,8 +35,9 @@ export async function identify(
   headers: Headers,
   now: Date,
 ): Promise<Identity | null> {
-  const authorization = headers.get("authorization");
-  if (authorization !== null) {
+  const authorization = headers.get("authorization") ?? "";
+  // Anything else, such as "Basic", is meant for a server in front of this one.
+  if (/^Bearer\b/i.test(authorization)) {
     const secret = /^Bearer +(\S+)$/i.exec(authorization)?.[1];
     const token = secret && (await database.apiTokens.use(hashApiToken(secret), now));
     return token ? identityOf(database, token.userId) : null;
