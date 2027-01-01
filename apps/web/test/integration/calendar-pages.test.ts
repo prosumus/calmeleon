@@ -141,6 +141,18 @@ test("the map shows each event once, at the nearest organisation with coordinate
   expect(await read("/?view=map&q=nichts")).toContain("Zu diesem Filter stehen keine");
 });
 
+test("the map shows an event in a room where its building is", async () => {
+  const building = (await database.places.list()).find(({ name }) => name === "Rathaus")!;
+  await database.places.update(building.id, { latitude: 50.2, longitude: 8.6 });
+
+  const { content } = await loadCalendar(database, { view: "map", q: "Ratssaal" }, new Date());
+  expect(content).toMatchObject({
+    locations: [{ kind: "place", name: "Ratssaal, Rathaus, Musterstadt", latitude: 50.2 }],
+    missing: [],
+  });
+  expect(await read("/?view=map&q=Ratssaal")).not.toContain("Der Veranstaltungsort kann");
+});
+
 test("the map counts events without coordinates", async () => {
   const unit = await database.orgUnits.create({ slug: "verein", name: "Verein", parentId: null });
   const source = await addSource(database, "club", { ownerUnitId: unit.id });
