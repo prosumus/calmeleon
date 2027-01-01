@@ -41,6 +41,64 @@ describe("users", () => {
   });
 });
 
+describe("the local login", () => {
+  const now = new Date("2027-02-01T12:00:00Z");
+  const later = new Date("2027-02-02T12:00:00Z");
+  const newUser = () =>
+    db.users.create({ username: `p${randomUUID()}`, name: "Somebody", role: "user" });
+
+  test("finds users by their name, which is unique", async () => {
+    const user = await newUser();
+
+    expect(await db.users.getByUsername(user.username!)).toEqual(user);
+    expect(await db.users.getByUsername(randomUUID())).toBeNull();
+    await expect(
+      db.users.create({ username: user.username!, name: "Another", role: "user" }),
+    ).rejects.toMatchObject({ sqlState: "23505" });
+  });
+
+  test("locks and unlocks a user once", async () => {
+    const { id } = await newUser();
+
+    expect(await db.users.setLocked(id, now)).toBe(true);
+    expect(await db.users.setLocked(id, later)).toBe(false);
+    expect(await db.users.get(id)).toMatchObject({ lockedAt: now });
+    expect(await db.users.setLocked(id, null)).toBe(true);
+    expect(await db.users.setLocked(id, null)).toBe(false);
+  });
+
+  test("keeps one password per user", async () => {
+    const [{ id }, other] = [await newUser(), await newUser()];
+    expect(await db.passwords.getHash(id)).toBeNull();
+
+    await db.passwords.set(id, "first");
+    await db.passwords.set(id, "second");
+    expect(await db.passwords.getHash(id)).toBe("second");
+    const ids = await db.passwords.listUserIds();
+    expect(ids.filter((each) => each === id)).toHaveLength(1);
+    expect(ids).not.toContain(other.id);
+
+    await db.passwords.delete(id);
+    expect(await db.passwords.getHash(id)).toBeNull();
+  });
+
+  test("accepts the latest link of a user, once and in time", async () => {
+    const { id } = await newUser();
+    const [first, second] = [randomUUID(), randomUUID()];
+    await db.passwordLinks.replace(id, first, later);
+    await db.passwordLinks.replace(id, second, later);
+
+    expect(await db.passwordLinks.use(first, now)).toBeNull();
+    expect(await db.passwordLinks.use(second, later)).toBeNull();
+    expect(await db.passwordLinks.use(second, now)).toBe(id);
+    expect(await db.passwordLinks.use(second, now)).toBeNull();
+
+    await db.passwordLinks.replace(id, first, later);
+    await db.passwordLinks.delete(id);
+    expect(await db.passwordLinks.use(first, now)).toBeNull();
+  });
+});
+
 describe("rights on units", () => {
   async function createEditor() {
     const [root, grantedById, userId] = [

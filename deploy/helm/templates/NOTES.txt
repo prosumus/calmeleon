@@ -8,7 +8,7 @@ Website: {{ ternary "https" "http" .Values.tls.enabled }}://{{ .Values.host }}
 Neither ingress nor httpRoute is enabled, so the website cannot be reached from outside the cluster.
 {{- end }}
 
-At the first login, the user "admin" chooses a password and enters the setup code, which you read with
+Then open /admin and choose the password of the user "admin". You need the setup code:
 
   kubectl --namespace {{ .Release.Namespace }} get secret {{ include "calmeleon.secretName" . }} --output jsonpath='{.data.SETUP_CODE}' | base64 --decode
 {{- if .Values.postgresql.enabled }}

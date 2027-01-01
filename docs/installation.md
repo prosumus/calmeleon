@@ -2,7 +2,7 @@
 
 The Helm chart in `deploy/helm` installs calmeleon together with its own PostgreSQL. How it is built is described in [Architecture](architecture.md#deployment-on-kubernetes).
 
-> **Not ready for real use yet.** The administration opens with the local user management ([#51](https://github.com/prosumus/calmeleon/issues/51)), and there are no automatic backups before [#22](https://github.com/prosumus/calmeleon/issues/22).
+> **Not ready for real use yet.** There are no automatic backups before [#22](https://github.com/prosumus/calmeleon/issues/22).
 
 ## What you need
 
@@ -35,12 +35,14 @@ The Helm chart in `deploy/helm` installs calmeleon together with its own Postgre
      --namespace calmeleon --create-namespace --values my-values.yaml --wait
    ```
 
-4. Read the setup code. Whoever sets the password of the user `admin` at the first login has to enter it, so that no stranger can do it first:
+4. Read the setup code. The first login needs it, so that no stranger can set the password of `admin`:
 
    ```sh
    kubectl --namespace calmeleon get secret calmeleon \
      --output jsonpath='{.data.SETUP_CODE}' | base64 --decode
    ```
+
+5. Open `/admin` on the website, enter the code and choose a password. How to create more users and what to do if all admins forgot their password is in the [README](../README.md#setting-up-the-login).
 
 Names of objects contain the release name. This page assumes `calmeleon`.
 
@@ -62,7 +64,7 @@ All settings with their defaults are in [`values.yaml`](../deploy/helm/values.ya
 | `nodeSelector`, `tolerations`, `affinity` | Where the pods run, including the database. A volume of the class `local-path` stays on the node where the database started first |
 | `networkPolicy.webFrom` | Who may reach the website pods directly, such as only the namespace of the Ingress controller |
 
-The Ingress controller or the Gateway must set or extend `X-Forwarded-For` with the address of the visitor.
+The Ingress controller or the Gateway must set `X-Forwarded-For` or append the address of the visitor to it, because failed logins are counted per address. It must also pass on the host name.
 
 ### Secrets
 

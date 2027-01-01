@@ -11,8 +11,7 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 | Command | Does |
 |---|---|
 | `pnpm install` | Install dependencies |
-| `pnpm dev` | Start web (<http://localhost:3000>) and worker, restarting on changes. The worker needs `DATABASE_URL` |
-| `pnpm dev:login` | Identity provider for development; prints the settings that `pnpm dev` needs for the administration |
+| `pnpm dev` | Start web (<http://localhost:3000>) and worker, restarting on changes. The worker needs `DATABASE_URL`, the administration [three more variables](README.md#development) |
 | `pnpm check` | Everything CI checks except `test:deployment`. Run it once before you push |
 | `pnpm format` | Format code; Markdown is left alone |
 | `pnpm test:unit` | Unit tests. One file: `pnpm vitest run --project unit <path>` |
@@ -28,7 +27,7 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 ## Conventions in the code
 
 - Unit tests stand next to the code as `*.test.ts`. Integration tests are in `<package>/test/integration/` and run against the built processes. End-to-end tests are in `apps/web/test/e2e/*.spec.ts`. All are found by path; `vitest.config.ts` needs no entry for a new package.
-- Web tests that need a login use `startLoginEnvironment` and `Visitor` from `apps/web/test/support`, or `logIn` in end-to-end tests. End-to-end tests share one database, so use `newName()`.
+- Web tests that need a login use `startLoginEnvironment` and `Visitor` from `apps/web/test/support`, or `logIn` in end-to-end tests. Only `admin` exists from the start; add others with `environment.addUser(name)`. `logIn` does that itself. End-to-end tests share one database, so use `newName()`.
 - Packages in `packages/` export their TypeScript source and have no build step. Next.js and tsdown compile them into the apps. Import them by name (`@calmeleon/core`) after adding `"@calmeleon/core": "workspace:*"` to `dependencies`; in `apps/worker` to `devDependencies`, because they are bundled and would otherwise end up in the image twice.
 - Relative imports carry the file extension (`./time-zone.ts`), and only erasable TypeScript is allowed (no `enum`, no parameter properties), because Node.js runs the sources directly during development.
 - `packages/core` may import only the libraries in `pureLibraries` in `eslint.config.ts`. Extend that list only with libraries that do no I/O.
@@ -61,7 +60,7 @@ Only one open pull request may change the data model. If `main` got another migr
 - Routes are in `apps/web/app`, everything else in `apps/web/src`. Every page uses `PageHeader` for its only `h1`, and `Main` unless a layout already provides it (`app/admin/layout.tsx` does).
 - **Texts:** add them to `apps/web/messages/de.json` and read them with `useTranslations`, or `getTranslations` in async server components. For page titles export `generateMetadata`, not `metadata`. Delete keys that are no longer used; a test checks it.
 - **Dates and numbers:** `useFormatter` or `getFormatter` with a name from `src/i18n/formats.ts`. `Intl` and `toLocaleString` fail lint. A page that shows the current time needs `await connection()`, or it keeps the time of the build.
-- **Login and rights:** make every page of the administration with `areaPage(area, render)`; `render` gets `user`, `access` and `database`. Service functions are in `src/server/` and take `database` and `access` first. Server actions call `requireSession`, check their input with Zod inside `runAction`, and call a service function; `ActionForm` shows the result. `src/admin/users/` is an example.
+- **Login and rights:** make every page of the administration with `areaPage(area, render)`; `render` gets `user`, `access` and `database`. Service functions are in `src/server/` and take `database` and `access` first. Server actions call `requireSession`, check their input with Zod inside `runAction`, and call a service function; `ActionForm` shows the result. `src/admin/users/` is an example. Show `user.username`, never `user.email`, which is a placeholder.
 - **Administration area:** replace `AreaPlaceholder` in `app/admin/<area>/page.tsx`, put its components in `src/admin/<area>/` and its texts under `admin.areas.<area>`. Do not touch other areas. A new area also needs an entry in `src/admin/areas.ts`.
 - **Links:** HeroUI's `Link` with `href`; it uses the Next.js router.
 - Add each new page to the list in `test/e2e/shell.spec.ts`, which checks accessibility and the width on a phone.

@@ -40,11 +40,15 @@ export DATABASE_URL=postgresql://postgres:dev@localhost:5432/postgres
 pnpm db db migrate   # creates or updates the tables
 ```
 
-Without settings, `pnpm dev` shows only the public website. For the administration, run an identity provider for development in a second terminal. It prints the variables to set before `pnpm dev`, next to `DATABASE_URL`:
+Without settings, `pnpm dev` shows only the public website. For the administration, set these variables before `pnpm dev`, next to `DATABASE_URL`:
 
 ```sh
-pnpm dev:login       # accepts every name; "admin" becomes an admin
+export APP_URL=http://localhost:3000
+export AUTH_SECRET=only-for-development-only-for-development
+export SETUP_CODE=setup-code-for-development
 ```
+
+Then open <http://localhost:3000/admin>, enter the setup code and choose a password for the user `admin`.
 
 The worker reads `DATABASE_URL` when it starts and adds the tables of its job queue. `pnpm db` runs the [Prisma CLI](https://www.prisma.io/docs/cli) for `packages/db`; how to change the data model is described in [AGENTS.md](AGENTS.md#changing-the-data-model).
 
@@ -54,25 +58,29 @@ The end-to-end tests need Docker, and a browser once: `pnpm playwright install c
 
 ## Setting up the login
 
-calmeleon keeps no passwords. People log in through an existing provider that supports OpenID Connect, such as Keycloak, Microsoft Entra ID or Authentik.
+calmeleon keeps its users and their passwords itself; no other service is needed.
 
-1. Register calmeleon at the provider as a confidential web application with the redirect address `<APP_URL>/api/auth/callback/oidc`.
-2. Set these variables for the web process:
+1. Set these variables for the web process. The [Helm chart](docs/installation.md) does that by itself:
 
 | Variable | Value |
 |---|---|
 | `DATABASE_URL` | PostgreSQL, `postgresql://…` |
 | `APP_URL` | Address people use for the website, such as `https://calendar.example.org` |
-| `AUTH_SECRET` | At least 32 random characters, for example from `openssl rand -base64 32`; the same for all web processes |
-| `OIDC_ISSUER` | The provider's issuer, without `/.well-known/openid-configuration` |
-| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | From the registration |
-| `ADMIN_EMAILS` | Addresses, separated by commas, whose owners become admins when they log in |
-| `OIDC_TRUST_EMAIL` | `true` if the provider does not say that addresses are verified, as Entra ID does not. Only for a provider where people cannot choose their address themselves |
-| `OIDC_SCOPES` | Optional, `openid email profile` if not set |
+| `AUTH_SECRET` | At least 32 random characters, for example from `openssl rand -base64 32`; the same for all web processes. A new value logs everybody out |
+| `SETUP_CODE` | At least 16 random characters. Whoever knows it may set the first password |
 
-3. Log in with one of the addresses in `ADMIN_EMAILS`. Everybody else can log in too, but may change nothing until an admin gives them an organisation under *Benutzer und Rechte*. People appear there after their first login.
+2. Open `/admin` on the website. The first login asks for the setup code and a new password for the user `admin`, and is closed after that.
+3. Create the other users under *Benutzer und Rechte*. For each you get a link that works once and for 7 days. Send it to the person, who chooses a password with it. Then give them an organisation or make them an admin; without that they can log in but change nothing.
 
-Without any `OIDC_…` variable there is no administration, only the public website. Removing an address from `ADMIN_EMAILS` does not take the role away; another admin does that in the administration. After a change of provider, people with a known address are refused, because their old account is not theirs for certain; delete the rows of the table `User` to start anew.
+Without `AUTH_SECRET` and `SETUP_CODE` there is no administration, only the public website.
+
+**Forgotten password.** Another admin opens the user and resets the password, which gives a new link. If no admin can log in any more, delete the passwords of the admins in the database. The first login with the setup code is then open again:
+
+```sql
+DELETE FROM "Account" WHERE "userId" IN (SELECT "id" FROM "User" WHERE "role" = 'admin');
+```
+
+**Behind a proxy.** Failed logins are limited per address, which is the last one in the header `X-Forwarded-For`. The proxy must set or append this header, and pass on the host name in `Host` or `X-Forwarded-Host`.
 
 ## Stack
 

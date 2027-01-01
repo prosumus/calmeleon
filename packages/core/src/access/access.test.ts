@@ -104,6 +104,13 @@ test("an admin may end the token of somebody else, but not create one in their n
   );
 });
 
+test("everybody changes only the own password, admins too", () => {
+  for (const access of [editor, admin, nobody]) {
+    expect(allowed(access, { type: "Password", userId: access.userId })).toEqual(["update"]);
+    expect(allowed(access, { type: "Password", userId: "somebody else" })).toEqual([]);
+  }
+});
+
 test("moving something needs the right on both places", () => {
   expect(isAllowed(editor, "update", event("unit"), event("child"))).toBe(true);
   expect(isAllowed(editor, "update", event("unit"), event("sibling"))).toBe(false);

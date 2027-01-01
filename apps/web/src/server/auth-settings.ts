@@ -1,25 +1,9 @@
 import { z } from "zod";
 
-const flag = z
-  .enum(["true", "false"])
-  .default("false")
-  .transform((value) => value === "true");
-
-const list = (separator: RegExp) => (value: string) =>
-  value.split(separator).filter((entry) => entry !== "");
-
 const Settings = z.object({
   APP_URL: z.url({ protocol: /^https?$/ }).transform((url) => new URL(url).origin),
   AUTH_SECRET: z.string().min(32),
-  OIDC_ISSUER: z.url({ protocol: /^https?$/ }).transform((url) => url.replace(/\/+$/, "")),
-  OIDC_CLIENT_ID: z.string().min(1),
-  OIDC_CLIENT_SECRET: z.string().min(1),
-  OIDC_SCOPES: z.string().default("openid email profile").transform(list(/\s+/)),
-  OIDC_TRUST_EMAIL: flag,
-  ADMIN_EMAILS: z
-    .string()
-    .default("")
-    .transform((value) => list(/[\s,]+/)(value.toLowerCase())),
+  SETUP_CODE: z.string().min(16).optional(),
 });
 
 export interface AuthSettings {
@@ -27,14 +11,8 @@ export interface AuthSettings {
   appUrl: string;
   /** Signs the cookies. The same in all web processes. */
   secret: string;
-  issuer: string;
-  clientId: string;
-  clientSecret: string;
-  scopes: string[];
-  /** Treat e-mail addresses as verified although the provider does not say so. */
-  trustEmail: boolean;
-  /** Addresses whose owners become admins when they log in, in lower case. */
-  adminEmails: string[];
+  /** Proves that whoever sets the first password installed calmeleon. `null` keeps that closed. */
+  setupCode: string | null;
 }
 
 /**
@@ -48,7 +26,7 @@ export function readAuthSettings(
   const given = Object.fromEntries(
     Object.keys(Settings.shape).flatMap((name) => (env[name] ? [[name, env[name]]] : [])),
   );
-  if (!Object.keys(given).some((name) => name.startsWith("OIDC_"))) return null;
+  if (!given["AUTH_SECRET"] && !given["SETUP_CODE"]) return null;
 
   const { data, error } = Settings.safeParse(given);
   if (error) {
@@ -58,11 +36,6 @@ export function readAuthSettings(
   return {
     appUrl: data.APP_URL,
     secret: data.AUTH_SECRET,
-    issuer: data.OIDC_ISSUER,
-    clientId: data.OIDC_CLIENT_ID,
-    clientSecret: data.OIDC_CLIENT_SECRET,
-    scopes: data.OIDC_SCOPES,
-    trustEmail: data.OIDC_TRUST_EMAIL,
-    adminEmails: data.ADMIN_EMAILS,
+    setupCode: data.SETUP_CODE ?? null,
   };
 }

@@ -168,6 +168,14 @@ test("an upgrade applies the new migration before the new pods start", async () 
   }
 });
 
+test("the login waits for the first password", async () => {
+  const login = await inPod(
+    "deployment/calmeleon-web",
+    `fetch("http://127.0.0.1:3000/login").then(async (r) => console.log(r.status, await r.text()))`,
+  );
+  expect(login).toMatch(/^200 .*name="code"/s);
+});
+
 test("only calmeleon reaches the database, and the website reaches nothing else", async () => {
   await kubectl("run", "stranger", "--image=calmeleon:test", "--overrides", stranger());
   await kubectl("wait", "--for=condition=Ready", "pod/stranger", "--timeout=1m");
