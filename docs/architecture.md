@@ -143,6 +143,12 @@ After a sync, a separate job computes [suggestions](machine-learning.md). If it 
 
 **Recurring events.** The series is stored with its rule and its exceptions. Occurrences are expanded for a rolling window (3 months back, 18 months ahead) into their own table, which the website, API filters and matching use. ICS output contains the series, not the expansion.
 
+`expandSeries` in `packages/core` calculates the dates:
+
+- They keep their local time when the clocks change. A date whose local time is skipped by the change does not take place.
+- Every occurrence lasts exactly as long as the first one.
+- A rule that is not valid, or that would take too long to calculate, adds no dates; the start and the additional dates remain. One event has at most 2,000 dates in a window.
+
 ### Reading ICS
 
 Feeds often break the standard. What happens then:
