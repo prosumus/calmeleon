@@ -3,14 +3,13 @@ import { pino } from "pino";
 import { startWorker } from "./worker.ts";
 
 const logger = pino({ name: "worker" });
-const worker = startWorker({ logger });
 
-for (const signal of ["SIGTERM", "SIGINT"] as const) {
-  process.on(signal, () => {
-    logger.info({ signal }, "stopping");
-    worker.stop().catch((error: unknown) => {
-      logger.error(error, "worker did not stop cleanly");
-      process.exitCode = 1;
-    });
-  });
-}
+// Listen before starting, so that a signal during the start also ends in a clean stop.
+const { promise: stopRequested, resolve: requestStop } = Promise.withResolvers<NodeJS.Signals>();
+process.on("SIGTERM", requestStop);
+process.on("SIGINT", requestStop);
+
+const worker = startWorker({ logger });
+const signal = await stopRequested;
+logger.info({ signal }, "stopping");
+await worker.stop();
