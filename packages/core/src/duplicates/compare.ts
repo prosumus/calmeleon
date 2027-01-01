@@ -31,7 +31,9 @@ export type PossibleDuplicateReason =
   /** A rule would merge them, but they share only some of their dates. */
   | "dates"
   /** A rule would merge them, but one does not fit all others merged with the other. */
-  | "group";
+  | "group"
+  /** No rule fits, but the language model finds that their texts mean the same. */
+  | "meaning";
 
 export type Comparison = {
   /** Name of the rule that applied. */
@@ -40,7 +42,7 @@ export type Comparison = {
   similarity: number;
 } & (
   | { verdict: "merge" | "distinct" }
-  | { verdict: "review"; reason: Exclude<PossibleDuplicateReason, "group"> }
+  | { verdict: "review"; reason: Exclude<PossibleDuplicateReason, "group" | "meaning"> }
 );
 
 /**

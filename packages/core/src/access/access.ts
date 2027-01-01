@@ -19,6 +19,8 @@ export type ProtectedObject =
   | { type: "RuleSet" }
   /** Which kinds of suggestions people see. The suggestions themselves follow their event. */
   | { type: "SuggestionSetting" }
+  /** Places are shared by all units. */
+  | { type: "Place" }
   /** Users, their role, their rights on units and the links for new passwords. */
   | { type: "User" }
   /** The password itself, which everybody chooses alone. */

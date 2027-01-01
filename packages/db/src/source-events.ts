@@ -152,6 +152,16 @@ export function createSourceEventRepository(db: Queries) {
       return rows;
     },
 
+    /** The sources of every published event, in no order. */
+    async listEventSources(): Promise<{ eventId: string; sourceId: string }[]> {
+      return db.query(
+        db.raw.sql`
+          SELECT DISTINCT "eventId", "sourceId" FROM "SourceEvent" WHERE "eventId" IS NOT NULL`
+          .returnsRow({ eventId: "pg/uuid@1", sourceId: "pg/uuid@1" })
+          .build(),
+      );
+    },
+
     /**
      * Stores an event under its source, UID and RECURRENCE-ID, replacing an earlier delivery.
      * An event that had been removed counts as present again. Its published event stays.

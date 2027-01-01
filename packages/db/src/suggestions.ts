@@ -20,6 +20,13 @@ export interface LabelledEvent extends Pick<
   isUpcoming: boolean;
 }
 
+/** Events that start at the same time. */
+export interface SharedStart {
+  /** A day for events that last all day. */
+  start: string;
+  eventIds: string[];
+}
+
 const keyOf = ({ eventId, value }: Pick<Suggestion, "eventId" | "value">) => `${eventId} ${value}`;
 
 export function createSuggestionRepository(db: Queries) {
@@ -72,6 +79,20 @@ export function createSuggestionRepository(db: Queries) {
       );
       const ids = new Set(upcoming.map(({ id }) => id));
       return events.map((event) => ({ ...event, isUpcoming: ids.has(event.id) }));
+    },
+
+    /** The starts still to come that several events share. */
+    async listSharedStarts(now: Date): Promise<SharedStart[]> {
+      const rows = await db.query(
+        db.raw.sql`
+          SELECT coalesce("startsOn"::text, "startsAt"::text) AS start,
+            string_agg("eventId"::text, ' ' ORDER BY "eventId") AS ids
+          FROM "EventOccurrence" WHERE "endsAt" > ${now.toISOString()}::timestamptz
+          GROUP BY 1 HAVING count(*) > 1 ORDER BY 1`
+          .returnsRow({ start: "pg/text@1", ids: "pg/text@1" })
+          .build(),
+      );
+      return rows.map(({ start, ids }) => ({ start, eventIds: ids.split(" ") }));
     },
 
     /**

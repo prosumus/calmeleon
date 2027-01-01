@@ -2,6 +2,7 @@ import { eventFilterSchema, ianaName } from "@calmeleon/core";
 import { normaliseFeedUrl } from "@calmeleon/db";
 import { z } from "@hono/zod-openapi";
 
+import { MAX_ADDRESS, mapUrl } from "../admin/address/address-input.ts";
 import { names } from "../admin/names.ts";
 import { converted } from "../admin/sources/source-input.ts";
 import {
@@ -115,9 +116,25 @@ const unitFields = {
   name: names.name,
   slug,
   parentId: unitId("Unit above").nullable(),
+  address: z.string().trim().min(1).max(MAX_ADDRESS).nullable().meta({
+    description: "Units without an address have that of the unit above",
+  }),
+  coordinates: z
+    .strictObject({
+      latitude: z.number().min(-90).max(90),
+      longitude: z.number().min(-180).max(180),
+    })
+    .nullable(),
+  mapUrl: mapUrl.nullable().meta({ description: "Link to a map" }),
 };
 export const NewUnitSchema = z
-  .strictObject({ ...unitFields, parentId: unitFields.parentId.default(null) })
+  .strictObject({
+    ...unitFields,
+    parentId: unitFields.parentId.default(null),
+    address: unitFields.address.default(null),
+    coordinates: unitFields.coordinates.default(null),
+    mapUrl: unitFields.mapUrl.default(null),
+  })
   .openapi("NewUnit");
 export const UnitChangesSchema = z
   .strictObject({

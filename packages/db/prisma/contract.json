@@ -40,6 +40,10 @@
       "model": "OrgUnit",
       "namespace": "public"
     },
+    "Place": {
+      "model": "Place",
+      "namespace": "public"
+    },
     "PossibleDuplicate": {
       "model": "PossibleDuplicate",
       "namespace": "public"
@@ -140,6 +144,35 @@
               }
             ]
           },
+          "PlaceKind": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "Country",
+                "value": "country"
+              },
+              {
+                "name": "City",
+                "value": "city"
+              },
+              {
+                "name": "Building",
+                "value": "building"
+              },
+              {
+                "name": "Floor",
+                "value": "floor"
+              },
+              {
+                "name": "Room",
+                "value": "room"
+              },
+              {
+                "name": "Area",
+                "value": "area"
+              }
+            ]
+          },
           "PossibleDuplicateReason": {
             "codecId": "pg/text@1",
             "members": [
@@ -158,6 +191,10 @@
               {
                 "name": "Group",
                 "value": "group"
+              },
+              {
+                "name": "Meaning",
+                "value": "meaning"
               }
             ]
           },
@@ -1440,6 +1477,19 @@
                   "kind": "scalar"
                 }
               },
+              "reason": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PossibleDuplicateReason",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "secondId": {
                 "nullable": false,
                 "type": {
@@ -1535,6 +1585,9 @@
                 "id": {
                   "column": "id"
                 },
+                "reason": {
+                  "column": "reason"
+                },
                 "secondId": {
                   "column": "secondId"
                 },
@@ -1551,6 +1604,13 @@
           },
           "OrgUnit": {
             "fields": {
+              "address": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -1565,6 +1625,27 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "latitude": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
+              "longitude": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
+              "mapUrl": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
@@ -1710,11 +1791,23 @@
             },
             "storage": {
               "fields": {
+                "address": {
+                  "column": "address"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
                 "id": {
                   "column": "id"
+                },
+                "latitude": {
+                  "column": "latitude"
+                },
+                "longitude": {
+                  "column": "longitude"
+                },
+                "mapUrl": {
+                  "column": "mapUrl"
                 },
                 "name": {
                   "column": "name"
@@ -1731,6 +1824,174 @@
               },
               "namespaceId": "public",
               "table": "OrgUnit"
+            }
+          },
+          "Place": {
+            "fields": {
+              "address": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "aliases": {
+                "many": {
+                  "elementNullable": false
+                },
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "kind": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PlaceKind",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "latitude": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
+              "longitude": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
+              "mapUrl": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "name": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "parentId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "children": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "parentId"
+                  ]
+                },
+                "to": {
+                  "model": "Place",
+                  "namespace": "public"
+                }
+              },
+              "parent": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "parentId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Place",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "address": {
+                  "column": "address"
+                },
+                "aliases": {
+                  "column": "aliases"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "kind": {
+                  "column": "kind"
+                },
+                "latitude": {
+                  "column": "latitude"
+                },
+                "longitude": {
+                  "column": "longitude"
+                },
+                "mapUrl": {
+                  "column": "mapUrl"
+                },
+                "name": {
+                  "column": "name"
+                },
+                "parentId": {
+                  "column": "parentId"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Place"
             }
           },
           "PossibleDuplicate": {
@@ -4579,6 +4840,11 @@
                   "prefix": "MatchDecision_ordered_pair"
                 },
                 {
+                  "expression": "\"reason\" IN ('rule', 'numbers', 'dates', 'group', 'meaning')",
+                  "name": "MatchDecision_reason_check_203d6260",
+                  "prefix": "MatchDecision_reason_check"
+                },
+                {
                   "expression": "\"verdict\" IN ('same', 'different')",
                   "name": "MatchDecision_verdict_check_c3176072",
                   "prefix": "MatchDecision_verdict_check"
@@ -4607,6 +4873,17 @@
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
                   "nullable": false
+                },
+                "reason": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PossibleDuplicateReason",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "secondId": {
                   "codecId": "pg/uuid@1",
@@ -4727,6 +5004,11 @@
             "OrgUnit": {
               "checks": [
                 {
+                  "expression": "(latitude IS NULL) = (longitude IS NULL) AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180",
+                  "name": "OrgUnit_coordinates_f54f90a0",
+                  "prefix": "OrgUnit_coordinates"
+                },
+                {
                   "expression": "\"parentId\" <> id",
                   "name": "OrgUnit_not_own_parent_69575d14",
                   "prefix": "OrgUnit_not_own_parent"
@@ -4738,6 +5020,11 @@
                 }
               ],
               "columns": {
+                "address": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -4750,6 +5037,21 @@
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
                   "nullable": false
+                },
+                "latitude": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": true
+                },
+                "longitude": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": true
+                },
+                "mapUrl": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "name": {
                   "codecId": "pg/text@1",
@@ -4819,6 +5121,150 @@
                 }
               ]
             },
+            "Place": {
+              "checks": [
+                {
+                  "expression": "array_position(\"aliases\", NULL) IS NULL",
+                  "name": "Place_aliases_elem_not_null_3676266c",
+                  "prefix": "Place_aliases_elem_not_null"
+                },
+                {
+                  "expression": "(latitude IS NULL) = (longitude IS NULL) AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180",
+                  "name": "Place_coordinates_f54f90a0",
+                  "prefix": "Place_coordinates"
+                },
+                {
+                  "expression": "(kind = 'country') = (\"parentId\" IS NULL)",
+                  "name": "Place_country_at_top_5a536cef",
+                  "prefix": "Place_country_at_top"
+                },
+                {
+                  "expression": "\"kind\" IN ('country', 'city', 'building', 'floor', 'room', 'area')",
+                  "name": "Place_kind_check_07730f28",
+                  "prefix": "Place_kind_check"
+                },
+                {
+                  "expression": "\"parentId\" <> id",
+                  "name": "Place_not_own_parent_69575d14",
+                  "prefix": "Place_not_own_parent"
+                }
+              ],
+              "columns": {
+                "address": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "aliases": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "many": {
+                    "elementNullable": false
+                  },
+                  "nullable": false
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "kind": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PlaceKind",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "latitude": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": true
+                },
+                "longitude": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": true
+                },
+                "mapUrl": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "parentId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "parentId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Place"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Place"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "name"
+                  ],
+                  "name": "Place_root_name_834b2e07",
+                  "prefix": "Place_root_name",
+                  "unique": true,
+                  "where": "\"parentId\" IS NULL"
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "parentId",
+                    "name"
+                  ]
+                }
+              ]
+            },
             "PossibleDuplicate": {
               "checks": [
                 {
@@ -4827,8 +5273,8 @@
                   "prefix": "PossibleDuplicate_ordered_pair"
                 },
                 {
-                  "expression": "\"reason\" IN ('rule', 'numbers', 'dates', 'group')",
-                  "name": "PossibleDuplicate_reason_check_72e9d15c",
+                  "expression": "\"reason\" IN ('rule', 'numbers', 'dates', 'group', 'meaning')",
+                  "name": "PossibleDuplicate_reason_check_203d6260",
                   "prefix": "PossibleDuplicate_reason_check"
                 }
               ],
@@ -6348,13 +6794,25 @@
                 "different"
               ]
             },
+            "PlaceKind": {
+              "kind": "valueSet",
+              "values": [
+                "country",
+                "city",
+                "building",
+                "floor",
+                "room",
+                "area"
+              ]
+            },
             "PossibleDuplicateReason": {
               "kind": "valueSet",
               "values": [
                 "rule",
                 "numbers",
                 "dates",
-                "group"
+                "group",
+                "meaning"
               ]
             },
             "RuleSetStatus": {
@@ -6404,10 +6862,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e04d6a00ef48c75bad2d06c37988423c10ab597a09012d3fa223dfc3fff3fdeb"
+    "storageHash": "84289fe80a42e34ebf2a99b3deea479165ca8872ef9aea06da6a7d1cbc5e5909"
   },
   "execution": {
-    "executionHash": "2d4f806b8b723ba1f5eb6e3be7d16a911396346d3ecfda935205f2884ffe13e8",
+    "executionHash": "84645aad0146fd09c06dec4d27d3351ca84345c8b137afdf88c430c0898dabf0",
     "mutations": {
       "defaults": [
         {
@@ -6764,6 +7222,52 @@
           },
           "ref": {
             "entry": "OrgUnit",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Place",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "Place",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Place",
             "field": "updatedAt",
             "namespace": "public"
           }

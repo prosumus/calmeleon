@@ -152,6 +152,9 @@
       "unitCycle": "Eine Organisation kann nicht unter sich selbst oder einer ihrer Untereinheiten stehen.",
       "unitInUse": "Die Organisation hat noch Untereinheiten, Quellen oder Kalender. Löschen oder verschieben Sie diese zuerst.",
       "unitInRules": "Die aktiven Regeln verwenden diese Organisation oder eine ihrer Untereinheiten. Ein Admin muss zuerst die Regeln anpassen.",
+      "placeNameTaken": "Einen Ort mit diesem Namen gibt es hier schon.",
+      "placeInUse": "Zu diesem Ort gehören noch andere. Löschen oder verschieben Sie diese zuerst.",
+      "placeMisfit": "Ein Ort dieser Art passt dort nicht hin.",
       "syncBusy": "Die Quelle wird gerade schon abgerufen. Versuchen Sie es gleich noch einmal.",
       "notHeld": "Hier ist keine Bestätigung mehr nötig. Laden Sie die Seite neu.",
       "queueUnavailable": "Der Abruf ist gerade nicht möglich. Versuchen Sie es später noch einmal.",
@@ -276,6 +279,7 @@
           "rule": "Die Regel „{rule}“ verlangt eine Prüfung.",
           "numbers": "Die Titel unterscheiden sich in einer Zahl oder Stufe.",
           "dates": "Nur ein Teil der Termine stimmt überein.",
+          "meaning": "Keine Regel passt, aber die Texte bedeuten vermutlich dasselbe.",
           "group": "Nur einer der bereits zusammengeführten Einträge passt zum anderen."
         },
         "event": {
@@ -325,15 +329,18 @@
         "settings": {
           "title": {
             "unit": "Organisationen vorschlagen",
-            "category": "Kategorien vorschlagen"
+            "category": "Kategorien vorschlagen",
+            "duplicate": "Anders formulierte Dubletten vorschlagen"
           },
           "off": "Ausgeschaltet.",
           "unchecked": "Noch nicht geprüft.",
           "shown": "Die Vorschläge sind sichtbar.",
+          "onReviewList": "Paare mit ähnlicher Bedeutung stehen unter „Dubletten“ zur Prüfung.",
           "hidden": "Die Vorschläge sind noch nicht sichtbar, weil eine der beiden Grenzen nicht erreicht ist.",
           "quality": "Geprüft an {checked, plural, one {# früheren Entscheidung} other {# früheren Entscheidungen}}: {precision, number, percent} richtig.",
           "noQuality": "Es gibt noch keine früheren Entscheidungen, an denen sich die Vorschläge prüfen lassen.",
           "decided": "Übernommen: {accepted, number, integer}, abgelehnt: {rejected, number, integer}.",
+          "decidedPairs": "Von den Paaren, die nur das Sprachmodell gefunden hat, waren {accepted, number, integer} dieselbe Veranstaltung und {rejected, number, integer} verschiedene.",
           "isEnabled": "Vorschläge",
           "enabled": "Eingeschaltet",
           "disabled": "Ausgeschaltet",
@@ -531,6 +538,11 @@
         "rename": {
           "title": "Name"
         },
+        "address": {
+          "title": "Adresse",
+          "description": "Gilt auch für Untereinheiten ohne eigene Adresse. Veranstaltungen ohne Ort werden ihr nicht zugeordnet.",
+          "hint": "Straße, Hausnummer, Postleitzahl und Stadt"
+        },
         "children": {
           "title": "Untereinheiten",
           "empty": "Es gibt keine Untereinheiten."
@@ -546,6 +558,56 @@
           "title": "Organisation löschen",
           "description": "Das geht nur ohne Untereinheiten, Quellen und Kalender. Rechte auf die Organisation enden, und ihre Veranstaltungen gehören dann zu keiner Organisation mehr. Das lässt sich nicht rückgängig machen.",
           "submit": "Organisation löschen",
+          "confirm": "Endgültig löschen"
+        }
+      },
+      "places": {
+        "title": "Orte",
+        "description": "Länder, Städte, Gebäude und Räume pflegen, in denen Veranstaltungen stattfinden",
+        "tree": "Alle Orte",
+        "empty": "Es gibt noch keine Orte. Legen Sie zuerst ein Land an, dann darunter Städte und Gebäude.",
+        "inside": "{count, plural, one {# Ort darin} other {# Orte darin}}",
+        "in": "{kind} in {place}",
+        "choose": "Bitte wählen",
+        "kinds": {
+          "country": "Land",
+          "city": "Stadt",
+          "area": "Bereich",
+          "building": "Gebäude",
+          "floor": "Geschoss",
+          "room": "Raum"
+        },
+        "name": "Name",
+        "kind": "Art",
+        "parentId": "Platz",
+        "aliases": "Weitere Namen",
+        "aliasesHint": "Andere Namen und Schreibweisen, eine pro Zeile, zum Beispiel VHS",
+        "address": "Straße und Hausnummer",
+        "addressHint": "Die Stadt ergibt sich aus dem Platz. Geschosse und Räume übernehmen die Adresse.",
+        "edit": {
+          "title": "Angaben"
+        },
+        "below": {
+          "title": "Orte darin",
+          "empty": "Hier gibt es noch keine weiteren Orte."
+        },
+        "create": {
+          "title": "Orte darin anlegen",
+          "countryTitle": "Neues Land",
+          "names": "Namen",
+          "namesHint": "Ein Name pro Zeile, auch mehrere auf einmal",
+          "submit": "Anlegen"
+        },
+        "move": {
+          "title": "Verschieben",
+          "description": "Alle Orte darin kommen mit.",
+          "target": "Neuer Platz",
+          "submit": "Verschieben"
+        },
+        "delete": {
+          "title": "Ort löschen",
+          "description": "Das geht nur, wenn keine anderen Orte mehr darin sind. Es lässt sich nicht rückgängig machen.",
+          "submit": "Ort löschen",
           "confirm": "Endgültig löschen"
         }
       },
@@ -889,6 +951,13 @@
       "cancel": "Abbrechen",
       "invalidField": "Diese Angabe ist nicht gültig."
     },
+    "address": {
+      "address": "Adresse",
+      "coordinates": "Koordinaten",
+      "coordinatesHint": "Breite und Länge, zum Beispiel 50.9787, 11.0328",
+      "mapUrl": "Google-Maps-Link",
+      "mapUrlHint": "In Google Maps unter „Teilen“ zu finden"
+    },
     "changes": {
       "title": "Änderungen",
       "empty": "Es gibt noch keine Änderungen.",
@@ -914,8 +983,14 @@
         "unit": {
           "created": "Organisation angelegt",
           "renamed": "Organisation umbenannt",
+          "address-changed": "Adresse der Organisation geändert",
           "moved": "Organisation verschoben",
           "deleted": "Organisation gelöscht"
+        },
+        "place": {
+          "created": "Ort angelegt",
+          "updated": "Ort bearbeitet",
+          "deleted": "Ort gelöscht"
         },
         "user": {
           "right-granted": "Recht gegeben",

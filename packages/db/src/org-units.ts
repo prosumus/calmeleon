@@ -1,3 +1,4 @@
+import type { Address } from "@calmeleon/core";
 import type { Scalars } from "@prisma/orm-postgres/components/runtime";
 
 import type { Models } from "../prisma/contract.d.ts";
@@ -6,7 +7,7 @@ import type { Queries } from "./client.ts";
 /** An organisation or sub-unit. */
 export type OrgUnit = Scalars<Models.public_OrgUnit>;
 
-export interface OrgUnitInput {
+export interface OrgUnitInput extends Partial<Address> {
   /** Lower-case letters, digits and single hyphens; unique below one parent. */
   slug: string;
   name: string;

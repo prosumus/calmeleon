@@ -1,4 +1,8 @@
-export { type Decision, type PossibleDuplicate } from "./duplicates/find-duplicates.ts";
+export {
+  type Decision,
+  type PossibleDuplicate,
+  type SimilarPair,
+} from "./duplicates/find-duplicates.ts";
 export type { PossibleDuplicateReason } from "./duplicates/compare.ts";
 export { assignEventIds, type KnownPublished } from "./pipeline/assign-ids.ts";
 export type { DerivedChange, DerivedEvent, EventContent } from "./pipeline/merge.ts";
@@ -81,6 +85,22 @@ export {
   type TransformRule,
 } from "./rules/rule-set.ts";
 export { unitPaths, type UnitNode } from "./rules/unit-paths.ts";
+export {
+  type Address,
+  nearestPosition,
+  NO_ADDRESS,
+  type Position,
+  toPosition,
+} from "./places/address.ts";
+export {
+  canBeBelow,
+  hasAddress,
+  kindsBelow,
+  placeChains,
+  placeKinds,
+  type PlaceKind,
+  type PlaceNode,
+} from "./places/place-tree.ts";
 export { formatRuleSetYaml, parseRuleSetYaml } from "./rules/yaml.ts";
 export {
   applyCorrections,

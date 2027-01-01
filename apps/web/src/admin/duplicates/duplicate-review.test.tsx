@@ -73,7 +73,7 @@ test("says that there is nothing to decide", () => {
   expect(html).toContain(texts.decided.empty);
 });
 
-test.each(["numbers", "dates", "group"] as const)("explains the reason %s", (reason) => {
+test.each(["numbers", "dates", "group", "meaning"] as const)("explains the reason %s", (reason) => {
   expect(render([pair({ reason })])).toContain(texts.reasons[reason]);
 });
 

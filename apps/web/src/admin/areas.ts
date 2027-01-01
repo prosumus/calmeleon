@@ -8,12 +8,12 @@ type AdminGroup = keyof (typeof messages)["admin"]["groups"];
 /** The navigation of the administration, in the order shown. */
 export const adminGroups: readonly { id: AdminGroup; areas: readonly AdminArea[] }[] = [
   { id: "content", areas: ["events", "duplicates", "suggestions", "calendars"] },
-  { id: "setup", areas: ["sources", "units", "rules"] },
+  { id: "setup", areas: ["sources", "units", "places", "rules"] },
   { id: "access", areas: ["users", "api-tokens", "audit-log"] },
 ];
 
 /** Areas in which only admins may do anything. In all others, editors see what is theirs. */
-const adminOnly: ReadonlySet<AdminArea> = new Set(["rules", "users", "audit-log"]);
+const adminOnly: ReadonlySet<AdminArea> = new Set(["places", "rules", "users", "audit-log"]);
 
 export const isAreaOpen = (area: AdminArea, { isAdmin }: { isAdmin: boolean }) =>
   isAdmin || !adminOnly.has(area);

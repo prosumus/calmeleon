@@ -67,7 +67,7 @@ const connects = (host: string, port: number) => `
   socket.on("connect", () => end("open")).on("timeout", () => end("blocked"))
     .on("error", (error) => end(error.code));`;
 
-/** An image whose schema is the one before the last migration. */
+/** An image whose schema is the one before the last migration. Its code may need the new one. */
 async function buildPreviousImage(): Promise<void> {
   const previous = await createPreviousVersion();
   try {
@@ -162,11 +162,6 @@ afterEach(async ({ task }) => {
 test("installs into an empty cluster", async () => {
   await install("previous");
 
-  const page = await inPod(
-    "deployment/calmeleon-web",
-    `fetch("http://127.0.0.1:3000/").then(async (r) => console.log(r.status, await r.text()))`,
-  );
-  expect(page).toMatch(/^200 .*calmeleon/is);
   // The application is not a superuser of the database.
   expect(await sql("SELECT rolsuper FROM pg_roles WHERE rolname = current_user")).toBe("f");
 
@@ -196,6 +191,15 @@ test("an upgrade applies the new migration before the new pods start", async () 
     // Kubernetes cuts the time to seconds.
     expect(Date.parse(time) / 1000).toBeGreaterThanOrEqual(Math.floor(migrated));
   }
+});
+
+// Not before the upgrade: the previous image has only the previous schema, but the code of today.
+test("the website shows the calendar", async () => {
+  const page = await inPod(
+    "deployment/calmeleon-web",
+    `fetch("http://127.0.0.1:3000/").then(async (r) => console.log(r.status, await r.text()))`,
+  );
+  expect(page).toMatch(/^200 .*calmeleon/is);
 });
 
 test("the login waits for the first password", async () => {
