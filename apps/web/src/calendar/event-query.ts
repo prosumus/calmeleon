@@ -28,10 +28,12 @@ const repeated = (description: string) =>
 export const filterParameters = {
   unit: repeated("Path of a unit such as `example-org/music`, including everything below it"),
   category: repeated("Category, in any case"),
-  location: repeated("Text in the place, in any case"),
+  place: repeated("`id` of a place, including everything inside of it"),
+  location: repeated("Text in the place, its address or what the source calls it, in any case"),
   q: repeated("Text in title or description, in any case"),
   "-unit": repeated("Leaves out a unit and everything below it"),
   "-category": repeated("Leaves out a category"),
+  "-place": repeated("Leaves out a place and everything inside of it"),
   "-location": repeated("Leaves out events with this text in the place"),
   "-q": repeated("Leaves out events with this text in title or description"),
 } satisfies Partial<Record<FilterKey, z.ZodType>>;
@@ -122,16 +124,22 @@ export function parseFilterQuery(parameters: URLSearchParams): FilterQuery {
 /**
  * Replaces the paths of units by their IDs.
  *
- * @throws InvalidQueryError if a unit does not exist. An empty calendar would hide the mistake.
+ * @throws InvalidQueryError if a unit or a place does not exist. An empty calendar would hide the mistake.
  */
-export function toEventFilter(query: FilterQuery, units: Iterable<UnitNode>): EventFilter {
-  const ids = unitPaths(units);
+export function toEventFilter(
+  query: FilterQuery,
+  units: Iterable<UnitNode>,
+  places: readonly { id: string }[],
+): EventFilter {
+  const unitIds = unitPaths(units);
+  const placeIds = new Map(places.map(({ id }) => [id, id]));
   const problems: ParameterProblem[] = [];
   const filter: EventFilter = {};
   for (const name of filterParameterNames) {
     const values = query[name];
     if (!values) continue;
-    if (name !== "unit" && name !== "-unit") {
+    const ids = /unit$/.test(name) ? unitIds : /place$/.test(name) ? placeIds : null;
+    if (!ids) {
       filter[name] = values;
       continue;
     }

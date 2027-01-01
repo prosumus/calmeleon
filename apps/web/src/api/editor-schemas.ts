@@ -1,9 +1,10 @@
-import { eventFilterSchema, ianaName } from "@calmeleon/core";
+import { eventFilterSchema, ianaName, placeKinds } from "@calmeleon/core";
 import { normaliseFeedUrl } from "@calmeleon/db";
 import { z } from "@hono/zod-openapi";
 
 import { MAX_ADDRESS, mapUrl } from "../admin/address/address-input.ts";
 import { names } from "../admin/names.ts";
+import { MAX_ALIASES, MAX_PLACE_TEXT } from "../admin/places/place-options.ts";
 import { converted } from "../admin/sources/source-input.ts";
 import {
   MAX_PERMISSION_LENGTH,
@@ -117,13 +118,8 @@ export const SyncRequestSchema = z
 
 // Units
 
-const unitFields = {
-  name: names.name,
-  slug,
-  parentId: unitId("Unit above").nullable(),
-  address: z.string().trim().min(1).max(MAX_ADDRESS).nullable().meta({
-    description: "Units without an address have that of the unit above",
-  }),
+const addressFields = {
+  address: z.string().trim().min(1).max(MAX_ADDRESS).nullable(),
   coordinates: z
     .strictObject({
       latitude: z.number().min(-90).max(90),
@@ -132,14 +128,23 @@ const unitFields = {
     .nullable(),
   mapUrl: mapUrl.nullable().meta({ description: "Link to a map" }),
 };
+const noAddress = {
+  address: addressFields.address.default(null),
+  coordinates: addressFields.coordinates.default(null),
+  mapUrl: addressFields.mapUrl.default(null),
+};
+
+const unitFields = {
+  name: names.name,
+  slug,
+  parentId: unitId("Unit above").nullable(),
+  ...addressFields,
+  address: addressFields.address.meta({
+    description: "Units without an address have that of the unit above",
+  }),
+};
 export const NewUnitSchema = z
-  .strictObject({
-    ...unitFields,
-    parentId: unitFields.parentId.default(null),
-    address: unitFields.address.default(null),
-    coordinates: unitFields.coordinates.default(null),
-    mapUrl: unitFields.mapUrl.default(null),
-  })
+  .strictObject({ ...unitFields, parentId: unitFields.parentId.default(null), ...noAddress })
   .openapi("NewUnit");
 export const UnitChangesSchema = z
   .strictObject({
@@ -151,11 +156,28 @@ export const UnitChangesSchema = z
   .partial()
   .openapi("UnitChanges");
 
+// Places
+
+const placeText = z.string().trim().min(1).max(MAX_PLACE_TEXT);
+const placeFields = {
+  kind: z.enum(placeKinds),
+  name: placeText,
+  parentId: z.uuid().nullable().meta({ description: "Place around it; `null` for a country" }),
+  aliases: z.array(placeText).max(MAX_ALIASES).meta({
+    description: "Other names and spellings by which the place is recognised in events",
+  }),
+  ...addressFields,
+};
+export const NewPlaceSchema = z
+  .strictObject({ ...placeFields, aliases: placeFields.aliases.default([]), ...noAddress })
+  .openapi("NewPlace");
+export const PlaceChangesSchema = z.strictObject(placeFields).partial().openapi("PlaceChanges");
+
 // Published calendars
 
 const filter = eventFilterSchema.meta({
   description:
-    "Several values of one field mean “or”, different fields “and”; a hyphen excludes. Without fields, all published events match. `unit` and `source` take IDs",
+    "Several values of one field mean “or”, different fields “and”; a hyphen excludes. Without fields, all published events match. `unit`, `source` and `place` take IDs",
 });
 
 const calendarFields = {

@@ -10,11 +10,13 @@ describe("a stored filter", () => {
       unit: [id],
       category: ["Jazz", "Blues"],
       source: [id],
+      place: [id],
       location: ["Hall"],
       q: ["concert"],
       "-unit": [id],
       "-category": ["Internal"],
       "-source": [id],
+      "-place": [id],
       "-location": ["online"],
       "-q": ["cancelled"],
     };

@@ -7,6 +7,7 @@ export const formFields = Object.keys({
   unit: true,
   category: true,
   source: true,
+  place: true,
   location: true,
   q: true,
 } satisfies Record<FilterField, true>) as FilterField[];

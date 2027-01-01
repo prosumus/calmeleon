@@ -93,6 +93,12 @@ export {
   toPosition,
 } from "./places/address.ts";
 export {
+  createPlaceDirectory,
+  type PlaceDirectory,
+  type PublicPlace,
+  type StoredPlace,
+} from "./places/public-place.ts";
+export {
   createPlaceFinder,
   locationKey,
   type KnownPlace,

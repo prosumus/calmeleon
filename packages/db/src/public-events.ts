@@ -1,9 +1,12 @@
 import {
+  createPlaceDirectory,
   filterClauses,
   type EventDate,
   type EventFilter,
   type EventTime,
   type Occurrence,
+  type PlaceDirectory,
+  type PublicPlace,
   type Recurrence,
 } from "@calmeleon/core";
 import type { Scalars } from "@prisma/orm-postgres/components/runtime";
@@ -13,6 +16,10 @@ import { chunks } from "./chunks.ts";
 import type { Queries } from "./client.ts";
 import { toInstant, toTime } from "./event-occurrences.ts";
 import { createOrgUnitRepository } from "./org-units.ts";
+import { createPlaceRepository } from "./places.ts";
+
+/** The same spelling for texts that the database finds equal. */
+const fold = (text: string) => text.normalize().toLowerCase().replaceAll("ß", "ss");
 
 type Row = Scalars<Models.public_Event>;
 
@@ -32,6 +39,12 @@ export interface PublicEvent extends Pick<
   | "updatedAt"
 > {
   title: string | null;
+  /** The managed place. `location` is what the source calls it. */
+  place: PublicPlace | null;
+  /** Both in one line, for people. */
+  where: string | null;
+  /** The same with the address. */
+  fullWhere: string | null;
   /** Only `http` and `https`. */
   url: string | null;
   time: EventTime;
@@ -105,17 +118,39 @@ export function createPublicEventRepository(db: Queries) {
   /** IDs of the visible events that match all filters. The only place that decides this. */
   async function matching(filters: readonly EventFilter[]) {
     const units = createOrgUnitRepository(db);
+    const places = createPlaceRepository(db);
+    const withAllBelow = async (tree: typeof units | typeof places, values: Iterable<string>) => {
+      const ids = new Set<string>();
+      for (const value of values) {
+        for (const id of await tree.listSubtreeIds(value)) ids.add(id);
+      }
+      return [...ids];
+    };
+    /** The places that have one of the texts in a name or the address, with all inside of them. */
+    const placesWith = async (texts: readonly string[]) => {
+      const wanted = texts.map(fold);
+      const found = (await places.list()).filter(({ name, aliases, address }) =>
+        [name, ...aliases, address ?? ""].some((text) =>
+          wanted.some((each) => fold(text).includes(each)),
+        ),
+      );
+      return withAllBelow(
+        places,
+        found.map(({ id }) => id),
+      );
+    };
     const clauses = [];
     for (const clause of filterClauses(filters)) {
-      if (clause.field !== "unit") {
+      const { field, values } = clause;
+      if (field === "unit") {
+        clauses.push({ ...clause, values: await withAllBelow(units, values) });
+      } else if (field === "place") {
+        clauses.push({ ...clause, values: await withAllBelow(places, values) });
+      } else if (field === "location") {
+        clauses.push({ ...clause, places: await placesWith(values) });
+      } else {
         clauses.push(clause);
-        continue;
       }
-      const ids = new Set<string>();
-      for (const id of clause.values) {
-        for (const unitId of await units.listSubtreeIds(id)) ids.add(unitId);
-      }
-      clauses.push({ ...clause, values: [...ids] });
     }
     // `casefold` follows Unicode, whatever language the database was created with: ß equals SS.
     // Only the wanted texts are normalised; doing it for all events takes most of the time.
@@ -124,15 +159,16 @@ export function createPublicEventRepository(db: Queries) {
       JOIN (${visible()}) visible ON visible.id = event.id
       WHERE NOT EXISTS (
         SELECT 1 FROM (
-          SELECT field, exclude, "values" AS exact,
+          SELECT field, exclude, "values" AS exact, places,
             ARRAY(SELECT casefold(normalize(value) COLLATE "pg_unicode_fast") FROM unnest("values") value)
               AS folded
           FROM jsonb_to_recordset(${JSON.stringify(clauses)}::text::jsonb)
-            AS clause(field text, exclude boolean, "values" text[])
+            AS clause(field text, exclude boolean, "values" text[], places text[])
           OFFSET 0
         ) clause
         WHERE clause.exclude = CASE clause.field
           WHEN 'unit' THEN coalesce(event."unitId"::text = ANY (clause.exact), false)
+          WHEN 'place' THEN coalesce(event."placeId"::text = ANY (clause.exact), false)
           WHEN 'source' THEN EXISTS (
             SELECT 1 FROM "SourceEvent" stored
             WHERE stored."eventId" = event.id AND stored."sourceId"::text = ANY (clause.exact))
@@ -142,6 +178,7 @@ export function createPublicEventRepository(db: Queries) {
           WHEN 'location' THEN EXISTS (
             SELECT 1 FROM unnest(clause.folded) wanted
             WHERE strpos(casefold(event.location COLLATE "pg_unicode_fast"), wanted) > 0)
+            OR coalesce(event."placeId"::text = ANY (clause.places), false)
           WHEN 'q' THEN EXISTS (
             SELECT 1 FROM unnest(clause.folded) wanted
             WHERE strpos(casefold(event.title COLLATE "pg_unicode_fast"), wanted) > 0
@@ -152,13 +189,17 @@ export function createPublicEventRepository(db: Queries) {
 
   async function read(ids: readonly string[]): Promise<Map<string, PublicEvent>> {
     const found = new Map<string, PublicEvent>();
+    let directory: PlaceDirectory | undefined;
     for (const some of chunks(ids)) {
       const rows = await events
         .where((event) => event.id.in(some))
         // They can have changed since their IDs were read.
         .where({ visibility: "public", withdrawnAt: null })
         .all();
-      for (const row of rows) found.set(row.id, toPublicEvent(row));
+      if (rows.some(({ placeId }) => placeId !== null)) {
+        directory ??= createPlaceDirectory(await createPlaceRepository(db).list());
+      }
+      for (const row of rows) found.set(row.id, toPublicEvent(row, directory));
     }
     return found;
   }
@@ -297,6 +338,22 @@ export function createPublicEventRepository(db: Queries) {
       return [...series.values()];
     },
 
+    /** IDs of the places of all events that have not ended by `from`. */
+    async listPlaceIds(from: Date): Promise<string[]> {
+      const rows = await db.query(
+        db.raw.sql`
+          SELECT DISTINCT event."placeId" AS id FROM "Event" event
+          JOIN (${visible()}) visible ON visible.id = event.id
+          WHERE event."placeId" IS NOT NULL
+            AND EXISTS (SELECT 1 FROM "EventOccurrence" occurrence
+              WHERE occurrence."eventId" = event.id
+                AND occurrence."endsAt" >= (${from.toISOString()}::text)::timestamptz)`
+          .returnsRow({ id: "pg/uuid@1" })
+          .build(),
+      );
+      return rows.map(({ id }) => id);
+    },
+
     /** The categories of all events that have not ended by `from`, each in one spelling. */
     async listCategories(from: Date): Promise<string[]> {
       const rows = await db.query(
@@ -320,12 +377,17 @@ export function createPublicEventRepository(db: Queries) {
 export type PublicEventRepository = ReturnType<typeof createPublicEventRepository>;
 
 /** Names every column, so that a new one does not become public by accident. */
-function toPublicEvent(row: Row): PublicEvent {
+function toPublicEvent(row: Row, places: PlaceDirectory | undefined): PublicEvent {
+  const where = (withAddress: boolean) =>
+    places ? places.describe(row.location, row.placeId, withAddress) : row.location;
   return {
     id: row.id,
     title: row.title || null,
     description: row.description,
     location: row.location,
+    place: places?.get(row.placeId) ?? null,
+    where: where(false),
+    fullWhere: where(true),
     url: toWebAddress(row.url),
     organizerName: row.organizerName,
     categories: row.categories,

@@ -7,6 +7,7 @@ import type {
   Instant,
   Recurrence,
 } from "../events/source-event.ts";
+import type { Position } from "../places/address.ts";
 import { expandSeries } from "../series/expand-series.ts";
 import { createRule, localUntilToUtc } from "../series/rule.ts";
 import { zoneDefinition } from "./zone-definition.ts";
@@ -20,6 +21,10 @@ export interface FeedEvent {
   title: string | null;
   description: string | null;
   location: string | null;
+  /** Where the place is, if that is known. */
+  position: Position | null;
+  /** Link to the place on a map. */
+  mapUrl: string | null;
   /** An `http` or `https` address. */
   url: string | null;
   organizerName: string | null;
@@ -126,8 +131,18 @@ function toComponent(
   addDates("exdate", excludedDates(event, hidden));
 
   addText("summary", event.title);
-  addText("description", event.description);
-  addText("location", event.location);
+  // Few programs show the link of a place, so it is in the text as well.
+  addText("description", [event.description, event.mapUrl].filter(Boolean).join("\n\n") || null);
+  if (event.location !== null) {
+    const location = new ICAL.Property("location");
+    if (event.mapUrl !== null) location.setParameter("altrep", event.mapUrl);
+    location.setValue(cleanText(event.location));
+    component.addProperty(location);
+  }
+  if (event.position) {
+    // ical.js writes the two numbers as one text.
+    addLine(component, `GEO:${event.position.latitude};${event.position.longitude}`);
+  }
   if (event.url !== null) component.addPropertyWithValue("url", event.url);
   if (event.organizerName !== null) {
     // The standard wants an address. This is what other programs write when there is none.

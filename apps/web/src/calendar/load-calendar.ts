@@ -1,8 +1,8 @@
-import { DEFAULT_TIME_ZONE } from "@calmeleon/core";
+import { DEFAULT_TIME_ZONE, placeChains } from "@calmeleon/core";
 import type { Database, PublicOccurrence } from "@calmeleon/db";
 import { createLoader, type SearchParams } from "nuqs/server";
 
-import { unitPathLabels } from "../admin/unit-labels.ts";
+import { treeLabels, unitPathLabels } from "../admin/unit-labels.ts";
 import { InvalidQueryError } from "../server/errors.ts";
 import {
   listCalendars,
@@ -31,6 +31,8 @@ export interface CalendarPage {
   /** The filter as the query of an ICS link; empty without a filter. */
   filterQuery: string;
   units: { path: string; label: string }[];
+  /** Where something takes place, and everything around it. */
+  places: { id: string; label: string }[];
   categories: string[];
   calendars: PublicCalendar[];
   content:
@@ -65,6 +67,7 @@ export async function loadCalendar(
     state,
     filterQuery: filter ? formatFilterQuery(filter) : "",
     units: Array.from(units, ([path, label]) => ({ path, label })),
+    places: await listUsedPlaces(database, now),
     categories: await database.publicEvents.listCategories(now),
     calendars: await listCalendars(database),
   };
@@ -79,6 +82,18 @@ export async function loadCalendar(
     if (!(problem instanceof InvalidQueryError)) throw problem;
     return { ...page, content: { view: "invalid" } };
   }
+}
+
+async function listUsedPlaces(database: Database, now: Date) {
+  const [places, used] = await Promise.all([
+    database.places.list(),
+    database.publicEvents.listPlaceIds(now),
+  ]);
+  const chains = placeChains(places);
+  const shown = new Set(used.flatMap((id) => (chains.get(id) ?? []).map((place) => place.id)));
+  return Array.from(treeLabels(places), ([id, label]) => ({ id, label })).filter(({ id }) =>
+    shown.has(id),
+  );
 }
 
 async function loadList(

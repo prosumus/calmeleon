@@ -2,6 +2,7 @@ import {
   type EventFilter,
   type FeedEvent,
   type FeedSeries,
+  type PlaceKind,
   type Position,
   toPosition,
   unitPaths,
@@ -71,6 +72,32 @@ export async function listUnits(database: Database): Promise<Map<string, PublicU
   );
 }
 
+/** A place as the API lists it: what is its own, and not what it has from its building. */
+export interface ListedPlace {
+  id: string;
+  kind: PlaceKind;
+  name: string;
+  aliases: string[];
+  /** ID of the place around it. */
+  parentId: string | null;
+  address: string | null;
+  coordinates: Position | null;
+  mapUrl: string | null;
+}
+
+/** All places, by name. */
+export const listPublicPlaces = async (database: Database): Promise<ListedPlace[]> =>
+  (await database.places.list()).map(({ id, kind, name, aliases, parentId, ...place }) => ({
+    id,
+    kind,
+    name,
+    aliases: [...aliases],
+    parentId,
+    address: place.address,
+    coordinates: toPosition(place),
+    mapUrl: place.mapUrl,
+  }));
+
 /** The published calendars that are switched on, by name. */
 export async function listCalendars(database: Database): Promise<PublicCalendar[]> {
   const [units, calendars] = [await listUnits(database), await database.publishedCalendars.list()];
@@ -137,7 +164,7 @@ export async function readCalendarFeed(database: Database, slug: string): Promis
  * @throws InvalidQueryError if the query names something that does not exist
  */
 export async function readFilteredFeed(database: Database, query: FilterQuery): Promise<string> {
-  const filter = toEventFilter(query, await database.orgUnits.list());
+  const filter = await resolveQuery(database, query);
   return createFeed(database, VISITOR_FEED_NAME, filter);
 }
 
@@ -154,9 +181,19 @@ function toFeedSeries(
   { event, changes, hidden }: PublicSeries,
   units: ReadonlyMap<string, PublicUnit>,
 ): FeedSeries {
-  const toFeedEvent = ({ id, seriesId, updatedAt, ...content }: PublicEvent): FeedEvent => ({
+  const toFeedEvent = ({
+    id,
+    seriesId,
+    updatedAt,
+    place,
+    fullWhere,
+    ...content
+  }: PublicEvent): FeedEvent => ({
     ...content,
     uid: seriesId ?? id,
+    location: fullWhere,
+    position: place && toPosition(place),
+    mapUrl: place?.mapUrl ?? null,
     unit: unitOf(content, units)?.path ?? null,
     changedAt: updatedAt.toISOString(),
   });
@@ -166,12 +203,15 @@ function toFeedSeries(
 const unitOf = ({ unitId }: Pick<PublicEvent, "unitId">, units: ReadonlyMap<string, PublicUnit>) =>
   (unitId === null ? undefined : units.get(unitId)) ?? null;
 
+const resolveQuery = async (database: Database, query: FilterQuery): Promise<EventFilter> =>
+  toEventFilter(query, await database.orgUnits.list(), await database.places.list());
+
 async function resolveFilters(
   database: Database,
   query: FilterQuery,
   calendar: string | undefined,
 ): Promise<EventFilter[]> {
-  const filter = toEventFilter(query, await database.orgUnits.list());
+  const filter = await resolveQuery(database, query);
   if (calendar === undefined) return [filter];
   const published = await database.publishedCalendars.getEnabled(calendar);
   if (!published) throw new InvalidQueryError([{ parameter: "calendar", code: "unknown-value" }]);

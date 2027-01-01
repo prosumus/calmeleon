@@ -10,7 +10,8 @@ import {
   updateCalendar,
 } from "../server/calendars.ts";
 import { NotFoundError } from "../server/errors.ts";
-import { listUnits } from "../server/public-calendar.ts";
+import { listPublicPlaces, listUnits } from "../server/public-calendar.ts";
+import { createPlaces, deletePlace, updatePlace } from "../server/places.ts";
 import type { Runtime } from "../server/runtime.ts";
 import {
   acceptRemovals,
@@ -30,8 +31,10 @@ import {
   EditableCalendarListSchema,
   EditableCalendarSchema,
   NewCalendarSchema,
+  NewPlaceSchema,
   NewSourceSchema,
   NewUnitSchema,
+  PlaceChangesSchema,
   RunListSchema,
   SourceChangesSchema,
   SourceListSchema,
@@ -40,7 +43,7 @@ import {
   UnitChangesSchema,
 } from "./editor-schemas.ts";
 import { json, problem } from "./responses.ts";
-import { UnitSchema } from "./schemas.ts";
+import { PlaceSchema, UnitSchema } from "./schemas.ts";
 
 const byId = z.object({ id: z.uuid() });
 const body = <T extends z.ZodType>(schema: T) => ({
@@ -244,6 +247,58 @@ export function createEditorApi(requireRuntime: () => Runtime): OpenAPIHono<Call
     },
   );
 
+  // Places
+
+  api.openapi(
+    createRoute({
+      ...common,
+      method: "post",
+      path: "/places",
+      summary: "Add a place (admins)",
+      request: { body: body(NewPlaceSchema) },
+      responses: { 201: json(PlaceSchema, "The new place"), ...writeErrors },
+    }),
+    async (c) => {
+      const caller = c.get("caller");
+      const input = withPosition(c.req.valid("json"));
+      const [place] = await createPlaces(caller.database, caller.access, caller.queue, [input]);
+      return c.json(await readPlace(caller, place!.id), 201);
+    },
+  );
+  api.openapi(
+    createRoute({
+      ...common,
+      method: "patch",
+      path: "/places/{id}",
+      summary: "Change or move a place (admins)",
+      description: "Only the fields that are sent change. What is inside of it moves as well.",
+      request: { params: byId, body: body(PlaceChangesSchema) },
+      responses: { 200: json(PlaceSchema, "The changed place"), ...writeErrors },
+    }),
+    async (c) => {
+      const caller = c.get("caller");
+      const { id } = c.req.valid("param");
+      const changes = withPosition(given(c.req.valid("json")));
+      await updatePlace(caller.database, caller.access, caller.queue, id, changes);
+      return c.json(await readPlace(caller, id), 200);
+    },
+  );
+  api.openapi(
+    createRoute({
+      ...common,
+      method: "delete",
+      path: "/places/{id}",
+      summary: "Delete a place with nothing inside of it (admins)",
+      request: { params: byId },
+      responses: done("The place is deleted"),
+    }),
+    async (c) => {
+      const { database, access, queue } = c.get("caller");
+      await deletePlace(database, access, queue, c.req.valid("param").id);
+      return c.body(null, 204);
+    },
+  );
+
   // Published calendars
 
   api.openapi(
@@ -330,6 +385,12 @@ async function readSource({ database, access }: Caller, id: string) {
   const source = await getSource(database, access, id);
   if (!source) throw new NotFoundError("The source does not exist");
   return toSource(source);
+}
+
+async function readPlace({ database }: Caller, id: string) {
+  const place = (await listPublicPlaces(database)).find((each) => each.id === id);
+  if (!place) throw new NotFoundError("The place does not exist");
+  return place;
 }
 
 /** The database has latitude and longitude next to the other fields. */
