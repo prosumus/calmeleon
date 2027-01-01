@@ -6,7 +6,7 @@ import { freePort, startWebServer, type WebServer } from "../support/web-server.
 // The web process without any settings: only the public website.
 let server: WebServer;
 
-const settings = ["DATABASE_URL", "APP_URL", "OIDC_ISSUER", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET"];
+const settings = ["DATABASE_URL", "APP_URL", "AUTH_SECRET", "SETUP_CODE"];
 
 beforeAll(async () => {
   const none = Object.fromEntries(settings.map((name) => [name, ""]));
@@ -55,10 +55,8 @@ test("the login says that it is not set up", async () => {
   const page = await fetch(`${server.url}/login`);
   expect(await page.text()).toContain("Die Anmeldung ist auf diesem Server nicht eingerichtet.");
 
-  const body = new URLSearchParams({ next: "/admin" });
-  expect((await fetch(`${server.url}/login/start`, { method: "POST", body })).status).toBe(404);
   expect((await fetch(`${server.url}/logout`, { method: "POST" })).status).toBe(404);
-  expect((await fetch(`${server.url}/api/auth/callback/oidc`)).status).toBe(404);
+  expect((await fetch(`${server.url}/api/auth/get-session`)).status).toBe(404);
 });
 
 test("an unknown address is answered in German", async () => {

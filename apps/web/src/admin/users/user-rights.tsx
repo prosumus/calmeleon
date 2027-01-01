@@ -5,7 +5,13 @@ import { PageHeader } from "../../components/page-header.tsx";
 import { SelectField } from "../../components/select-field.tsx";
 import type { UserWithRights } from "../../server/rights.ts";
 import { ActionForm } from "../action-form.tsx";
-import { changeRoleAction, grantRightAction, withdrawRightAction } from "./actions.ts";
+import {
+  changeRoleAction,
+  grantRightAction,
+  setLockedAction,
+  withdrawRightAction,
+} from "./actions.ts";
+import { ResetPassword } from "./password-link-form.tsx";
 
 interface UserRightsProps extends UserWithRights {
   /** Names of all units by ID. */
@@ -13,8 +19,8 @@ interface UserRightsProps extends UserWithRights {
   isSelf: boolean;
 }
 
-/** The units and the role of one user, with forms to change them. */
-export function UserRights({ user, unitIds, units, isSelf }: UserRightsProps) {
+/** The units, the role and the access of one user, with forms to change them. */
+export function UserRights({ user, hasPassword, unitIds, units, isSelf }: UserRightsProps) {
   const t = useTranslations("admin.areas.users");
   const isAdmin = user.role === "admin";
   const userId = user.id;
@@ -22,7 +28,7 @@ export function UserRights({ user, unitIds, units, isSelf }: UserRightsProps) {
   const available = [...units].filter(([id]) => !unitIds.includes(id));
   return (
     <>
-      <PageHeader title={user.name} description={user.email} />
+      <PageHeader title={user.name} description={user.username} />
       <div className="grid gap-6">
         <Card>
           <h2 className="text-lg font-semibold">{t("rights.title")}</h2>
@@ -79,6 +85,30 @@ export function UserRights({ user, unitIds, units, isSelf }: UserRightsProps) {
             />
           )}
         </Card>
+        {!isSelf && (
+          <>
+            {!user.lockedAt && (
+              <Card>
+                <h2 className="text-lg font-semibold">{t("password.title")}</h2>
+                <p className="text-muted">
+                  {hasPassword ? t("password.description") : t("password.missing")}
+                </p>
+                <ResetPassword userId={userId} hasPassword={hasPassword} />
+              </Card>
+            )}
+            <Card>
+              <h2 className="text-lg font-semibold">{t("lock.title")}</h2>
+              <p className="text-muted">
+                {user.lockedAt ? t("lock.isLocked") : t("lock.description")}
+              </p>
+              <ActionForm
+                action={setLockedAction}
+                values={{ userId, isLocked: String(!user.lockedAt) }}
+                submit={user.lockedAt ? t("lock.unlock") : t("lock.lock")}
+              />
+            </Card>
+          </>
+        )}
       </div>
     </>
   );

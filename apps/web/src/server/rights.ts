@@ -1,10 +1,12 @@
 import { type Access, authorize } from "@calmeleon/core";
 import type { Database, User, UserRole } from "@calmeleon/db";
 
-import { NotFoundError, OwnRoleError } from "./errors.ts";
+import { NotFoundError, OwnAccountError } from "./errors.ts";
 
 export interface UserWithRights {
   user: User;
+  /** Whether the user has chosen a password yet. */
+  hasPassword: boolean;
   /** The units given to the user, without those below them. */
   unitIds: string[];
 }
@@ -15,13 +17,15 @@ export async function listUsersWithRights(
   access: Access,
 ): Promise<UserWithRights[]> {
   authorize(access, "read", { type: "User" });
-  const [users, memberships] = await Promise.all([
+  const [users, memberships, withPassword] = await Promise.all([
     database.users.list(),
     database.unitMemberships.list(),
+    database.passwords.listUserIds(),
   ]);
   const byUser = Map.groupBy(memberships, ({ userId }) => userId);
   return users.map((user) => ({
     user,
+    hasPassword: withPassword.includes(user.id),
     unitIds: (byUser.get(user.id) ?? []).map(({ unitId }) => unitId),
   }));
 }
@@ -34,8 +38,15 @@ export async function getUserWithRights(
   authorize(access, "read", { type: "User" });
   const user = await database.users.get(userId);
   if (!user) return null;
-  const memberships = await database.unitMemberships.listByUser(userId);
-  return { user, unitIds: memberships.map(({ unitId }) => unitId) };
+  const [memberships, hash] = await Promise.all([
+    database.unitMemberships.listByUser(userId),
+    database.passwords.getHash(userId),
+  ]);
+  return {
+    user,
+    hasPassword: hash !== null,
+    unitIds: memberships.map(({ unitId }) => unitId),
+  };
 }
 
 /** Lets a user edit a unit and everything below it. Repeating it changes nothing. */
@@ -86,7 +97,7 @@ export async function changeRole(
   { userId, role }: { userId: string; role: UserRole },
 ): Promise<void> {
   authorize(access, "update", { type: "User" });
-  if (userId === access.userId) throw new OwnRoleError("Admins cannot change their own role");
+  if (userId === access.userId) throw new OwnAccountError("Admins cannot change their own role");
   await database.transaction(async ({ users, auditLog }) => {
     if (!(await users.get(userId))) throw new NotFoundError("The user does not exist");
     if (!(await users.setRole(userId, role))) return;

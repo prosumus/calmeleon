@@ -9,7 +9,6 @@
   "packageManager": "pnpm@12.31.0",
   "scripts": {
     "dev": "pnpm --parallel --filter \"./apps/*\" run dev",
-    "dev:login": "node apps/web/test/support/run-identity-provider.ts",
     "build": "pnpm --recursive run build",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

@@ -10,6 +10,8 @@ import {
   type EventOccurrenceRepository,
 } from "./event-occurrences.ts";
 import { createOrgUnitRepository, type OrgUnitRepository } from "./org-units.ts";
+import { createPasswordLinkRepository, type PasswordLinkRepository } from "./password-links.ts";
+import { createPasswordRepository, type PasswordRepository } from "./passwords.ts";
 import {
   createPossibleDuplicateRepository,
   type PossibleDuplicateRepository,
@@ -20,6 +22,7 @@ import {
   type PublishedCalendarRepository,
 } from "./published-calendars.ts";
 import { createRuleSetRepository, type RuleSetRepository } from "./rule-sets.ts";
+import { createSessionRepository, type SessionRepository } from "./sessions.ts";
 import { createSourceEventRepository, type SourceEventRepository } from "./source-events.ts";
 import { createSourceRepository, type SourceRepository } from "./sources.ts";
 import { createSyncRunRepository, type SyncRunRepository } from "./sync-runs.ts";
@@ -42,13 +45,16 @@ export interface Repositories {
   syncRuns: SyncRunRepository;
   eventOccurrences: EventOccurrenceRepository;
   users: UserRepository;
+  passwords: PasswordRepository;
+  passwordLinks: PasswordLinkRepository;
+  sessions: SessionRepository;
   unitMemberships: UnitMembershipRepository;
   apiTokens: ApiTokenRepository;
   auditLog: AuditLogRepository;
 }
 
 export interface Database extends Repositories {
-  /** Where Better Auth stores users, sessions and logins. Only the login in apps/web uses it. */
+  /** Where Better Auth finds users and passwords and keeps sessions. Only the login in apps/web uses it. */
   authAdapter: ReturnType<typeof prismaAdapter>;
   /** Runs all writes of `work` or none. Use the repositories passed in, not the outer ones. */
   transaction<T>(work: (repositories: Repositories) => Promise<T>): Promise<T>;
@@ -70,6 +76,9 @@ function createRepositories(db: Queries): Repositories {
     syncRuns: createSyncRunRepository(db),
     eventOccurrences: createEventOccurrenceRepository(db),
     users: createUserRepository(db),
+    passwords: createPasswordRepository(db),
+    passwordLinks: createPasswordLinkRepository(db),
+    sessions: createSessionRepository(db),
     unitMemberships: createUnitMembershipRepository(db),
     apiTokens: createApiTokenRepository(db),
     auditLog: createAuditLogRepository(db),

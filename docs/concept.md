@@ -28,7 +28,7 @@ These were not specified. Changing one affects the parts named beside it.
 | Published calendars are public; only administration needs a login | No visitor accounts |
 | Rights on a unit include its sub-units; rules stay with admins | The permission check and the rule editor |
 | One installation serves one organisation tree | No multi-tenancy |
-| Login through an existing OpenID Connect provider | No password management |
+| Admins create the users; nobody can register | No e-mail is sent; admins pass on the links for passwords themselves |
 | One PostgreSQL instance without failover is enough | The chart's own database has a single replica and daily backups |
 | Events default to the `Europe/Berlin` time zone when a feed names none | Configurable per source |
 
@@ -48,7 +48,7 @@ Editing rights are given to users **per organisation**. A right on an organisati
 | Source | The unit responsible for it | That unit; its default unit must be covered too |
 | Published calendar | The unit responsible for it | That unit; the filter may include events of any unit |
 | Organisation unit | Its parent | The unit itself to rename it, the parent to add, move or delete it |
-| Possible duplicate | The units of both events | Both units; otherwise an admin decides |
+| Possible duplicate | The units of both events | Both units; otherwise an admin decides. This also holds for undoing a decision |
 | Rule set | The whole installation | Admins only, because one rule can affect every unit |
 
 - Running a source gives no rights on its events if the rules assign them to another unit.
@@ -87,5 +87,4 @@ M7 comes last because it learns from the decisions people make in M5. M3 should 
 ## Open questions
 
 1. How many feeds are there, and can a few real links be used as test data?
-2. Which identity provider will be used for login? Any provider with OpenID Connect works; the answer only decides the [settings](../README.md#setting-up-the-login).
-3. Where should database backups go, outside the cluster?
+2. Where should database backups go, outside the cluster?
