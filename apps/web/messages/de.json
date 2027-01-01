@@ -41,6 +41,13 @@
       "forbidden": "Dazu fehlt Ihnen das Recht.",
       "notFound": "Der Eintrag ist nicht mehr vorhanden. Laden Sie die Seite neu.",
       "invalid": "Bitte prüfen Sie Ihre Eingaben.",
+      "nameTaken": "Diesen Kurznamen gibt es hier schon. Bitte wählen Sie einen anderen.",
+      "unitCycle": "Eine Organisation kann nicht unter sich selbst oder einer ihrer Untereinheiten stehen.",
+      "unitInUse": "Die Organisation hat noch Untereinheiten, Quellen oder Kalender. Löschen oder verschieben Sie diese zuerst.",
+      "unitInRules": "Die aktiven Regeln verwenden diese Organisation oder eine ihrer Untereinheiten. Ein Admin muss zuerst die Regeln anpassen.",
+      "syncBusy": "Die Quelle wird gerade schon abgerufen. Versuchen Sie es gleich noch einmal.",
+      "notHeld": "Hier ist keine Bestätigung mehr nötig. Laden Sie die Seite neu.",
+      "queueUnavailable": "Der Abruf ist gerade nicht möglich. Versuchen Sie es später noch einmal.",
       "usernameTaken": "Diesen Benutzernamen gibt es schon."
     },
     "groups": {
@@ -105,11 +112,149 @@
       },
       "sources": {
         "title": "Quellen",
-        "description": "ICS-Links verwalten und abrufen"
+        "description": "ICS-Links verwalten und abrufen",
+        "add": "Neue Quelle",
+        "empty": "Es gibt noch keine Quellen, die Sie bearbeiten dürfen.",
+        "noUnits": "Eine Quelle gehört immer zu einer Organisation. Legen Sie zuerst eine an.",
+        "owner": "Zuständig: {unit}",
+        "noPermission": "Ohne Freigabe",
+        "noPermissionHint": "Für diese Quelle ist keine Freigabe eingetragen. Ihre Veranstaltungen werden nicht veröffentlicht.",
+        "status": {
+          "new": "Noch nicht abgerufen",
+          "running": "Wird abgerufen",
+          "ok": "Aktuell",
+          "held": "Bestätigung nötig",
+          "failed": "Fehlgeschlagen",
+          "paused": "Pausiert"
+        },
+        "form": {
+          "editTitle": "Quelle bearbeiten",
+          "name": "Name",
+          "url": "ICS-Link",
+          "urlHint": "Beginnt mit https://, http:// oder webcal://. Nur wer die Quelle bearbeiten darf, sieht den Link.",
+          "ownerUnitId": "Zuständige Organisation",
+          "ownerUnitIdHint": "Wer diese Organisation bearbeiten darf, darf auch die Quelle bearbeiten.",
+          "choose": "Bitte wählen",
+          "publishPermission": "Freigabe zur Veröffentlichung",
+          "publishPermissionHint": "Wer hat die Veröffentlichung wann erlaubt, und wo ist das festgehalten? Ohne diese Angabe wird nichts veröffentlicht.",
+          "more": "Weitere Einstellungen",
+          "slug": "Kurzname",
+          "slugHint": "Name der Quelle in den Regeln: Kleinbuchstaben, Ziffern und einzelne Bindestriche, zum Beispiel musikschule",
+          "defaultUnitId": "Organisation ohne passende Regel",
+          "defaultUnitIdHint": "Gilt für Veranstaltungen, die keine Regel einer Organisation zuordnet.",
+          "noUnit": "Keine",
+          "intervalMinutes": "Abruf",
+          "interval": "{minutes, select, 15 {Alle 15 Minuten} 30 {Alle 30 Minuten} 60 {Stündlich} 180 {Alle 3 Stunden} 720 {Alle 12 Stunden} 1440 {Täglich} other {Alle {minutes} Minuten}}",
+          "priority": "Vorrang",
+          "priorityHint": "Steht eine Veranstaltung in mehreren Quellen, zählen die Angaben der Quelle mit der höheren Zahl.",
+          "timeZone": "Zeitzone",
+          "timeZoneHint": "Für Uhrzeiten, bei denen die Quelle keine Zeitzone nennt, zum Beispiel Europe/Berlin"
+        },
+        "test": {
+          "submit": "Link testen",
+          "running": "Der Link wird abgerufen. Das kann bis zu einer Minute dauern.",
+          "ok": "Der Link funktioniert: {events, plural, =0 {keine Veranstaltungen} one {# Veranstaltung} other {# Veranstaltungen}} gefunden.",
+          "name": "Name des Kalenders: {name}",
+          "skipped": "{skipped, plural, one {# fehlerhafter Eintrag wird} other {# fehlerhafte Einträge werden}} ausgelassen.",
+          "failed": "Der Link funktioniert nicht."
+        },
+        "sync": {
+          "title": "Abruf",
+          "submit": "Jetzt abrufen",
+          "requested": "Der Abruf ist angefordert.",
+          "pause": "Pausieren",
+          "resume": "Fortsetzen",
+          "edit": "Einstellungen bearbeiten",
+          "lastRun": "Letzter Abruf: {date, date, dateTime}",
+          "pausedHint": "Die Quelle wird nicht mehr von selbst abgerufen. Ihre Veranstaltungen bleiben erhalten."
+        },
+        "held": {
+          "title": "Viele Veranstaltungen fehlen auf einmal",
+          "description": "Beim letzten Abruf {removed, plural, one {fehlte # künftige Veranstaltung} other {fehlten # künftige Veranstaltungen}}. Das ist mehr als die Hälfte, deshalb wurde nichts übernommen. Sind die Veranstaltungen beim nächsten Abruf wieder da, geht es von selbst weiter.",
+          "accept": "{removed, plural, one {# Veranstaltung} other {# Veranstaltungen}} entfernen"
+        },
+        "events": {
+          "title": "Veranstaltungen in dieser Quelle",
+          "empty": "Diese Quelle enthält noch keine Veranstaltungen.",
+          "count": "{shown, number, integer} von {total, number, integer}, so wie die Quelle sie liefert.",
+          "untitled": "Ohne Titel",
+          "series": "Serie",
+          "private": "Nicht öffentlich",
+          "cancelled": "Abgesagt",
+          "range": "{start} bis {end}"
+        },
+        "runs": {
+          "title": "Letzte Abrufe",
+          "empty": "Diese Quelle wurde noch nicht abgerufen.",
+          "outcome": {
+            "running": "Läuft",
+            "succeeded": "Übernommen",
+            "unchanged": "Unverändert",
+            "held": "Zurückgehalten",
+            "failed": "Fehlgeschlagen"
+          },
+          "counts": "{received, number, integer} gelesen, {added, number, integer} neu, {changed, number, integer} geändert, {removed, number, integer} entfernt",
+          "heldCounts": "{received, number, integer} gelesen, {removed, number, integer} würden entfernt",
+          "skipped": "{skipped, number, integer} fehlerhaft"
+        },
+        "errors": {
+          "invalid-url": "Der Link ist keine gültige Adresse.",
+          "address-refused": "Der Link führt zu einer internen Adresse. Solche Adressen sind gesperrt.",
+          "network": "Der Server ist nicht erreichbar.",
+          "timeout": "Der Server hat zu langsam geantwortet.",
+          "too-large": "Die Datei ist zu groß.",
+          "too-many-redirects": "Der Link leitet zu oft weiter.",
+          "http-status": "Der Server hat die Datei nicht geliefert (Status {status}).",
+          "not-a-calendar": "Der Link führt nicht zu einer ICS-Datei, sondern zum Beispiel zu einer Webseite.",
+          "aborted": "Der Abruf wurde unterbrochen und wird wiederholt.",
+          "interrupted": "Der Abruf wurde unterbrochen und wird wiederholt.",
+          "truncated": "Die Datei ist unvollständig.",
+          "no-valid-event": "Keine Veranstaltung in der Datei ist lesbar.",
+          "no-answer": "Der Abrufdienst antwortet nicht. Versuchen Sie es später noch einmal.",
+          "internal-error": "Beim Abruf ist ein unerwarteter Fehler aufgetreten."
+        },
+        "delete": {
+          "title": "Quelle löschen",
+          "description": "Die Quelle, ihre Veranstaltungen und ihre Abrufe werden gelöscht. Das lässt sich nicht rückgängig machen. Soll sie nur ruhen, pausieren Sie sie.",
+          "submit": "Quelle löschen",
+          "confirm": "Endgültig löschen"
+        }
       },
       "units": {
         "title": "Organisationen",
-        "description": "Organisationen und ihre Untereinheiten pflegen"
+        "description": "Organisationen und ihre Untereinheiten pflegen",
+        "empty": "Es gibt noch keine Organisationen, die Sie bearbeiten dürfen.",
+        "tree": "Ihre Organisationen",
+        "name": "Name",
+        "slug": "Kurzname",
+        "slugHint": "Teil des Namens in den Regeln: Kleinbuchstaben, Ziffern und einzelne Bindestriche, zum Beispiel musikschule",
+        "create": {
+          "title": "Neue Organisation",
+          "subTitle": "Neue Untereinheit",
+          "submit": "Anlegen"
+        },
+        "top": "Oberste Ebene",
+        "above": "Gehört zu {unit}",
+        "rename": {
+          "title": "Name"
+        },
+        "children": {
+          "title": "Untereinheiten",
+          "empty": "Es gibt keine Untereinheiten."
+        },
+        "move": {
+          "title": "Verschieben",
+          "description": "Alle Untereinheiten kommen mit. Die Rechte richten sich anschließend nach dem neuen Platz.",
+          "target": "Neuer Platz",
+          "choose": "Bitte wählen",
+          "submit": "Verschieben"
+        },
+        "delete": {
+          "title": "Organisation löschen",
+          "description": "Das geht nur ohne Untereinheiten, Quellen und Kalender. Rechte auf die Organisation enden, und ihre Veranstaltungen gehören dann zu keiner Organisation mehr. Das lässt sich nicht rückgängig machen.",
+          "submit": "Organisation löschen",
+          "confirm": "Endgültig löschen"
+        }
       },
       "rules": {
         "title": "Regeln",
@@ -198,6 +343,64 @@
           "expired": "Abgelaufen",
           "revoke": "Widerrufen",
           "revokeLabel": "{name} widerrufen"
+        }
+      },
+      "audit-log": {
+        "title": "Protokoll",
+        "description": "Nachsehen, wer was geändert hat",
+        "latest": "Die letzten {count, number, integer} Änderungen, neueste zuerst."
+      }
+    },
+    "forms": {
+      "save": "Speichern",
+      "saved": "Gespeichert.",
+      "cancel": "Abbrechen",
+      "invalidField": "Diese Angabe ist nicht gültig."
+    },
+    "changes": {
+      "title": "Änderungen",
+      "empty": "Es gibt noch keine Änderungen.",
+      "by": "{date, date, dateTime} · {name}",
+      "unknownActor": "Unbekannt",
+      "fields": "Geändert: {fields}",
+      "actions": {
+        "source": {
+          "created": "Quelle angelegt",
+          "updated": "Quelle bearbeitet",
+          "paused": "Quelle pausiert",
+          "resumed": "Quelle fortgesetzt",
+          "deleted": "Quelle gelöscht",
+          "removals-accepted": "Entfernen von Veranstaltungen bestätigt"
+        },
+        "unit": {
+          "created": "Organisation angelegt",
+          "renamed": "Organisation umbenannt",
+          "moved": "Organisation verschoben",
+          "deleted": "Organisation gelöscht"
+        },
+        "user": {
+          "right-granted": "Recht gegeben",
+          "right-withdrawn": "Recht entzogen",
+          "role-changed": "Adminrechte geändert",
+          "created": "Benutzer angelegt",
+          "set-up": "Ersten Admin eingerichtet",
+          "password-set": "Kennwort festgelegt",
+          "password-reset": "Kennwort zurückgesetzt",
+          "locked": "Benutzer gesperrt",
+          "unlocked": "Benutzer entsperrt"
+        },
+        "api-token": {
+          "created": "API-Schlüssel erstellt",
+          "revoked": "API-Schlüssel widerrufen"
+        },
+        "duplicate": {
+          "same": "Mögliche Dublette zusammengeführt",
+          "different": "Mögliche Dublette als verschieden bestätigt",
+          "undone": "Entscheidung über eine Dublette zurückgenommen"
+        },
+        "rule-set": {
+          "created": "Regelstand gespeichert",
+          "activated": "Regelstand aktiviert"
         }
       }
     }

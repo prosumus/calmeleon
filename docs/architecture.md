@@ -141,13 +141,17 @@ After a sync, a separate job computes [suggestions](machine-learning.md). If it 
 | Anything but failed | After the source's interval |
 | Failed | After 5 minutes, then 10, 20, 40 and so on with each further failure, up to 6 hours. A source with a shorter interval starts with that, one with a longer interval ends with it |
 
-`queueSync` starts a sync at any other time, also for a paused source, and is where a confirmation of a held run goes. It returns `false` if a sync of that source is already waiting or running.
+`queueSync` starts a sync at any other time, also for a paused source, and is where a confirmation of a held run goes. It returns `false` if a sync of that source is already waiting or running. Editors use it with the buttons on the page of a source; a changed link or time zone uses it by itself.
 
 **Shutdown.** The worker stops downloads at once, and their jobs go back to the queue; a run that is already storing finishes. If a worker dies, its jobs are noticed by their missing heartbeat and run again after a minute or two. The unfinished run is then closed as `interrupted`.
 
 **Job queue.** pg-boss keeps its tables in the schema `pgboss` of the same database, and the worker creates and updates them when it starts. Prisma's migrations do not touch them.
 
-**Publishing.** Every sync that stored something queues a job for steps 4 to 6 (`queuePublish` in `apps/worker/src/publish/`). It always works on all events, because one new event can change which others belong together. Changes that come in while it waits share one run. It also runs at every start of the worker and once an hour, in case a worker died between storing and queueing, and for changed priorities. In a trial with 50,000 source events, half of them duplicates, a run without changes took 4 seconds, the first one 8, and one that changed all 25,000 published events 40; syncs wait for it before they store.
+**Jobs from the website.** `packages/db/src/job-queue.ts` holds what both processes agree on: the names of the queues, their data, `queueSync` and `queuePublish`. The website opens the queue with `openJobQueue`, which only sends. It never creates tables, runs schedules or does jobs. Until the worker has started once, and while the database is away, sending fails with `JobQueueUnavailableError`. What the user asked for directly then shows an error. A request that only follows a saved change goes through `ifPossible`, which logs the failure and lets the change stand, because the hourly run catches up.
+
+**Testing a link.** Before a source is saved, an editor can try its link. The website never fetches feeds itself: it queues a job in `test-feed`, the worker downloads and reads the file with the same code as a sync, stores nothing, and returns the number of events, the first few of them or the error. The website waits up to 45 seconds and then deletes the job, because the link can contain a private token.
+
+**Publishing.** Every sync that stored something queues a job for steps 4 to 6 (`queuePublish`, done in `apps/worker/src/publish/`). It always works on all events, because one new event can change which others belong together. Changes that come in while it waits share one run. It also runs at every start of the worker and once an hour, in case a worker died between storing and queueing. The website queues it after changes to a source or a unit that can affect published events. In a trial with 50,000 source events, half of them duplicates, a run without changes took 4 seconds, the first one 8, and one that changed all 25,000 published events 40; syncs wait for it before they store.
 
 **Identity.** Which stored event a result continues is decided by `assignEventIds`: of merged events the oldest stays, and a split one stays with the source event it was first made for (`originId`). An event without source events is *withdrawn*, not deleted: it keeps its ID and its corrections, and gets them back when the event returns or a merge is undone. Only events whose source was deleted are deleted.
 
@@ -302,6 +306,15 @@ All ICS links are views of the same cleaned and merged events. Each link has its
 | `rules` | Rule editor and preview |
 | `users` | Users and rights |
 | `api-tokens` | API tokens |
+| `audit-log` | The latest 200 changes by anybody, for admins |
+
+**Sources and organisations.** The service functions are in `apps/web/src/server/sources.ts` and `units.ts`.
+
+- The page of a source shows its state, the last 20 runs, the next events and its changes. While a sync is under way it refreshes itself.
+- A held run shows how many events would vanish, and a button that confirms exactly this number.
+- Short names (`slug`) are part of unit paths in rules. Renaming, moving or deleting a unit is refused if the active rules would then name a unit that does not exist.
+- A unit can be deleted only when nothing is below it and no source belongs to it.
+- The audit log keeps only the server name of a link, never the link.
 
 **Languages.** Every UI text lives in `apps/web/messages/de.json` and is read through next-intl. Hard-coded texts fail the lint step, missing and unused keys fail a test, and unknown keys fail the type check. Dates and numbers go through next-intl's formatters with the named formats in `apps/web/src/i18n/formats.ts`, in the time zone `Europe/Berlin`. Adding a language then means a second message file, a way to pick the locale, and the decision whether it shows in the URL. Event content is not translated.
 

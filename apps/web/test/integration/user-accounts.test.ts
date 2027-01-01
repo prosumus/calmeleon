@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { type Access, AccessDeniedError } from "@calmeleon/core";
+import { openJobQueue } from "@calmeleon/db";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import { createApiToken } from "../../src/server/api-tokens.ts";
@@ -38,7 +39,9 @@ let admin: Access;
 beforeAll(async () => {
   environment = await startLoginEnvironment("http://127.0.0.1:1");
   db = environment.database;
-  runtime = createRuntime(db, readAuthSettings(environment.env)!);
+  // It connects on first use, which does not happen here.
+  const queue = openJobQueue({ url: environment.databaseServer.url, onError: () => {} });
+  runtime = createRuntime(db, queue, readAuthSettings(environment.env)!);
   admin = await accessOf(ADMIN);
 });
 afterAll(() => environment?.stop());

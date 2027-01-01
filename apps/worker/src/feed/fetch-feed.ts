@@ -1,12 +1,12 @@
 import { once } from "node:events";
 import type { LookupFunction } from "node:net";
 
+import { normaliseFeedUrl } from "@calmeleon/db";
 import got, { MaxRedirectsError, type Response } from "got";
 import { RequestFilteringHttpAgent, RequestFilteringHttpsAgent } from "request-filtering-agent";
 
 import { decodeFeed } from "./decode-feed.ts";
 import { FeedError } from "./feed-error.ts";
-import { normaliseFeedUrl } from "./feed-url.ts";
 
 /** What the server said about the last version, sent back to ask for changes only. */
 export interface FeedValidators {
@@ -68,6 +68,9 @@ export function createFeedFetcher({
 
   return async function fetchFeed(url, { validators, signal } = {}) {
     const target = normaliseFeedUrl(url);
+    if (target === null) {
+      throw new FeedError("invalid-url", "The link is not a valid http, https or webcal address");
+    }
     const timeout = AbortSignal.timeout(timeoutMs);
     const stream = client.stream(target, {
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,

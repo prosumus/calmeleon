@@ -1,18 +1,7 @@
-import type { Database } from "@calmeleon/db";
+import { type Database, PUBLISH_QUEUE, queuePublish } from "@calmeleon/db";
 import { publishEvents } from "@calmeleon/pipeline";
 import type { Logger } from "pino";
 import type { PgBoss } from "pg-boss";
-
-/** Builds the published events from everything that is stored. */
-const PUBLISH_QUEUE = "publish-events";
-
-/**
- * Queues a run. Several calls while one is waiting need only that one. One that is already running
- * may have read the data before the change, so another one follows it.
- */
-export async function queuePublish(boss: PgBoss): Promise<void> {
-  await boss.send(PUBLISH_QUEUE);
-}
 
 export interface PublishJobDependencies {
   boss: PgBoss;

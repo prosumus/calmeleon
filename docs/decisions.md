@@ -82,7 +82,10 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 74 | 2027-01-01 | Passwords need 12 characters, and nothing else | Proposed | Length protects better than required kinds of characters, which people meet with predictable patterns |
 | 75 | 2027-01-01 | Users are locked, not deleted | Proposed | Their decisions and the audit log keep a name |
 | 76 | 2027-01-01 | Limits for failed logins with `rate-limiter-flexible` in memory | Proposed | Better Auth's own limits work only for its HTTP addresses, which are closed; a shared counter is not worth a write per attempt with two replicas |
-| 77 | 2027-01-01 | Publish the image publicly at ghcr.io, for every commit on `main` | Given | Clusters can load it without a password, and the code is public anyway |
-| 78 | 2027-01-01 | The image applies migrations with Prisma's control client instead of its CLI | Proposed | The CLI would add some 400 MB and hundreds of packages to the image |
-| 79 | 2027-01-01 | A schema counts as ready if the database ever had it, not only if it is the current one | Proposed | Otherwise pods of the previous version could not start during an upgrade or after a rollback |
-| 80 | 2027-01-01 | The chart generates all secrets and keeps them, together with the volume, when it is uninstalled | Proposed | Installing needs no preparation, and a volume without its password would be lost |
+| 77 | 2027-01-01 | The website only sends jobs; fetching, also to test a link, happens in the worker | Proposed | Only one process needs access to foreign servers, with one set of protections |
+| 78 | 2027-01-01 | Units that the active rules name cannot be renamed, moved or deleted in a way that breaks the rules | Proposed | The rules would otherwise fail at the next run, far from the cause |
+| 79 | 2027-01-01 | Every object shows its own changes to its editors; the log of everything is for admins | Proposed | The log also contains units and people that an editor has no rights on |
+| 80 | 2027-01-01 | Publish the image publicly at ghcr.io, for every commit on `main` | Given | Clusters can load it without a password, and the code is public anyway |
+| 81 | 2027-01-01 | The image applies migrations with Prisma's control client instead of its CLI | Proposed | The CLI would add some 400 MB and hundreds of packages to the image |
+| 82 | 2027-01-01 | A schema counts as ready if the database ever had it, not only if it is the current one | Proposed | Otherwise pods of the previous version could not start during an upgrade or after a rollback |
+| 83 | 2027-01-01 | The chart generates all secrets and keeps them, together with the volume, when it is uninstalled | Proposed | Installing needs no preparation, and a volume without its password would be lost |

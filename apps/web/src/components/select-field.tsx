@@ -1,6 +1,6 @@
 "use client";
 
-import { Label, ListBox, Select } from "@heroui/react";
+import { Description, Label, ListBox, Select } from "@heroui/react";
 
 interface SelectFieldProps {
   label: string;
@@ -8,10 +8,18 @@ interface SelectFieldProps {
   options: readonly { id: string; label: string }[];
   placeholder?: string;
   defaultValue?: string;
+  hint?: string;
 }
 
 /** A required choice from a list, for forms. */
-export function SelectField({ label, name, options, placeholder, defaultValue }: SelectFieldProps) {
+export function SelectField({
+  label,
+  name,
+  options,
+  placeholder,
+  defaultValue,
+  hint,
+}: SelectFieldProps) {
   return (
     <Select
       isRequired
@@ -25,6 +33,7 @@ export function SelectField({ label, name, options, placeholder, defaultValue }:
         <Select.Value />
         <Select.Indicator />
       </Select.Trigger>
+      {hint !== undefined && <Description>{hint}</Description>}
       <Select.Popover>
         <ListBox>
           {options.map((option) => (

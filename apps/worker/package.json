@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "got": "^16.3.2",
-    "pg-boss": "^12.44.0",
+    "pg-boss": "catalog:",
     "pino": "^10.4.0",
     "request-filtering-agent": "^3.3.2"
   },

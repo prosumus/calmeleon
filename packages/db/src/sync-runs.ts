@@ -35,6 +35,19 @@ export function createSyncRunRepository(db: Queries) {
     finish: (id: string, result: SyncResult, finishedAt: Date): Promise<SyncRun | null> =>
       runs.where({ id }).updateFirst({ ...result, finishedAt }),
 
+    /** The latest run of each source that has one. */
+    async listLatest(): Promise<SyncRun[]> {
+      const latest = await db.query(
+        db.raw.sql`
+          SELECT run.id FROM "Source" source
+          CROSS JOIN LATERAL (SELECT id FROM "SyncRun"
+            WHERE "sourceId" = source.id ORDER BY "startedAt" DESC LIMIT 1) run`
+          .returnsRow({ id: "pg/uuid@1" })
+          .build(),
+      );
+      return await runs.where((run) => run.id.in(latest.map(({ id }) => id))).all();
+    },
+
     /** The latest runs of a source, newest first. */
     listBySource: async (sourceId: string, limit = 50): Promise<SyncRun[]> =>
       await runs

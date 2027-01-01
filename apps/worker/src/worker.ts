@@ -1,11 +1,12 @@
 import { DEFAULT_TIME_ZONE } from "@calmeleon/core";
-import { openDatabase } from "@calmeleon/db";
+import { openDatabase, queuePublish } from "@calmeleon/db";
 import { PgBoss } from "pg-boss";
 import type { Logger } from "pino";
 
 import { createFeedFetcher, type FetchFeed } from "./feed/fetch-feed.ts";
 import { startOccurrenceJobs } from "./occurrences/occurrence-jobs.ts";
-import { queuePublish, startPublishJobs } from "./publish/publish-jobs.ts";
+import { startFeedTestJobs } from "./sync/feed-test-jobs.ts";
+import { startPublishJobs } from "./publish/publish-jobs.ts";
 import { startSyncJobs } from "./sync/sync-jobs.ts";
 import { createSourceSync } from "./sync/sync-source.ts";
 
@@ -67,6 +68,7 @@ export async function startWorker({
       syncSource: createSourceSync({ database, fetchFeed, logger }),
       onChange: () => queuePublish(boss),
     });
+    await startFeedTestJobs({ ...shared, fetchFeed });
     await startOccurrenceJobs(shared);
   } catch (error) {
     await stop();

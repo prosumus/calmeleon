@@ -48,6 +48,7 @@ test("a token is revoked with the rights of the sender", async () => {
 test("other values are refused", async () => {
   expect(await createTokenAction({}, form({ name: "", validity: "30" }))).toEqual({
     error: "invalid",
+    fields: ["name"],
   });
   expect(await revokeTokenAction({}, form({ tokenId: "all" }))).toEqual({ error: "invalid" });
   expect(services.createApiToken).not.toHaveBeenCalled();
