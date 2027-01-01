@@ -17,8 +17,10 @@ export type ProtectedObject =
   /** Two events that may be the same, with the units of both. */
   | { type: "Duplicate"; firstUnitId: string | null; secondUnitId: string | null }
   | { type: "RuleSet" }
-  /** Users, their role and their rights on units. */
+  /** Users, their role, their rights on units and the links for new passwords. */
   | { type: "User" }
+  /** The password itself, which everybody chooses alone. */
+  | { type: "Password"; userId: string }
   | { type: "ApiToken"; userId: string }
   /** The list of all changes. Those of one object are open to everybody who may read it. */
   | { type: "AuditLog" };
@@ -44,6 +46,7 @@ export function createAccess(actor: Actor): Access {
     can("manage", "all");
     // Whoever creates a token gets to see it, and would act as its owner.
     cannot("create", "ApiToken", { userId: { $ne: actor.userId } });
+    cannot("manage", "Password");
   } else {
     can(["read", "update"], "Event", { unitId: covered });
     can("manage", "Source", {
@@ -56,6 +59,7 @@ export function createAccess(actor: Actor): Access {
     can(["read", "update"], "Duplicate", { firstUnitId: covered, secondUnitId: covered });
     can("manage", "ApiToken", { userId: actor.userId });
   }
+  can("update", "Password", { userId: actor.userId });
 
   return { ...actor, ability: build({ detectSubjectType: (object) => object.type }) };
 }

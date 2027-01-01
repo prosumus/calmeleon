@@ -20,7 +20,7 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 12 | 2027-01-01 | TypeScript 6.0 instead of 7 | Proposed | `typescript-eslint` does not accept 7 yet; revisit when it does |
 | 13 | 2027-01-01 | ical.js for reading, recurrence and writing | Replaced by 50 for recurrence | One library for all three; correct across daylight saving in a trial |
 | 14 | 2027-01-01 | next-intl from the start, with German only | Proposed | Extracting texts afterwards costs more than keeping them apart from day one |
-| 15 | 2027-01-01 | Login through OpenID Connect with Better Auth | Proposed | No own passwords; the combination with Prisma 8 is proven, see 57 |
+| 15 | 2027-01-01 | Login through OpenID Connect with Better Auth | Replaced by 71 | No own passwords; the combination with Prisma 8 is proven, see 57 |
 | 16 | 2027-01-01 | Helm chart, PostgreSQL outside the chart | Replaced by 17 | Others can install it with their own values and database |
 | 17 | 2027-01-01 | calmeleon is deployed together with its own PostgreSQL | Given | |
 | 18 | 2027-01-01 | The chart runs PostgreSQL as a plain StatefulSet instead of through an operator | Proposed | Needs nothing preinstalled in the cluster; an operator is worth it once failover is needed |
@@ -63,9 +63,9 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 55 | 2027-01-01 | The run history decides when a source is due; the job queue only carries out | Proposed | One place to look at, and no schedule per source that could differ from the settings |
 | 56 | 2027-01-01 | The worker creates the tables of pg-boss itself, outside Prisma's migrations | Proposed | They belong to the library, which also updates them |
 | 57 | 2027-01-01 | Login with Better Auth 1.7 and `@prisma/orm-better-auth` 8, without a peer override | Proposed | The trial worked: login, session and logout against a real OpenID Connect provider. The fallback, a client library with an own session table, is not needed |
-| 58 | 2027-01-01 | Any OpenID Connect provider, chosen by settings; the first admins are named by address in `ADMIN_EMAILS` | Proposed | The provider is not decided yet, and somebody has to give the first rights |
-| 59 | 2027-01-01 | Sessions last 12 hours and are not extended | Proposed | The provider decides who may log in, and has to be asked again within a day |
-| 60 | 2027-01-01 | Accounts are never linked by e-mail address | Proposed | An address can pass to another person, who would get the rights of the previous one |
+| 58 | 2027-01-01 | Any OpenID Connect provider, chosen by settings; the first admins are named by address in `ADMIN_EMAILS` | Replaced by 71 | The provider is not decided yet, and somebody has to give the first rights |
+| 59 | 2027-01-01 | Sessions last 12 hours and are not extended | Proposed | A forgotten login on a shared computer ends within a day |
+| 60 | 2027-01-01 | Accounts are never linked by e-mail address | Replaced by 71 | An address can pass to another person, who would get the rights of the previous one |
 | 61 | 2027-01-01 | The rules for rights are in `packages/core`, without database access | Proposed | The whole matrix of roles and objects can be tested as pure functions |
 | 62 | 2027-01-01 | API tokens are own code instead of Better Auth's API key plugin | Proposed | It is a random value and a hash; the plugin brings its own table with some twenty columns for limits that are not needed |
 | 63 | 2027-01-01 | No API token in the name of somebody else, not even by admins | Proposed | Whoever creates a token sees it, and could act as the other person |
@@ -76,6 +76,12 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 68 | 2027-01-01 | Events are compared only if the same people may see them | Proposed | Merging fills in missing fields, and a private text must not become public that way |
 | 69 | 2027-01-01 | `packages/pipeline` for work on the database that the website and the worker share | Proposed | `packages/core` may not do I/O, and `packages/db` should not know the rules |
 | 70 | 2027-01-01 | Activating a rule set builds the published events in the same transaction, not in a job afterwards | Proposed | Rules and events always fit together, and the admin sees the result or the error at once |
-| 71 | 2027-01-01 | The website only sends jobs; fetching, also to test a link, happens in the worker | Proposed | Only one process needs access to foreign servers, with one set of protections |
-| 72 | 2027-01-01 | Units that the active rules name cannot be renamed, moved or deleted in a way that breaks the rules | Proposed | The rules would otherwise fail at the next run, far from the cause |
-| 73 | 2027-01-01 | Every object shows its own changes to its editors; the log of everything is for admins | Proposed | The log also contains units and people that an editor has no rights on |
+| 71 | 2027-01-01 | Local users with passwords; the user `admin` sets the password at the first login | Given | Replaces the login through an OpenID Connect provider, whose code is removed: two ways to log in would have to be kept safe |
+| 72 | 2027-01-01 | The first password needs a setup code from the installation | Proposed | The website may be reachable before the installer opens it, and a stranger could otherwise become the admin |
+| 73 | 2027-01-01 | Users get a link for their first password, which admins pass on | Proposed | Admins never know a password, and calmeleon needs no mail server |
+| 74 | 2027-01-01 | Passwords need 12 characters, and nothing else | Proposed | Length protects better than required kinds of characters, which people meet with predictable patterns |
+| 75 | 2027-01-01 | Users are locked, not deleted | Proposed | Their decisions and the audit log keep a name |
+| 76 | 2027-01-01 | Limits for failed logins with `rate-limiter-flexible` in memory | Proposed | Better Auth's own limits work only for its HTTP addresses, which are closed; a shared counter is not worth a write per attempt with two replicas |
+| 77 | 2027-01-01 | The website only sends jobs; fetching, also to test a link, happens in the worker | Proposed | Only one process needs access to foreign servers, with one set of protections |
+| 78 | 2027-01-01 | Units that the active rules name cannot be renamed, moved or deleted in a way that breaks the rules | Proposed | The rules would otherwise fail at the next run, far from the cause |
+| 79 | 2027-01-01 | Every object shows its own changes to its editors; the log of everything is for admins | Proposed | The log also contains units and people that an editor has no rights on |

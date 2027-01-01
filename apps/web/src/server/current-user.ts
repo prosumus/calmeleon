@@ -9,6 +9,8 @@ import { getRuntime, type Runtime } from "./runtime.ts";
 export interface Session extends Identity {
   database: Runtime["database"];
   queue: Runtime["queue"];
+  /** Origin under which people reach the website. */
+  appUrl: string;
 }
 
 /** The user of this request, or `null` if nobody is logged in. */
@@ -16,7 +18,14 @@ export const findSession = cache(async (): Promise<Session | null> => {
   const requestHeaders = await headers();
   const runtime = getRuntime();
   const identity = runtime && (await identify(runtime, requestHeaders, new Date()));
-  return identity && { ...identity, database: runtime.database, queue: runtime.queue };
+  return (
+    identity && {
+      ...identity,
+      database: runtime.database,
+      queue: runtime.queue,
+      appUrl: runtime.settings.appUrl,
+    }
+  );
 });
 
 /**

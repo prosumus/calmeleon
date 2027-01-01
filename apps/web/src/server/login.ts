@@ -1,40 +1,28 @@
-import { PROVIDER_ID } from "./auth.ts";
-import { pathAfterLogin } from "./login-path.ts";
+import { signIn } from "./auth.ts";
+import { LoginError } from "./errors.ts";
 import type { Runtime } from "./runtime.ts";
+import { isUsername } from "./username.ts";
 
-/** Redirects after a form, with the cookies that Better Auth sets. */
-function redirectWithCookies(location: string, from: Response): Response {
-  const headers = new Headers({ location });
-  for (const cookie of from.headers.getSetCookie()) headers.append("set-cookie", cookie);
-  return new Response(null, { status: 303, headers });
-}
-
-/** Sends a person to the identity provider, and from there to `next`. */
-export async function startLogin(
-  { auth, settings }: Pick<Runtime, "auth" | "settings">,
+/** Logs somebody in. Does not say whether the user name or the password was wrong. */
+export async function logIn(
+  { auth, limits }: Runtime,
   headers: Headers,
-  next: unknown,
-): Promise<Response> {
-  const response = await auth.api.signInSocial({
-    body: {
-      provider: PROVIDER_ID,
-      callbackURL: settings.appUrl + pathAfterLogin(next),
-      errorCallbackURL: `${settings.appUrl}/login`,
-      disableRedirect: true,
-    },
-    headers,
-    asResponse: true,
-  });
-  // Without a provider there is no address, for example while it cannot be reached.
-  const url = response.ok ? ((await response.json()) as { url?: string }).url : undefined;
-  return redirectWithCookies(url ?? `${settings.appUrl}/login?error=unavailable`, response);
+  credentials: { username: string; password: string },
+): Promise<void> {
+  const username = isUsername(credentials.username) ? credentials.username : null;
+  const isRight = await limits.guard(headers, username, () =>
+    username === null ? Promise.resolve(false) : signIn(auth, headers, credentials),
+  );
+  if (!isRight) throw new LoginError("wrongLogin");
 }
 
-/** Ends the session here. The one at the identity provider belongs to other programs too. */
+/** Ends the session and returns to the public website. */
 export async function endLogin(
   { auth, settings }: Pick<Runtime, "auth" | "settings">,
   headers: Headers,
 ): Promise<Response> {
   const response = await auth.api.signOut({ headers, asResponse: true });
-  return redirectWithCookies(settings.appUrl, response);
+  const answer = new Headers({ location: settings.appUrl });
+  for (const cookie of response.headers.getSetCookie()) answer.append("set-cookie", cookie);
+  return new Response(null, { status: 303, headers: answer });
 }

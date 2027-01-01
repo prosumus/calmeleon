@@ -10,6 +10,7 @@ import {
   SyncBusyError,
   UnitInUseError,
   UnitInRulesError,
+  UsernameTakenError,
 } from "../server/errors.ts";
 
 /** Key of the message in `admin.actionErrors`. */
@@ -28,6 +29,7 @@ const messageKeys: readonly [new (...args: never[]) => Error, ActionError][] = [
   [NotFoundError, "notFound"],
   [ZodError, "invalid"],
   [NameTakenError, "nameTaken"],
+  [UsernameTakenError, "usernameTaken"],
   [OrgUnitCycleError, "unitCycle"],
   [UnitInUseError, "unitInUse"],
   [UnitInRulesError, "unitInRules"],

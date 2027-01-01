@@ -19,7 +19,7 @@ export async function prisma(...args: string[]): Promise<string> {
 
 export interface TestDatabase {
   url: string;
-  /** Adds a user without a login and returns the ID. Outside tests only the login adds users. */
+  /** Adds a user without user name and password and returns the ID. */
   addUser(user?: { name?: string; role?: "user" | "admin" }): Promise<string>;
   /** Runs SQL and returns the rows, for data that only another part of the application writes. */
   execute(sql: string, values?: unknown[]): Promise<unknown[]>;
