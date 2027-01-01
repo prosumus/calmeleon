@@ -87,5 +87,5 @@ M7 comes last because it learns from the decisions people make in M5. M3 should 
 ## Open questions
 
 1. How many feeds are there, and can a few real links be used as test data?
-2. Which identity provider will be used for login?
+2. Which identity provider will be used for login? Any provider with OpenID Connect works; the answer only decides the [settings](../README.md#setting-up-the-login).
 3. Where should database backups go, outside the cluster?

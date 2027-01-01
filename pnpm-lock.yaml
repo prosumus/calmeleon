@@ -355,15 +355,27 @@ importers:
       '@casl/ability':
         specifier: ^7.1.4
         version: 7.1.4
+      '@marcbachmann/cel-js':
+        specifier: ^8.0.1
+        version: 8.0.1
       ical.js:
         specifier: ^2.2.1
         version: 2.2.1
+      re2js:
+        specifier: ^2.13.1
+        version: 2.13.1
       rrule-temporal:
         specifier: ^2.4.0
         version: 2.4.0
       windows-iana:
         specifier: ^5.1.0
         version: 5.1.0
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       fast-check:
         specifier: ^5.0.1
@@ -1310,6 +1322,11 @@ packages:
   '@mapbox/node-pre-gyp@2.0.3':
     resolution: {integrity: sha512-uwPAhccfFJlsfCxMYTwOdVfOz3xqyj8xYL3zJj8f0pb30tLohnnFPhLuqp4/qoEz8sNxe4SESZedcBojRefIzg==}
     engines: {node: '>=18'}
+    hasBin: true
+
+  '@marcbachmann/cel-js@8.0.1':
+    resolution: {integrity: sha512-/NKNKHujT17NfCPTSI1tFhuCnwDoGw9SI0Xo6JkDiin4S3EqRXpMkiO9GyALgo9djPfK4b+kYYCl0H4CaF2mug==}
+    engines: {node: '>=20.19.0'}
     hasBin: true
 
   '@napi-rs/wasm-runtime@1.2.6':
@@ -4563,6 +4580,10 @@ packages:
   rc9@3.1.0:
     resolution: {integrity: sha512-ufjkNVzbRHKcCOmTahZkmVsyc3W+MSk3jY03m+a7tGHkIsdVMG9l10/3HvFbWkkKzY5VFp3pkRsIo/UYgmFL7Q==}
 
+  re2js@2.13.1:
+    resolution: {integrity: sha512-fNHfWn57KsnPeIoILk3krO9vp+ss+F4m75yrX6YjvnFfaDGFmwge3Sup78oFDNZxAL/w7BDdKuEQavwm/A3VwQ==}
+    engines: {node: '>=20.0.0'}
+
   react-aria-components@1.23.0:
     resolution: {integrity: sha512-l/GI0pZalvQd2c6CwiTHU0JeTg+3LWAOUmj76cU+AsuX0su1ACts9N8JDhMNoK9Jigo5ShK2pradxNwoTnTWVg==}
     peerDependencies:
@@ -6240,6 +6261,8 @@ snapshots:
     transitivePeerDependencies:
       - encoding
       - supports-color
+
+  '@marcbachmann/cel-js@8.0.1': {}
 
   '@napi-rs/wasm-runtime@1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
     dependencies:
@@ -9207,6 +9230,8 @@ snapshots:
     dependencies:
       defu: 6.1.7
       destr: 2.0.5
+
+  re2js@2.13.1: {}
 
   react-aria-components@1.23.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:

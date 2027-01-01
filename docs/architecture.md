@@ -33,7 +33,7 @@ Versions were checked on 2027-01-01. "Tried" means the packages were installed a
 | Zod | 4.6 | yes | Validation |
 | re2js | 2.13 | yes | Regular expressions in rules, without catastrophic backtracking |
 | `@huggingface/transformers` | 4.4 | yes | Language model for suggestions, on the CPU |
-| Better Auth | 1.7 | no | Login; see the note below |
+| Better Auth | 1.7 | yes | Login; see the note below |
 | Vitest | 5.1 | yes | See [testing](testing.md) |
 | Playwright | 1.66 | yes | With `@axe-core/playwright` for accessibility |
 | Testcontainers | 12.2 | no | See [testing](testing.md) |
@@ -42,7 +42,7 @@ Versions were checked on 2027-01-01. "Tried" means the packages were installed a
 
 More libraries are listed in the next section.
 
-**Better Auth and Prisma 8.** Better Auth's own Prisma adapter supports Prisma 5 to 7. Prisma publishes `@prisma/orm-better-auth` 8.0 for version 8. npm still refuses to install the two together, because Better Auth lists `prisma` up to 7 as an optional peer. The login work package has to start by proving this combination with a narrow pnpm peer override; if it fails, use an OIDC client library with a small session table.
+**Better Auth and Prisma 8.** Better Auth's own Prisma adapter supports Prisma 5 to 7, so `@prisma/orm-better-auth` stores its data. With pnpm the two install side by side without an override, because `better-auth` belongs to `apps/web` and `prisma` to `packages/db`. Both must load the same copy of `@better-auth/core`: after an update run `pnpm dedupe`; a test in `rights.test.ts` checks it.
 
 ## Libraries instead of own code
 
@@ -58,9 +58,10 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 | REST routes, validation, OpenAPI document | `hono` with `@hono/zod-openapi`, mounted in a Next.js route | yes, outside Next.js |
 | Text similarity | `fuzzball` | yes |
 | Safe regular expressions | `re2js` | yes |
-| YAML | `yaml` | no |
+| YAML | `yaml` | yes |
 | Permissions | `@casl/ability` | yes |
-| Login | `better-auth` | see above |
+| Login | `better-auth` with `@prisma/orm-better-auth`, see above | yes |
+| Identity provider for tests and development | `oidc-provider` | yes |
 | Jobs, schedules, retries | `pg-boss` | yes |
 | Language model | `@huggingface/transformers` | yes |
 | Calendar month view | `@fullcalendar/react` | no |
@@ -105,7 +106,7 @@ flowchart LR
 1. **Fetch.** Conditional request (`ETag`, `Last-Modified`) with a timeout and size limit. Unchanged content ends the run. Both values are stored only after the run has succeeded; otherwise the next run would skip a file that was never processed. A feed that is not valid UTF-8 is read in the encoding the server names, otherwise as Windows-1252.
 2. **Parse.** `parseFeed` in `packages/core` cuts the file into events and lets ical.js read each one. A faulty event is skipped and listed in `problems`; a faulty file throws `FeedFormatError`, which fails the run and changes nothing. See [reading ICS](#reading-ics).
 3. **Store.** Each event is saved as delivered, keyed by source, `UID` and `RECURRENCE-ID`, with a content hash. The hash leaves out `raw`, because many servers write a new `DTSTAMP` at every request. This layer is never edited, except that attendees are dropped. A run stores everything together with its counts, or nothing.
-4. **Apply rules.** The active rule set filters, normalises and assigns the organiser.
+4. **Apply rules.** The active rule set filters, normalises and assigns the organiser. `createRuleEngine` in `packages/core` prepares a rule set once and then runs it for each event; see [rules](rules.md).
 5. **Match.** Events from different sources are compared; see [rules](rules.md#duplicates).
 6. **Merge.** One published event is built per group, taking each field from the source with the highest priority that has it. Editors' corrections are applied last.
 
@@ -174,9 +175,10 @@ Feeds often break the standard. What happens then:
 | `User`, `Session`, `Account`, `Verification` | Login, written by Better Auth | role, identity at the provider |
 | `ApiToken`, `AuditLog` | Access for programs, traceability | token hash, actor, action |
 
-All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces. The models for published events, rules and suggestions have no repositories yet; they get them with the features that use them.
+All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces. The models for published events, calendars and suggestions have no repositories yet; they get them with the features that use them.
 
 - **Names in rules.** A unit's `slug` is unique below its parent, so a unit is named by its path, such as `example-org/music`. A source's `slug` is unique.
+- **Rule sets.** A version is never changed after it is saved. Activating one archives the version before it, and the database allows only one active version.
 - **Source events** keep the delivered `VEVENT` in `raw` and the parsed fields as JSON in `data`. `recurrenceId` is an empty text instead of `NULL` for the event itself, because a unique key treats two `NULL` values as different.
 - **Times of published events.** `startsAt` and `endsAt` are always set, so one column sorts and filters all events. For an all-day event `startsOn` and `endsOn` (exclusive) hold the real dates, and the instants are only midnight in `timeZone`.
 - **Series.** A changed occurrence is an `Event` of its own with `seriesId` and `recurrenceId`.
@@ -249,7 +251,7 @@ All ICS links are views of the same cleaned and merged events. Each link has its
 - Colours that differ from HeroUI are set in `apps/web/app/globals.css`. There is only a light theme so far.
 - Accessibility target is WCAG 2.2 AA, checked automatically in the end-to-end tests.
 
-**Administration areas.** Each area has a folder in `apps/web/app/admin` and a block under `admin.areas` in the message file. `apps/web/src/admin/areas.ts` lists them in the order of the navigation. Areas without a feature yet show a placeholder. Until login exists, the administration is open to everyone and therefore must not show or change any data.
+**Administration areas.** Each area has a folder in `apps/web/app/admin` and a block under `admin.areas` in the message file. `apps/web/src/admin/areas.ts` lists them in the order of the navigation. Areas without a feature yet show a placeholder. `isAreaOpen` in the same file closes some of them to everybody but admins.
 
 | Folder | Area |
 |---|---|
@@ -270,7 +272,37 @@ All ICS links are views of the same cleaned and merged events. Each link has its
 - **Fetching.** Only `http` and `https`; `webcal` links are fetched over `https`. Private, loopback and link-local addresses are refused after DNS resolution and again on each redirect, on the address actually connected to. Limits: 3 redirects, 30 seconds for everything together, 20 MiB after decompression. All of this is in `createFeedFetcher` in `apps/worker/src/feed/`, and nothing else may fetch a feed.
 - **Event content is untrusted.** Descriptions are shown as text; only `http(s)` links become clickable.
 - **Secrets in URLs.** Some ICS links contain a private token. Source URLs are visible only to people who may edit the source, are masked in logs down to the server name (`maskFeedUrl`), are not part of `FeedError` messages, and never appear in public output.
-- **Access.** Rights are checked in the service functions, by one shared permission function built on CASL, not only in the UI. They are read on every request, so a withdrawn right ends at once. An API token has its owner's rights and never more. API tokens are stored as hashes. Changes by editors are written to the audit log.
+- **Access.** See [login and rights](#login-and-rights). Changes by editors are written to the audit log.
+
+## Login and rights
+
+```mermaid
+flowchart LR
+  R[Request] --> I["identify()"]
+  I -->|cookie| S[(Session)]
+  I -->|API token| T[(ApiToken)]
+  S --> A["Access: user,<br/>role, units"]
+  T --> A
+  A --> F[Service function] -->|"authorize()"| W[(Write and<br/>audit log)]
+```
+
+**Login.** `apps/web/src/server/auth.ts` sets up Better Auth with one OpenID Connect provider; the settings are in the [README](../README.md#setting-up-the-login). Only its callback is open, at `/api/auth/callback/oidc`. Login and logout are forms that post to `/login/start` and `/logout`.
+
+- The provider must sign its ID tokens; signature, issuer, audience and nonce are checked, and the login uses PKCE.
+- A session ends after 12 hours without being extended, so that somebody who was removed at the provider is out within that time. Logging out ends the session here, not at the provider.
+- Name and address are taken over at every login. The provider's tokens, IP addresses and browser names are not stored.
+- A person is recognised by the provider's ID, not by the address. A second person with the same address is refused.
+- An address in `ADMIN_EMAILS` counts only if it is verified.
+
+**Rights.** `packages/core/src/access/access.ts` holds all rules from the [concept](concept.md#roles-and-rights), built on CASL:
+
+- `authorize(access, action, ...objects)` is called by every service function before it reads or writes, and throws `AccessDeniedError`. To move something, pass the object as it was and as it will be.
+- `access.unitIds` contains the units given to the user and everything below them. It is read from the database at every request, so a withdrawn right or a moved unit counts at once.
+- Lists are filtered with `isAllowed`, or in the query with `access.unitIds`.
+
+**Pages.** Each page of the administration is made with `areaPage`, which asks for a login first. The layout cannot do that, because Next.js does not render it again when the page changes. Server actions call `requireSession` themselves.
+
+**API tokens** are sent as `Authorization: Bearer calmeleon_…`. A token is 32 random bytes, stored as a SHA-256 hash and shown once. It acts as its owner with the rights the owner has at that moment. Everybody creates tokens only for themselves; admins see and revoke all. A token stays valid when its owner can no longer log in, until an admin revokes it.
 
 ## Deployment on Kubernetes
 
@@ -294,4 +326,5 @@ One image is built in CI and published to GitHub Container Registry. A Helm char
 - The bundled database can be switched off in favour of an external one.
 - Migrations must work with the previous application version, because both run during an upgrade. Removing a column takes two releases.
 - Several web replicas need the same `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` and a `deploymentId` ([Next.js self-hosting](https://nextjs.org/docs/app/guides/self-hosting)). Calendar pages and feeds are rendered per request, so no shared cache is needed in version 1.
+- The web process needs the [settings of the login](../README.md#setting-up-the-login); `AUTH_SECRET` and `OIDC_CLIENT_SECRET` belong in the Secret.
 - Structured JSON logs, Prometheus metrics, and alerts for sources that keep failing or have not been synchronised for a day.

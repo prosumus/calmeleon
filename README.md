@@ -7,7 +7,7 @@ calmeleon collects calendars from ICS links, cleans them up with configurable ru
 - **Merge duplicates**: the same event from several sources is published once.
 - **Publish** the result through any number of ICS links, each with its own filter.
 
-> **Status: early development.** The website shows its German layout and navigation, and the worker starts, but neither has features yet. Downloading ICS files and storing their events is implemented, but not scheduled yet. Progress is tracked in the [issues](https://github.com/prosumus/calmeleon/issues), grouped by [epics](https://github.com/prosumus/calmeleon/issues?q=is%3Aissue%20type%3AEpic).
+> **Status: early development.** People can log in to the administration, where admins give rights on organisations. The other areas are empty, the public website shows no events, and the worker does nothing yet. Downloading ICS files and storing their events is implemented, but not scheduled yet, and rules can be checked and run, but are not connected. Progress is tracked in the [issues](https://github.com/prosumus/calmeleon/issues), grouped by [epics](https://github.com/prosumus/calmeleon/issues?q=is%3Aissue%20type%3AEpic).
 
 ## Documentation
 
@@ -39,11 +39,39 @@ export DATABASE_URL=postgresql://postgres:dev@localhost:5432/postgres
 pnpm db db migrate   # creates or updates the tables
 ```
 
-Web process and worker do not use the database yet. `pnpm db` runs the [Prisma CLI](https://www.prisma.io/docs/cli) for `packages/db`; how to change the data model is described in [AGENTS.md](AGENTS.md#changing-the-data-model).
+Without settings, `pnpm dev` shows only the public website. For the administration, run an identity provider for development in a second terminal. It prints the variables to set before `pnpm dev`, next to `DATABASE_URL`:
 
-The end-to-end tests need a browser once: `pnpm playwright install chromium`.
+```sh
+pnpm dev:login       # accepts every name; "admin" becomes an admin
+```
+
+The worker does not use the database yet. `pnpm db` runs the [Prisma CLI](https://www.prisma.io/docs/cli) for `packages/db`; how to change the data model is described in [AGENTS.md](AGENTS.md#changing-the-data-model).
+
+The end-to-end tests need Docker, and a browser once: `pnpm playwright install chromium`.
 
 `pnpm test:unit`, `pnpm test:integration` and `pnpm test:e2e` run one kind of test, `pnpm format` formats the code. After `pnpm build`, `pnpm --filter @calmeleon/web start` and `pnpm --filter @calmeleon/worker start` run the production build. `GET /api/health` answers `{"status":"ok"}` while the web process is alive.
+
+## Setting up the login
+
+calmeleon keeps no passwords. People log in through an existing provider that supports OpenID Connect, such as Keycloak, Microsoft Entra ID or Authentik.
+
+1. Register calmeleon at the provider as a confidential web application with the redirect address `<APP_URL>/api/auth/callback/oidc`.
+2. Set these variables for the web process:
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | PostgreSQL, `postgresql://…` |
+| `APP_URL` | Address people use for the website, such as `https://calendar.example.org` |
+| `AUTH_SECRET` | At least 32 random characters, for example from `openssl rand -base64 32`; the same for all web processes |
+| `OIDC_ISSUER` | The provider's issuer, without `/.well-known/openid-configuration` |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | From the registration |
+| `ADMIN_EMAILS` | Addresses, separated by commas, whose owners become admins when they log in |
+| `OIDC_TRUST_EMAIL` | `true` if the provider does not say that addresses are verified, as Entra ID does not. Only for a provider where people cannot choose their address themselves |
+| `OIDC_SCOPES` | Optional, `openid email profile` if not set |
+
+3. Log in with one of the addresses in `ADMIN_EMAILS`. Everybody else can log in too, but may change nothing until an admin gives them an organisation under *Benutzer und Rechte*. People appear there after their first login.
+
+Without any `OIDC_…` variable there is no administration, only the public website. Removing an address from `ADMIN_EMAILS` does not take the role away; another admin does that in the administration. After a change of provider, people with a known address are refused, because their old account is not theirs for certain; delete the rows of the table `User` to start anew.
 
 ## Stack
 
