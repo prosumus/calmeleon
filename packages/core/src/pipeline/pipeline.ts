@@ -4,10 +4,11 @@ import {
   type PossibleDuplicate,
 } from "../duplicates/find-duplicates.ts";
 import type { SourceEvent } from "../events/source-event.ts";
+import { expandSeries, type SeriesWindow } from "../series/expand-series.ts";
 import { createRuleEngine, type RuleFailure, type RuleRef } from "../rules/engine.ts";
 import type { RuleSet } from "../rules/rule-set.ts";
 import { mergeItems, type DerivedEvent } from "./merge.ts";
-import { toCandidate, toItems, type DatesOf } from "./series-items.ts";
+import { toCandidate, toItems } from "./series-items.ts";
 
 export interface PipelineSource {
   slug: string;
@@ -36,8 +37,8 @@ export interface PipelineInput {
   units: Iterable<string>;
   ruleSet: RuleSet;
   decisions: readonly Decision[];
-  /** Starts of an event or of all occurrences of a series, within the rolling window. */
-  datesOf: DatesOf;
+  /** Within it, series are compared date by date. See `rollingWindow`. */
+  window: SeriesWindow;
 }
 
 export interface PipelineResult {
@@ -55,7 +56,7 @@ export interface PipelineResult {
  * and events makes no difference.
  */
 export function runPipeline(input: PipelineInput): PipelineResult {
-  const { ruleSet, decisions, datesOf } = input;
+  const { ruleSet, decisions, window } = input;
   const sources = new Map(input.sources.map((source) => [source.slug, source]));
   const engine = createRuleEngine(ruleSet, {
     units: input.units,
@@ -73,7 +74,7 @@ export function runPipeline(input: PipelineInput): PipelineResult {
 
   const items = new Map(toItems(ruled).map((item) => [item.main.input.id, item]));
   const { groups, possible } = findDuplicates(
-    Array.from(items.values(), (item) => toCandidate(item, datesOf)),
+    Array.from(items.values(), (item) => toCandidate(item, (event) => expandSeries(event, window))),
     ruleSet.duplicates ?? [],
     decisions,
   );

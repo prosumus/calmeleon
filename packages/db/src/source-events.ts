@@ -14,6 +14,13 @@ export interface StoredSourceEvent extends Pick<
   event: SourceEvent;
 }
 
+/** Which published event a source event is part of. */
+export interface EventLink {
+  /** ID of the source event. */
+  id: string;
+  eventId: string | null;
+}
+
 export interface DeliveredEvent {
   sourceId: string;
   event: SourceEvent;
@@ -64,6 +71,20 @@ export function createSourceEventRepository(db: Queries) {
       return rows.map(fromRow);
     },
 
+    /** The events of all sources, without removed ones. */
+    async listPresent(): Promise<StoredSourceEvent[]> {
+      return (await events.where({ removedAt: null }).all()).map(fromRow);
+    },
+
+    /** Source events, removed or not, that are linked to a published event, and that event. */
+    async listLinks(): Promise<EventLink[]> {
+      const rows = await events
+        .where((event) => event.eventId.isNotNull())
+        .select("id", "eventId")
+        .all();
+      return rows;
+    },
+
     /**
      * Stores an event under its source, UID and RECURRENCE-ID, replacing an earlier delivery.
      * An event that had been removed counts as present again. Its published event stays.
@@ -87,8 +108,17 @@ export function createSourceEventRepository(db: Queries) {
     },
 
     /** Links source events to the published event built from them; `null` removes the link. */
-    async assign(ids: string[], eventId: string | null): Promise<number> {
-      return events.where((event) => event.id.in(ids)).updateAndCount({ eventId });
+    async assign(links: readonly EventLink[]): Promise<void> {
+      if (links.length === 0) return;
+      await db.execute(
+        db.raw.sql`
+          UPDATE "SourceEvent" stored SET "eventId" = link."eventId"
+          FROM jsonb_to_recordset(${JSON.stringify(links)}::text::jsonb)
+            AS link(id uuid, "eventId" uuid)
+          WHERE stored.id = link.id`
+          .affectedCount()
+          .build(),
+      );
     },
   };
 }

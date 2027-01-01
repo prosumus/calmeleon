@@ -169,10 +169,12 @@ describe("chains", () => {
   ];
 
   test("do not merge what does not resemble each other", () => {
-    expect(find(chain, [{ ...sameTitle, require: { title: { similarity: 0.94 } } }])).toMatchObject({
-      groups: ["ab", "c"],
-      possible: [{ firstId: "b", secondId: "c", reason: "group" }],
-    });
+    expect(find(chain, [{ ...sameTitle, require: { title: { similarity: 0.94 } } }])).toMatchObject(
+      {
+        groups: ["ab", "c"],
+        possible: [{ firstId: "b", secondId: "c", reason: "group" }],
+      },
+    );
   });
 
   test("end at a pair that a rule keeps apart", () => {
@@ -181,11 +183,7 @@ describe("chains", () => {
       require: { location: "equal" },
       verdict: "distinct",
     };
-    const events = [
-      event("a", { location: "Hall" }),
-      event("b"),
-      event("c", { location: "Hall" }),
-    ];
+    const events = [event("a", { location: "Hall" }), event("b"), event("c", { location: "Hall" })];
     expect(find(events, [apart, sameTitle]).groups).toEqual(["ab", "c"]);
   });
 });
@@ -276,7 +274,9 @@ test("the order of events and decisions changes nothing", () => {
       verdict: fc.constantFrom("same" as const, "different" as const),
       day: fc.integer({ min: 1, max: 9 }),
     })
-    .map(({ pair: [first = "", second = ""], verdict, day }) => decide(first, verdict, second, day));
+    .map(({ pair: [first = "", second = ""], verdict, day }) =>
+      decide(first, verdict, second, day),
+    );
   const input = fc
     .tuple(
       fc.tuple(...ids.map(anyEvent)),
@@ -300,7 +300,12 @@ test("the order of events and decisions changes nothing", () => {
       expect(findDuplicates(shuffledEvents, rules, shuffledDecisions)).toEqual(result);
 
       // Everyone is in one group, and without decisions a group has one event per source.
-      expect(result.groups.flat().map(({ id }) => id).toSorted()).toEqual(ids);
+      expect(
+        result.groups
+          .flat()
+          .map(({ id }) => id)
+          .toSorted(),
+      ).toEqual(ids);
       for (const group of findDuplicates(events, rules, []).groups) {
         expect(new Set(group.map(({ source }) => source)).size).toBe(group.length);
         expect(new Set(group.map(({ title }) => title?.numbers ?? "")).size).toBe(1);

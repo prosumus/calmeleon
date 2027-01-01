@@ -70,6 +70,7 @@ export default defineConfig(
         { type: "core", pattern: "packages/core" },
         { type: "db", pattern: "packages/db" },
         { type: "ml", pattern: "packages/ml" },
+        { type: "pipeline", pattern: "packages/pipeline" },
       ],
       "boundaries/files": tests.map((pattern) => ({ pattern, category: "test" })),
     },
@@ -83,12 +84,16 @@ export default defineConfig(
           policies: [
             { allow: { to: { module: { origin: ["external", "core"] } } } },
             {
-              from: { element: { type: ["app", "db", "ml"] } },
+              from: { element: { type: ["app", "db", "ml", "pipeline"] } },
               allow: { to: { element: { type: "core" } } },
             },
             {
               from: { element: { type: "app" } },
-              allow: { to: { element: { type: ["db", "ml"] } } },
+              allow: { to: { element: { type: ["db", "ml", "pipeline"] } } },
+            },
+            {
+              from: { element: { type: "pipeline" } },
+              allow: { to: { element: { type: "db" } } },
             },
             {
               from: { element: { type: "core" } },
@@ -108,7 +113,7 @@ export default defineConfig(
             },
             // The last matching policy wins, so this one also covers the tests above.
             {
-              from: { element: { type: ["app", "core", "ml"] } },
+              from: { element: { type: ["app", "core", "ml", "pipeline"] } },
               disallow: { to: { module: { origin: "external", source: prismaPackages } } },
               message: "Only packages/db may import Prisma.",
             },

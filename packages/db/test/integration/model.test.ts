@@ -84,7 +84,7 @@ test("what belongs to an event disappears with it; its source events stay", asyn
   const event = await createEvent();
   const eventId = event.id;
   const { startsAt, endsAt } = concert;
-  await createSourceEventRepository(client).assign([first.id], eventId);
+  await createSourceEventRepository(client).assign([{ id: first.id, eventId }]);
   await db().EventOccurrence.create({ eventId, startsAt, endsAt });
   await db().EventCorrection.create({ eventId, field: "title", value: "Jazz concert" });
   const embedding = await db().EventEmbedding.create({
