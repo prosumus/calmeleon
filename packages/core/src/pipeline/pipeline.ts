@@ -2,6 +2,7 @@ import {
   findDuplicates,
   type Decision,
   type PossibleDuplicate,
+  type SimilarPair,
 } from "../duplicates/find-duplicates.ts";
 import type { SourceEvent } from "../events/source-event.ts";
 import { expandSeries, type SeriesWindow } from "../series/expand-series.ts";
@@ -37,6 +38,8 @@ export interface PipelineInput {
   units: Iterable<string>;
   ruleSet: RuleSet;
   decisions: readonly Decision[];
+  /** What the language model finds similar. It only adds to the possible duplicates. */
+  similar?: readonly SimilarPair[];
   /** Within it, series are compared date by date. See `occurrenceWindow`. */
   window: SeriesWindow;
 }
@@ -77,6 +80,7 @@ export function runPipeline(input: PipelineInput): PipelineResult {
     Array.from(items.values(), (item) => toCandidate(item, (event) => expandSeries(event, window))),
     ruleSet.duplicates ?? [],
     decisions,
+    input.similar,
   );
   return {
     events: groups.map((group) => mergeItems(group.map(({ id }) => items.get(id)!))),

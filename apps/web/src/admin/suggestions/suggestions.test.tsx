@@ -83,3 +83,13 @@ test.each<[string, Partial<SuggestionState>, string[]]>([
   const html = render([], [state(changes)]);
   for (const text of expected) expect(html).toContain(text);
 });
+
+test("admins see what the model adds to the search for duplicates, without limits", () => {
+  const html = render([], [state({ kind: "duplicate", isShown: true })]);
+  expect(html).toContain(texts.settings.onReviewList);
+  expect(html).toContain("waren 3 dieselbe Veranstaltung und 1 verschiedene");
+  expect(html).not.toContain(texts.settings.requiredDecisions);
+  expect(render([], [state({ kind: "duplicate", isEnabled: false })])).toContain(
+    texts.settings.off,
+  );
+});

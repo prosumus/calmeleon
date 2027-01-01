@@ -1,4 +1,10 @@
-import { occurrenceWindow, unitPaths, type PipelineInput, type RuleSet } from "@calmeleon/core";
+import {
+  type SimilarPair,
+  occurrenceWindow,
+  unitPaths,
+  type PipelineInput,
+  type RuleSet,
+} from "@calmeleon/core";
 import type { Repositories, StoredSourceEvent } from "@calmeleon/db";
 
 /** What an installation without an active rule set uses: every event is published as it is. */
@@ -44,6 +50,26 @@ export async function loadInput(repositories: Repositories, now: Date): Promise<
       verdict,
       decidedAt: updatedAt.toISOString(),
     })),
+    similar: await loadSimilar(repositories, stored),
     window: occurrenceWindow(now.toISOString()),
   };
+}
+
+/** The pairs of published events that the language model finds similar, as source events. */
+async function loadSimilar(
+  { suggestions, suggestionSettings }: Repositories,
+  stored: readonly StoredSourceEvent[],
+): Promise<SimilarPair[]> {
+  if (!(await suggestionSettings.get("duplicate")).isEnabled) return [];
+  // One source event stands for all that were merged. It has to be the same one in every run.
+  const main = new Map<string, string>();
+  for (const { id, eventId, event } of stored) {
+    if (!eventId || event.recurrenceId !== null) continue;
+    const known = main.get(eventId);
+    if (known === undefined || id < known) main.set(eventId, id);
+  }
+  return (await suggestions.listOpen("duplicate")).flatMap(({ eventId, value }) => {
+    const [firstId, secondId] = [main.get(eventId), main.get(value)];
+    return firstId && secondId ? [{ firstId, secondId }] : [];
+  });
 }

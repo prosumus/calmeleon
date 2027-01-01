@@ -73,7 +73,11 @@ test("a decision takes effect at once, and so does undoing it", async () => {
   expect(await publishedTitles()).toHaveLength(3);
   expect((await listPossibleDuplicates(db, admin, 50)).count).toBe(1);
   const [decision] = (await listDecisions(db, admin, 50)).items;
-  expect(decision).toMatchObject({ verdict: "same", decidedById: admin.userId });
+  expect(decision).toMatchObject({
+    verdict: "same",
+    reason: concert!.reason,
+    decidedById: admin.userId,
+  });
 
   await undoDecision(db, admin, { decisionId: decision!.id }, now);
   expect(await publishedTitles()).toEqual(before);

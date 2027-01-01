@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { setImmediate as breathe } from "node:timers/promises";
 
 import type { Database, EventVector, LabelledEvent, SuggestionInput } from "@calmeleon/db";
 import {
@@ -11,6 +10,8 @@ import {
   type Quality,
   suggestLabels,
 } from "@calmeleon/ml";
+
+import { runInSteps } from "./run-in-steps.ts";
 
 /** The kinds that give an event a label. */
 const kinds = ["unit", "category"] as const;
@@ -63,10 +64,10 @@ export async function updateSuggestions(
     const state = fingerprint([model, setting.requiredDecisions, setting.requiredPrecision], data);
     if (done.get(kind) === state) continue;
 
-    const quality = await run(measure(data.decisions, data.examples), signal);
+    const quality = await runInSteps(measure(data.decisions, data.examples), signal);
     await database.suggestionSettings.setQuality(kind, quality, now);
     const isShown = isGoodEnough(quality, setting);
-    const wanted = isShown ? await run(suggestForAll(data), signal) : [];
+    const wanted = isShown ? await runInSteps(suggestForAll(data), signal) : [];
     await database.suggestions.replaceOpen(kind, model, wanted);
     done.set(kind, state);
     updates.push({ kind, ...quality, isShown, open: wanted.length });
@@ -146,19 +147,6 @@ function* suggestForAll({
     }
   }
   return wanted;
-}
-
-/** Runs a long calculation in small steps, so that the worker stays responsive. */
-async function run<Result>(
-  calculation: Generator<undefined, Result>,
-  signal: AbortSignal,
-): Promise<Result> {
-  for (;;) {
-    signal.throwIfAborted();
-    const step = calculation.next();
-    if (step.done) return step.value;
-    await breathe();
-  }
 }
 
 function fingerprint(settings: unknown[], data: SuggestionData): string {

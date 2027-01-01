@@ -119,3 +119,5 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 111 | 2027-01-01 | Suggestions come from the most similar events (a weighted vote), not from a trained classifier | Proposed | Every decision counts at once, new units need no training, and each suggestion can name its reasons |
 | 112 | 2027-01-01 | The quality of suggestions is measured only on decisions by people | Proposed | Measured on what rules assign, it would show how well the model copies the rules. Suggestions therefore start late |
 | 113 | 2027-01-01 | An accepted suggestion is stored as a correction | Proposed | It survives syncs, can be undone and is logged without a second mechanism |
+| 114 | 2027-01-01 | Pairs that only the language model finds similar go through the pipeline, which adds them to the review list after rules and decisions | Proposed | One place decides about duplicates, and the model cannot merge anything |
+| 115 | 2027-01-01 | Duplicates found by the model are shown without a quality limit, and decisions store why a pair was listed | Proposed | The model finds pairs that no rule lists, so only decisions on them show what it adds |

@@ -60,6 +60,7 @@ export async function decideDuplicate(
     const { id } = await repositories.matchDecisions.decide({
       sourceEventIds: [pair.firstId, pair.secondId],
       verdict,
+      reason: pair.reason,
       decidedById: access.userId,
     });
     await record(repositories, access, `duplicate.${verdict}`, id, pair);
