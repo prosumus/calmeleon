@@ -9,6 +9,8 @@ catalog:
 
 # Install scripts of dependencies. None is needed: prebuilt files or fallbacks exist for all.
 allowBuilds:
+  "@parcel/watcher": false
+  "@swc/core": false
   cpu-features: false
   esbuild: false
   protobufjs: false

@@ -1,12 +1,37 @@
+import "./globals.css";
+
 import type { Metadata } from "next";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
-export const metadata: Metadata = { title: "calmeleon" };
+import { ClientRouter } from "../src/components/client-router.tsx";
+import { SiteHeader } from "../src/components/site-header.tsx";
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("app");
+  const name = t("name");
+  return { title: { default: name, template: `%s – ${name}` }, description: t("description") };
+}
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const t = await getTranslations("app");
   return (
-    <html lang="de">
-      <body>{children}</body>
+    <html lang={await getLocale()}>
+      <body className="min-h-dvh bg-background text-foreground">
+        <NextIntlClientProvider>
+          <ClientRouter>
+            <a
+              href="#content"
+              className="sr-only rounded-xl bg-surface px-4 py-3 focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10"
+            >
+              {t("skipToContent")}
+            </a>
+            <SiteHeader />
+            <div className="mx-auto max-w-7xl px-4 py-8">{children}</div>
+          </ClientRouter>
+        </NextIntlClientProvider>
+      </body>
     </html>
   );
 }

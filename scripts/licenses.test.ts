@@ -22,10 +22,12 @@ test("an exception covers one package with one licence only", () => {
   const report = {
     "LGPL-3.0-or-later": [...pkg("@img/sharp-libvips-linux-x64"), ...pkg("other")],
     "GPL-3.0-only": pkg("caniuse-lite"),
+    "Public Domain": [...pkg("jsonify"), ...pkg("other")],
   };
 
   expect(findRefused(report)).toEqual([
     "other@1.0.0 (LGPL-3.0-or-later)",
     "caniuse-lite@1.0.0 (GPL-3.0-only)",
+    "other@1.0.0 (Public Domain)",
   ]);
 });

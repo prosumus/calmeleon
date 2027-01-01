@@ -64,6 +64,7 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 | Graphical rule editor | `react-querybuilder`, `@react-querybuilder/dnd`, see [rules](rules.md#graphical-editor) | yes |
 | Custom expressions in rules | `@marcbachmann/cel-js`, see [rules](rules.md#custom-code-for-special-cases) | yes |
 | Forms, filter state in the URL | `react-hook-form`, `nuqs` | no |
+| Finding hard-coded UI texts, missing and unused message keys | `eslint-plugin-i18next`, `@lingual/i18n-check` | yes |
 | Logs, metrics | `pino`, `@prometheus-io/client` | `pino` only |
 | Import boundaries between packages | `eslint-plugin-boundaries` | yes |
 
@@ -211,9 +212,25 @@ All ICS links are views of the same cleaned and merged events. Each link has its
 | Administration | Events with corrections, sources with run history, organisation tree, graphical rule editor with preview, duplicate review, suggestions, published calendars, users, rights and tokens |
 
 - HeroUI 3 components with Tailwind for layout. HeroUI 3 works without a provider component and differs from version 2, which most examples online still show.
+- HeroUI links and menus change the page through the Next.js router, which `ClientRouter` in the root layout hands to them.
+- Colours that differ from HeroUI are set in `apps/web/app/globals.css`. There is only a light theme so far.
 - Accessibility target is WCAG 2.2 AA, checked automatically in the end-to-end tests.
 
-**Languages.** Every UI text lives in `apps/web/messages/de.json` and is read through next-intl. Hard-coded texts fail the lint step. Dates and numbers go through next-intl's formatters. Adding a language then means a second message file, a way to pick the locale, and the decision whether it shows in the URL. Event content is not translated.
+**Administration areas.** Each area has a folder in `apps/web/app/admin` and a block under `admin.areas` in the message file. `apps/web/src/admin/areas.ts` lists them in the order of the navigation. Areas without a feature yet show a placeholder. Until login exists, the administration is open to everyone and therefore must not show or change any data.
+
+| Folder | Area |
+|---|---|
+| `events` | Published events and corrections |
+| `duplicates` | Duplicate review |
+| `suggestions` | Suggestions |
+| `calendars` | Published calendars |
+| `sources` | Sources and run history |
+| `units` | Organisation tree |
+| `rules` | Rule editor and preview |
+| `users` | Users and rights |
+| `api-tokens` | API tokens |
+
+**Languages.** Every UI text lives in `apps/web/messages/de.json` and is read through next-intl. Hard-coded texts fail the lint step, missing and unused keys fail a test, and unknown keys fail the type check. Dates and numbers go through next-intl's formatters with the named formats in `apps/web/src/i18n/formats.ts`, in the time zone `Europe/Berlin`. Adding a language then means a second message file, a way to pick the locale, and the decision whether it shows in the URL. Event content is not translated.
 
 ## Security
 

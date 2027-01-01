@@ -2,6 +2,7 @@ import eslint from "@eslint/js";
 import next from "@next/eslint-plugin-next";
 import prettier from "eslint-config-prettier";
 import boundaries from "eslint-plugin-boundaries";
+import i18next from "eslint-plugin-i18next";
 import reactHooks from "eslint-plugin-react-hooks";
 import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
@@ -13,6 +14,17 @@ const prismaPackages = ["prisma", "prisma/**", "@prisma/*", "@prisma/*/**"];
 
 /** An import by package name, including its subpaths. */
 const withSubpaths = (names: string[]) => names.flatMap((name) => [name, `${name}/**`]);
+
+/** JSX attributes whose value people see or hear. */
+const textAttributes = [
+  "alt",
+  "aria-(label|description|roledescription|valuetext|placeholder)",
+  "description",
+  "errorMessage",
+  "label",
+  "placeholder",
+  "title",
+];
 
 const tests = ["**/*.test.{ts,tsx}", "**/test/**/*.{ts,tsx}"];
 
@@ -123,6 +135,38 @@ export default defineConfig(
     files: ["apps/web/**/*.{ts,tsx}"],
     extends: [next.configs["core-web-vitals"], reactHooks.configs.flat["recommended-latest"]],
     settings: { next: { rootDir: "apps/web" } },
+  },
+  {
+    name: "calmeleon/ui-texts",
+    files: ["apps/web/**/*.{ts,tsx}"],
+    ignores: tests,
+    plugins: { i18next },
+    rules: {
+      "i18next/no-literal-string": [
+        "error",
+        {
+          mode: "jsx-only",
+          "jsx-attributes": { include: textAttributes },
+          "should-validate-template": true,
+          message: "UI texts belong in apps/web/messages/de.json.",
+        },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "ExportNamedDeclaration VariableDeclarator[id.name='metadata']",
+          message: "Export generateMetadata and take the texts from apps/web/messages/de.json.",
+        },
+        {
+          selector: "MemberExpression[property.name=/^toLocale(Date|Time)?String$/]",
+          message: "Use the formatter of next-intl and the formats in src/i18n/formats.ts.",
+        },
+        {
+          selector: "MemberExpression[object.name='Intl']",
+          message: "Use the formatter of next-intl and the formats in src/i18n/formats.ts.",
+        },
+      ],
+    },
   },
 
   prettier,
