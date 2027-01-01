@@ -1,1 +1,3 @@
 * text=auto eol=lf
+# ICS lines end in CRLF by standard, and tests depend on the exact bytes.
+*.ics -text
