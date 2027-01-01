@@ -26,7 +26,7 @@ interface FormProps {
 
 /** A form about the login: its fields, a button and what came of it. */
 function Form({ action, values = {}, submit, success, children }: FormProps) {
-  const t = useTranslations("login.errors");
+  const t = useTranslations("login");
   const [state, formAction] = useActionState(action, {});
   return (
     <form action={formAction} className="grid justify-items-start gap-4">
@@ -36,7 +36,7 @@ function Form({ action, values = {}, submit, success, children }: FormProps) {
       {typeof children === "function" ? children(state) : children}
       {state.error && (
         <p role="alert" className="text-danger">
-          {t(state.error, { min: MIN_LENGTH, max: MAX_LENGTH })}
+          {t(`errors.${state.error}`, { min: MIN_LENGTH, max: MAX_LENGTH })}
         </p>
       )}
       {state.isDone && success && <p role="status">{success}</p>}
