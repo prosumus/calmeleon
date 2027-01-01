@@ -41,7 +41,15 @@ export function EventDetails({ details, date, now }: EventDetailsProps) {
   };
   const rows: [string, ReactNode][] = [
     [t("event.when"), when(shown)],
-    [t("event.where"), event.location],
+    [t("event.where"), event.fullWhere],
+    [
+      t("event.map"),
+      event.place?.mapUrl != null && (
+        <Link href={event.place.mapUrl} rel={linkOptions.rel}>
+          {t("event.openMap")}
+        </Link>
+      ),
+    ],
     [t("event.unit"), unit?.name],
     [t("event.organizer"), event.organizerName],
     [t("event.categories"), event.categories.join(", ")],

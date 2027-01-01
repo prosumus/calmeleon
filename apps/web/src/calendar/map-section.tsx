@@ -32,14 +32,14 @@ export function MapSection({ content, isFiltered }: { content: MapContent; isFil
             count: events.length,
           }))}
           details={Object.fromEntries(
-            locations.map(({ id, name, address, events }) => [
+            locations.map(({ id, kind, name, address, events }) => [
               id,
               <section key={id} aria-labelledby={`location-${id}`}>
                 <h2 id={`location-${id}`} className="text-lg font-semibold">
                   {name}
                 </h2>
                 {address !== null && <p className="whitespace-pre-line">{address}</p>}
-                <p className="text-muted">{t("organisation")}</p>
+                {kind === "organisation" && <p className="text-muted">{t("organisation")}</p>}
                 <EventRows events={events} />
               </section>,
             ]),
@@ -89,7 +89,7 @@ function EventRow({ event, occurrence, more }: LocatedEvent) {
         {t("event.date", { day, time: time(key, { start, end }) })}
         {more > 0 && ` ${t("map.more", { count: more })}`}
       </p>
-      {event.location !== null && <p>{event.location}</p>}
+      {event.where !== null && event.where !== event.place?.label && <p>{event.where}</p>}
     </>
   );
 }

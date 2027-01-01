@@ -130,6 +130,9 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 122 | 2027-01-01 | A place is assigned only if it is certain; the rest waits for an admin with a suggestion | Proposed | A wrong place sends people to the wrong building, and nobody would notice it in a long list |
 | 123 | 2027-01-01 | One decision counts for all events with the same text | Proposed | Feeds repeat the same few texts |
 | 124 | 2027-01-01 | Places are found by their names in the text, without the language model | Proposed | Names and house numbers need exact words; the result can be explained and is the same in every run |
+| 125 | 2027-01-01 | The coordinates of places and a link to Google Maps are public, in the website, the REST API and the ICS links | Given | |
+| 126 | 2027-01-01 | The place replaces the text of the source where people read it, which is added if it says more | Proposed | All events at a place look the same, and hints such as "back entrance" are not lost |
+| 127 | 2027-01-01 | The link to the map is also in the description of ICS events | Proposed | Most calendar programs ignore the link that belongs to `LOCATION` |
 | 128 | 2027-01-01 | The public calendar has a map from OpenFreeMap; an event without a place is shown at the address of its organisation | Given | |
 | 129 | 2027-01-01 | The map uses `maplibre-gl` directly, without a React wrapper | Proposed | One component uses it, and `@vis.gl/react-maplibre` brings an alpha version of another library |
 | 130 | 2027-01-01 | The map loads when a visitor opens its view, without asking first; the page says what is transferred | Proposed | Opening the map is a choice already, and no other page contacts OpenFreeMap |

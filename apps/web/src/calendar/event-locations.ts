@@ -1,5 +1,5 @@
-import { nearestPosition } from "@calmeleon/core";
-import type { OrgUnit } from "@calmeleon/db";
+import { nearestPosition, toPosition } from "@calmeleon/core";
+import type { OrgUnit, PublicEvent } from "@calmeleon/db";
 
 import type { CalendarEntry } from "./load-calendar.ts";
 
@@ -13,7 +13,7 @@ export interface LocatedEvent extends CalendarEntry {
 export interface EventLocation {
   id: string;
   /** What the address belongs to. That of an organisation stands in for an unknown venue. */
-  kind: "organisation";
+  kind: "place" | "organisation";
   name: string;
   address: string | null;
   latitude: number;
@@ -29,8 +29,8 @@ export interface EventLocations {
 }
 
 /**
- * Says where events are on the map: at the address of their organisation, or else of the nearest
- * one above it that has coordinates. Takes dates by start, and has each event once.
+ * Says where events are on the map: at their place, or else at the address of their organisation or
+ * of the nearest one above it that has coordinates. Takes dates by start, and has each event once.
  */
 export function locateEvents(
   dates: readonly CalendarEntry[],
@@ -41,18 +41,29 @@ export function locateEvents(
   const missing: LocatedEvent[] = [];
   for (const [first, ...others] of Map.groupBy(dates, ({ event }) => event.id).values()) {
     const located = { ...first!, more: others.length };
-    const unit = nearestPosition(located.event.unitId, byId);
-    if (!unit) {
+    const found = findLocation(located.event, byId);
+    if (!found) {
       missing.push(located);
       continue;
     }
-    const { id, name, address, latitude, longitude } = unit;
-    const location = locations.get(id) ?? {
-      ...{ id, kind: "organisation", name, address, latitude, longitude },
-      events: [],
-    };
+    const location = locations.get(found.id) ?? { ...found, events: [] };
     location.events.push(located);
-    locations.set(id, location);
+    locations.set(found.id, location);
   }
   return { locations: [...locations.values()], missing };
+}
+
+function findLocation(
+  { place, unitId }: PublicEvent,
+  units: ReadonlyMap<string, OrgUnit>,
+): Omit<EventLocation, "events"> | null {
+  const position = place && toPosition(place);
+  if (position) {
+    const { id, label, address } = place;
+    return { id, kind: "place", name: label, address, ...position };
+  }
+  const unit = nearestPosition(unitId, units);
+  if (!unit) return null;
+  const { id, name, address, latitude, longitude } = unit;
+  return { id, kind: "organisation", name, address, latitude, longitude };
 }

@@ -7,7 +7,7 @@ import {
   type Repositories,
 } from "@calmeleon/db";
 
-import { unitLabels } from "../admin/unit-labels.ts";
+import { treeLabels, unitLabels } from "../admin/unit-labels.ts";
 import { type Change, changesOf } from "./changes.ts";
 import { NameTakenError, NotFoundError } from "./errors.ts";
 
@@ -45,12 +45,13 @@ export const listCalendarChanges = (
   calendar: PublishedCalendar,
 ): Promise<Change[]> => changesOf(database, "PublishedCalendar", calendar);
 
-/** A value of a filter with its name. Without one, the unit or source was deleted. */
+/** A value of a filter with its name. Without one, the unit, source or place was deleted. */
 export type FilterChoice = [value: string, label: string | null];
 
 export interface FilterChoices {
   units: FilterChoice[];
   sources: FilterChoice[];
+  places: FilterChoice[];
   categories: FilterChoice[];
 }
 
@@ -64,9 +65,10 @@ export async function listFilterChoices(
   filter: EventFilter,
   now: Date,
 ): Promise<FilterChoices> {
-  const [units, sources, categories] = await Promise.all([
+  const [units, sources, places, categories] = await Promise.all([
     database.orgUnits.list(),
     database.sources.list(),
+    database.places.list(),
     database.publicEvents.listCategories(now),
   ]);
   const withValues = (choices: FilterChoice[], values: string[], isName = false) => {
@@ -88,6 +90,10 @@ export async function listFilterChoices(
         )
         .map(({ id, name }): FilterChoice => [id, name]),
       wantedSources,
+    ),
+    places: withValues(
+      [...treeLabels(places)],
+      [...(filter.place ?? []), ...(filter["-place"] ?? [])],
     ),
     categories: withValues(
       categories.map((name): FilterChoice => [name, name]),

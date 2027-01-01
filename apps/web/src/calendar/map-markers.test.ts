@@ -2,20 +2,23 @@ import { expect, test } from "vitest";
 
 import { boundsOf, type MapLocation, toMarkers } from "./map-markers.ts";
 
-const location = (id: string, latitude: number, longitude: number, count = 1): MapLocation => ({
-  ...{ id, latitude, longitude, count },
-  kind: "organisation",
-});
+const location = (
+  id: string,
+  latitude: number,
+  longitude: number,
+  count = 1,
+  kind: MapLocation["kind"] = "organisation",
+): MapLocation => ({ id, kind, latitude, longitude, count });
 
 test("locations with the same position share a marker", () => {
   const markers = toMarkers([
     location("a", 50, 8, 2),
     location("b", 51, 9),
-    location("c", 50, 8, 3),
+    location("c", 50, 8, 3, "place"),
   ]);
 
   expect(markers).toEqual([
-    { id: "50,8", latitude: 50, longitude: 8, locationIds: ["a", "c"], count: 5, venues: 0 },
+    { id: "50,8", latitude: 50, longitude: 8, locationIds: ["a", "c"], count: 5, venues: 3 },
     { id: "51,9", latitude: 51, longitude: 9, locationIds: ["b"], count: 1, venues: 0 },
   ]);
 });

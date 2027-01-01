@@ -13,11 +13,12 @@ import { ViewSwitch } from "./view-switch.tsx";
 
 /** The public calendar: the filter, and below it the list, the month or the map. */
 export function CalendarView({ page }: { page: CalendarPage }) {
-  const { state, filterQuery, units, categories, calendars, content } = page;
+  const { state, filterQuery, units, places, categories, calendars, content } = page;
   return (
     <>
       <FilterBar
         units={units.map(({ path, label }) => ({ id: path, label }))}
+        places={places}
         categories={categories.map((name) => ({ id: name, label: name }))}
       />
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">

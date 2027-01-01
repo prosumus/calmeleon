@@ -12,15 +12,24 @@ interface Option {
 }
 
 /** The fields that choose events. Everything they hold is in the address. */
-export function FilterBar({ units, categories }: { units: Option[]; categories: Option[] }) {
+export function FilterBar({
+  units,
+  places,
+  categories,
+}: {
+  units: Option[];
+  places: Option[];
+  categories: Option[];
+}) {
   const t = useTranslations("calendar.filter");
   // `shallow` is off, because the server chooses the events.
   const [state, setState] = useQueryStates(viewParsers, { shallow: false, history: "push" });
   const filter = filterOf(state);
-  const names = new Map(units.map(({ id, label }) => [id, label]));
+  const names = new Map([...units, ...places].map(({ id, label }) => [id, label]));
   const excluded = [
     ...state["-unit"].map((path) => names.get(path) ?? path),
     ...state["-category"],
+    ...state["-place"].map((id) => names.get(id) ?? id),
     ...state["-location"],
     ...state["-q"],
   ];
@@ -30,16 +39,18 @@ export function FilterBar({ units, categories }: { units: Option[]; categories: 
       { [field]: text === "" ? null : [text], cursor: null },
       { history: "replace", limitUrlUpdates: debounce(text === "" ? 0 : 400) },
     );
-  const choose = (field: "unit" | "category") => (values: string[]) =>
+  const choose = (field: "unit" | "category" | "place") => (values: string[]) =>
     void setState({ [field]: values.length === 0 ? null : values, cursor: null });
   const reset = () =>
     void setState({
       unit: null,
       category: null,
+      place: null,
       location: null,
       q: null,
       "-unit": null,
       "-category": null,
+      "-place": null,
       "-location": null,
       "-q": null,
       cursor: null,
@@ -48,7 +59,7 @@ export function FilterBar({ units, categories }: { units: Option[]; categories: 
   return (
     <search
       aria-label={t("label")}
-      className="mb-6 grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4"
+      className="mb-6 grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3"
     >
       <TextFilter
         label={t("q")}
@@ -61,6 +72,15 @@ export function FilterBar({ units, categories }: { units: Option[]; categories: 
         value={state.location[0] ?? ""}
         onChange={changeText("location")}
       />
+      {(places.length > 0 || state.place.length > 0) && (
+        <ChoiceFilter
+          label={t("place")}
+          placeholder={t("all")}
+          options={places}
+          value={state.place}
+          onChange={choose("place")}
+        />
+      )}
       <ChoiceFilter
         label={t("unit")}
         placeholder={t("all")}

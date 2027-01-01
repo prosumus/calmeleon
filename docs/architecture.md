@@ -271,10 +271,11 @@ Base path `/api/v1`, JSON, described by an OpenAPI document at `/api/v1/openapi.
 | Endpoint | Access | Purpose |
 |---|---|---|
 | `GET /events`, `GET /events/{id}` | public | Filter by `from`, `to`, `calendar` and the [filter fields](#filters-and-ics-links) |
-| `GET /units`, `GET /calendars` | public | Organisation tree, published calendars |
+| `GET /units`, `GET /places`, `GET /calendars` | public | Organisation tree, places, published calendars |
 | `PATCH /events/{id}`, `DELETE /events/{id}/corrections/{field}` | editor | Correct an event, undo a correction |
 | `/sources`, `/sources/{id}`, `POST /sources/{id}/sync`, `GET /sources/{id}/runs` | editor | Manage and trigger sources |
 | `POST /units`, `/units/{id}` (write) | editor | Manage units |
+| `POST /places`, `/places/{id}` (write) | admin | Manage places |
 | `/rule-sets`, `POST /rule-sets/{id}/preview`, `POST /rule-sets/{id}/activate` | admin | Edit, test and activate rules |
 | `GET /matches`, `POST /matches/{id}/decision` | editor | Review duplicates |
 | `GET /suggestions`, `POST /suggestions/{id}/decision` | editor | Accept or reject suggestions |
@@ -284,7 +285,8 @@ Base path `/api/v1`, JSON, described by an OpenAPI document at `/api/v1/openapi.
 
 - "Editor" always means: with rights on the unit concerned, as defined in the [concept](concept.md#roles-and-rights). Without them a change is answered with `403`, and reading with `404`. Administration lists contain only what the user may edit.
 - `GET /events` has one entry for each date on which an event takes place, by start, within the [stored window](#sync-pipeline). `from` and `to` are days or moments. All dates of a series have the `id` of the series; a changed date is an event of its own with `seriesId`.
-- Long lists use cursor pagination (`limit`, `cursor`, `nextCursor`). `/units` and `/calendars` answer with everything.
+- An event has its managed `place` with the address, the coordinates and a link to a map, next to `location`, which is what the source wrote.
+- Long lists use cursor pagination (`limit`, `cursor`, `nextCursor`). `/units`, `/places` and `/calendars` answer with everything.
 - Answers have an `ETag` and may be stored, but not used without asking again, because an event can become private at any time.
 - Errors use `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)) with a stable `code`. Messages are in English; the UI translates by code.
 - Writes need a login session or an API token. `requireCaller` in `apps/web/src/api/caller.ts` checks this before anything else. With a session, the `Origin` has to be the website itself, because browsers add the cookie by themselves.
@@ -307,20 +309,23 @@ All ICS links are views of the same cleaned and merged events. Each link has its
 | `unit` | Organisation or sub-unit, including everything below it |
 | `category` | Category of the event |
 | `source` | Source the event came from; only in published calendars |
-| `location` | Text in the place |
+| `place` | Managed place, including everything inside of it |
+| `location` | Text in what the source wrote, or in a name or the address of the managed place |
 | `q` | Text in title or description |
 
 - Several values in one field mean "or", different fields mean "and". Every field can also exclude: `-unit`, `-category` and so on.
 - The website, the REST API and both kinds of link use the same filter code, so the same filter always gives the same events.
 - Changing the filter of a published calendar keeps its link. Events that no longer match disappear from it.
-- An unknown field or unit is an error, not an empty or unfiltered calendar. A category without events is not an error, because categories come from the feeds and can be missing for a while.
+- An unknown field, unit or place is an error, not an empty or unfiltered calendar. A category without events is not an error, because categories come from the feeds and can be missing for a while.
 - Texts are compared without regard to case, and ß equals ss. `category` must be the whole name; `location` and `q` also find parts of words.
 
-The filter is defined in `packages/core/src/filter`. Stored filters hold the IDs of units and sources, so that they survive a new name; addresses hold the paths of units. `publicEvents` in `packages/db` evaluates filters in SQL. In a trial with 50,000 events a page took about 0.3 seconds, and 0.9 with a search in all texts.
+The filter is defined in `packages/core/src/filter`. Stored filters hold the IDs of units, sources and places, so that they survive a new name; addresses hold the paths of units and the IDs of places. `publicEvents` in `packages/db` evaluates filters in SQL. In a trial with 50,000 events a page took about 0.3 seconds, and 0.9 with a search in all texts.
 
 **What is public.** `publicEvents` is the only way to the events for the website, the API and the ICS links. It leaves out an event if it is withdrawn or not public, if one of its sources has no `publishPermission`, or if the series it belongs to is left out.
 
-**ICS output.** `writeFeed` in `packages/core` writes the file, and `apps/web/src/api/feeds.ts` answers the links. Feeds support `ETag`. The organisation path is given in `CATEGORIES` and in `X-CALMELEON-UNIT`, since ICS has no standard field for it. Events marked `PRIVATE` or `CONFIDENTIAL` are never published. Cancelled events stay in the feed as `STATUS:CANCELLED` so that subscribers are told.
+**Places in public.** `createPlaceDirectory` in `packages/core/src/places/public-place.ts` prepares a place for everybody: the names up to the town, and the address, the coordinates and the link of the nearest place around it that has them. Without a stored link it makes one that searches the coordinates or the address in Google Maps, which needs no key and sends nothing until somebody follows it. `publicEvents` adds the place to each event, and `where`, the line that people read: the place, and in brackets what the source wrote if that says more. If only the town is known, the text of the source is shown.
+
+**ICS output.** `writeFeed` in `packages/core` writes the file, and `apps/web/src/api/feeds.ts` answers the links. Feeds support `ETag`. The organisation path is given in `CATEGORIES` and in `X-CALMELEON-UNIT`, since ICS has no standard field for it. `LOCATION` has the place with its address, `GEO` its coordinates. The link to the map is the `ALTREP` of `LOCATION` and, because few programs show that, also at the end of the description. Events marked `PRIVATE` or `CONFIDENTIAL` are never published. Cancelled events stay in the feed as `STATUS:CANCELLED` so that subscribers are told.
 
 - A feed has the events of the stored window, like the API. A series comes as a whole, with its rule and its changed occurrences.
 - The `UID` is the `id` of the event in the API. A changed occurrence has the `UID` of its series and a `RECURRENCE-ID`. If the filter selects only the changed occurrence, the feed has it without the series.
@@ -353,7 +358,8 @@ In a trial with 50,000 events, a feed with a thirtieth of them took 1 second and
 
 **Map.** It shows every event from today on once, with its next date. `locateEvents` in `apps/web/src/calendar/event-locations.ts` decides where.
 
-- The address of the event's organisation counts, or else that of the nearest organisation above it that has coordinates. The page says that it is the address of the organisation, and its circle is white. It is only shown there and never stored as the place of the event.
+- The place of the event counts if it has coordinates; a room has those of its building. Its circle is filled.
+- Otherwise the address of the event's organisation counts, or that of the nearest organisation above it that has coordinates. The page says that it is the address of the organisation, and its circle is white. It is only shown there and never stored as the place of the event.
 - Events with the same position share a circle, and circles close to each other are grouped until the visitor zooms in.
 - The list beside the map has everything that is on it. Choosing a circle leaves only its events in the list. Keyboards and screen readers use the list, and it stays when the map fails.
 - Events without any position are counted and listed below the map.

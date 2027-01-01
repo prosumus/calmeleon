@@ -1,3 +1,4 @@
+import type { PublicPlace } from "@calmeleon/core";
 import type { PublicEvent } from "@calmeleon/db";
 import { expect, test } from "vitest";
 
@@ -14,8 +15,13 @@ const units = [
   unitRow("club", "Verein"),
 ];
 
-const entry = (id: string, unitId: string | null, day = "2027-03-01"): CalendarEntry => ({
-  event: { id, title: id, unitId, status: "confirmed", location: null } as PublicEvent,
+const entry = (
+  id: string,
+  unitId: string | null,
+  day = "2027-03-01",
+  place: Partial<PublicPlace> | null = null,
+): CalendarEntry => ({
+  event: { id, title: id, unitId, status: "confirmed", where: null, place } as PublicEvent,
   occurrence: {
     startsAt: `${day}T18:00:00Z`,
     endsAt: `${day}T19:00:00Z`,
@@ -36,6 +42,27 @@ test("an event is at the address of its organisation, or of the nearest one abov
     ["Stadt", ["b", "c"]],
   ]);
   expect(missing).toEqual([]);
+});
+
+test("the place of an event counts more than its organisation, if it has coordinates", () => {
+  const hall = { id: "hall", label: "Halle", address: "Ring 2", latitude: 52, longitude: 10 };
+  const located = locateEvents(
+    [
+      entry("Messe", "city", undefined, hall),
+      entry("Fest", "city", undefined, { ...hall, id: "town", latitude: null, longitude: null }),
+    ],
+    units,
+  );
+
+  expect(located.locations).toMatchObject([
+    { kind: "place", name: "Halle", address: "Ring 2", latitude: 52, longitude: 10 },
+    { kind: "organisation", name: "Stadt" },
+  ]);
+  const html = renderHtml(
+    <MapSection isFiltered content={{ view: "map", isComplete: true, ...located }} />,
+  );
+  expect(html).toContain("Halle");
+  expect(html.match(/Der Veranstaltungsort kann/g)).toHaveLength(1);
 });
 
 test("a series is there once, with its first date and the number of others", () => {

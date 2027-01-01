@@ -22,10 +22,12 @@ const values = parseAsNativeArrayOf(parseAsString);
 export const filterParsers = {
   unit: values,
   category: values,
+  place: values,
   location: values,
   q: values,
   "-unit": values,
   "-category": values,
+  "-place": values,
   "-location": values,
   "-q": values,
 };
