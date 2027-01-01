@@ -79,7 +79,8 @@ test("an editor sees and changes only the own units", async ({ browser, page }) 
   await expect(main.getByRole("link")).toHaveText(["Stadt › Musikschule"]);
   await expect(editor.getByRole("button", { name: "Anlegen" })).toHaveCount(0);
   await main.getByRole("link").click();
-  await expect(editor.getByRole("button", { name: "Speichern" })).toBeVisible();
+  await expect(editor.getByLabel("Kurzname").first()).toBeVisible();
+  await expect(editor.getByLabel("Koordinaten")).toBeVisible();
   await expect(editor.getByRole("button", { name: "Verschieben" })).toHaveCount(0);
   await expect(editor.getByRole("button", { name: "Organisation löschen" })).toHaveCount(0);
 

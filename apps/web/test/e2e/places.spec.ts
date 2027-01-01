@@ -38,7 +38,7 @@ test("an admin adds a town with a building and its rooms", async ({ page }) => {
   await expect(page.getByText("Diese Angabe ist nicht gültig.")).toBeVisible();
   await page.getByLabel("Koordinaten").fill("50.5, 11.25");
   await page.getByRole("button", { name: "Speichern" }).click();
-  await expect(page.getByText("Geändert: Straße und Hausnummer, Koordinaten")).toBeVisible();
+  await expect(page.getByText("Geändert: Adresse, Koordinaten")).toBeVisible();
   await expectAccessible(page);
   await page.setViewportSize({ width: 390, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
