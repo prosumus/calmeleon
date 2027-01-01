@@ -30,6 +30,7 @@ export async function addPossibleDuplicates(
       slug: `duplicates-${unit}`,
       name: unit === "city" ? "Stadtkalender" : "Kalender der Musikschule",
       url: "https://example.org/feed.ics",
+      enabled: false,
       ownerUnitId: units[unit],
       defaultUnitId: units[unit],
     });

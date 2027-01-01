@@ -1,9 +1,55 @@
+import type messages from "../../messages/de.json";
+
 /** The object of a request does not exist (any more). */
 export class NotFoundError extends Error {
   override name = "NotFoundError";
 }
 
-/** An admin tried to give up the own role, which could leave nobody to undo it. */
-export class OwnRoleError extends Error {
-  override name = "OwnRoleError";
+/** An admin tried to take the own access away, which could leave nobody to undo it. */
+export class OwnAccountError extends Error {
+  override name = "OwnAccountError";
+}
+
+/** Another user has this user name. */
+export class UsernameTakenError extends Error {
+  override name = "UsernameTakenError";
+}
+
+/** Key of the message in `login.errors`. */
+export type LoginErrorKey = keyof (typeof messages)["login"]["errors"];
+
+/** Somebody could not log in or set a password, for a reason they may know. */
+export class LoginError extends Error {
+  override name = "LoginError";
+  readonly key: LoginErrorKey;
+
+  constructor(key: LoginErrorKey) {
+    super(`The login failed: ${key}`);
+    this.key = key;
+  }
+}
+
+/** The short name is used already: by another source, or by another unit below the same parent. */
+export class NameTakenError extends Error {
+  override name = "NameTakenError";
+}
+
+/** The unit still has sub-units, sources or published calendars. */
+export class UnitInUseError extends Error {
+  override name = "UnitInUseError";
+}
+
+/** The active rules name the unit by its path, and would lose it. */
+export class UnitInRulesError extends Error {
+  override name = "UnitInRulesError";
+}
+
+/** A sync of the source is waiting or running already. */
+export class SyncBusyError extends Error {
+  override name = "SyncBusyError";
+}
+
+/** The latest run of the source does not wait for a confirmation (any more). */
+export class NotHeldError extends Error {
+  override name = "NotHeldError";
 }

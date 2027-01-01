@@ -71,6 +71,7 @@ describe("an editor", () => {
 
     ["the rules", { type: "RuleSet" }, []],
     ["users and rights", { type: "User" }, []],
+    ["the list of all changes", { type: "AuditLog" }, []],
     ["an own token", { type: "ApiToken", userId: "editor" }, actions],
     ["the token of somebody else", { type: "ApiToken", userId: "admin" }, []],
   ])("on %s", (_name, object, expected) => {
@@ -87,6 +88,7 @@ const everyObject: [string, ProtectedObject][] = [
   ["a pair with an unassigned event", duplicate("unit", null)],
   ["the rules", { type: "RuleSet" }],
   ["users and rights", { type: "User" }],
+  ["the list of all changes", { type: "AuditLog" }],
 ];
 
 test.each(everyObject)("an admin may do everything with %s", (_name, object) => {
@@ -102,6 +104,13 @@ test("an admin may end the token of somebody else, but not create one in their n
   expect(allowed(admin, { type: "ApiToken", userId: "editor" })).toEqual(
     actions.filter((action) => action !== "create"),
   );
+});
+
+test("everybody changes only the own password, admins too", () => {
+  for (const access of [editor, admin, nobody]) {
+    expect(allowed(access, { type: "Password", userId: access.userId })).toEqual(["update"]);
+    expect(allowed(access, { type: "Password", userId: "somebody else" })).toEqual([]);
+  }
 });
 
 test("moving something needs the right on both places", () => {

@@ -15,13 +15,16 @@ export interface Identity {
 export const hashApiToken = (secret: string) =>
   createHash("sha256").update(secret).digest("base64url");
 
-/** Reads the rights of a user. Nothing is cached, so that a withdrawn right ends at once. */
+/**
+ * Reads the rights of a user, or returns `null` for a locked one. Nothing is cached, so that a
+ * withdrawn right ends at once.
+ */
 export async function identityOf(database: Database, userId: string): Promise<Identity | null> {
   const [user, unitIds] = await Promise.all([
     database.users.get(userId),
     database.unitMemberships.listEditableUnitIds(userId),
   ]);
-  if (!user) return null;
+  if (!user || user.lockedAt) return null;
   const access = createAccess({ userId, isAdmin: user.role === "admin", unitIds });
   return { user, access };
 }

@@ -10,7 +10,7 @@ flowchart LR
   N --> V[Website]
   N --> F[ICS feeds]
   N --> A[REST API]
-  E[Editors] -->|OIDC login| N
+  E[Editors] -->|login| N
 ```
 
 ## Stack
@@ -61,7 +61,7 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 | YAML | `yaml` | yes |
 | Permissions | `@casl/ability` | yes |
 | Login | `better-auth` with `@prisma/orm-better-auth`, see above | yes |
-| Identity provider for tests and development | `oidc-provider` | yes |
+| Limits for failed logins | `rate-limiter-flexible`, with `ipaddr.js` for the addresses | yes |
 | Jobs, schedules, retries | `pg-boss` | yes |
 | Language model | `@huggingface/transformers` | yes |
 | Calendar month view | `@fullcalendar/react` | no |
@@ -141,13 +141,17 @@ After a sync, a separate job computes [suggestions](machine-learning.md). If it 
 | Anything but failed | After the source's interval |
 | Failed | After 5 minutes, then 10, 20, 40 and so on with each further failure, up to 6 hours. A source with a shorter interval starts with that, one with a longer interval ends with it |
 
-`queueSync` starts a sync at any other time, also for a paused source, and is where a confirmation of a held run goes. It returns `false` if a sync of that source is already waiting or running.
+`queueSync` starts a sync at any other time, also for a paused source, and is where a confirmation of a held run goes. It returns `false` if a sync of that source is already waiting or running. Editors use it with the buttons on the page of a source; a changed link or time zone uses it by itself.
 
 **Shutdown.** The worker stops downloads at once, and their jobs go back to the queue; a run that is already storing finishes. If a worker dies, its jobs are noticed by their missing heartbeat and run again after a minute or two. The unfinished run is then closed as `interrupted`.
 
 **Job queue.** pg-boss keeps its tables in the schema `pgboss` of the same database, and the worker creates and updates them when it starts. Prisma's migrations do not touch them.
 
-**Publishing.** Every sync that stored something queues a job for steps 4 to 6 (`queuePublish` in `apps/worker/src/publish/`). It always works on all events, because one new event can change which others belong together. Changes that come in while it waits share one run. It also runs at every start of the worker and once an hour, in case a worker died between storing and queueing, and for changed priorities. In a trial with 50,000 source events, half of them duplicates, a run without changes took 4 seconds, the first one 8, and one that changed all 25,000 published events 40; syncs wait for it before they store.
+**Jobs from the website.** `packages/db/src/job-queue.ts` holds what both processes agree on: the names of the queues, their data, `queueSync` and `queuePublish`. The website opens the queue with `openJobQueue`, which only sends. It never creates tables, runs schedules or does jobs. Until the worker has started once, and while the database is away, sending fails with `JobQueueUnavailableError`. What the user asked for directly then shows an error. A request that only follows a saved change goes through `ifPossible`, which logs the failure and lets the change stand, because the hourly run catches up.
+
+**Testing a link.** Before a source is saved, an editor can try its link. The website never fetches feeds itself: it queues a job in `test-feed`, the worker downloads and reads the file with the same code as a sync, stores nothing, and returns the number of events, the first few of them or the error. The website waits up to 45 seconds and then deletes the job, because the link can contain a private token.
+
+**Publishing.** Every sync that stored something queues a job for steps 4 to 6 (`queuePublish`, done in `apps/worker/src/publish/`). It always works on all events, because one new event can change which others belong together. Changes that come in while it waits share one run. It also runs at every start of the worker and once an hour, in case a worker died between storing and queueing. The website queues it after changes to a source or a unit that can affect published events. In a trial with 50,000 source events, half of them duplicates, a run without changes took 4 seconds, the first one 8, and one that changed all 25,000 published events 40; syncs wait for it before they store.
 
 **Identity.** Which stored event a result continues is decided by `assignEventIds`: of merged events the oldest stays, and a split one stays with the source event it was first made for (`originId`). An event without source events is *withdrawn*, not deleted: it keeps its ID and its corrections, and gets them back when the event returns or a merge is undone. Only events whose source was deleted are deleted.
 
@@ -208,7 +212,7 @@ Feeds often break the standard. What happens then:
 | `RuleSet` | Version of the rules | `version`, `document`, `status`, `activatedAt` |
 | `PublishedCalendar` | A named filter with its own ICS link; any number of them | `ownerUnitId`, `slug`, `name`, `filter`, `enabled` |
 | `UnitMembership` | Editing right of a user on a unit and everything below it | `userId` + `unitId` (unique), `grantedBy` |
-| `User`, `Session`, `Account`, `Verification` | Login, written by Better Auth | role, identity at the provider |
+| `User`, `Session`, `Account`, `Verification` | Users and login | `username` (unique), role, `lockedAt`, password hash, hash of a link |
 | `ApiToken`, `AuditLog` | Access for programs, traceability | token hash, actor, action |
 
 All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces. The models for corrections, calendars and suggestions have no repositories yet; they get them with the features that use them.
@@ -222,7 +226,7 @@ All models are defined in [`contract.prisma`](../packages/db/prisma/contract.pri
 - **Series.** A changed occurrence is an `Event` of its own with `seriesId` and `recurrenceId`.
 - **Corrections.** `sourceValue` is the value at the time of the correction, which shows later changes by the source. An empty `value` means that the editor cleared the field.
 - **Deleting.** A unit cannot be deleted while it has sub-units, sources or published calendars. A source takes its source events and runs with it. A deleted user's decisions and audit entries stay without a name.
-- `User`, `Session`, `Account` and `Verification` have the names and columns Better Auth expects.
+- `User`, `Session`, `Account` and `Verification` have the names and columns Better Auth expects. It insists on an e-mail address, so `User.email` holds one that cannot exist; never show or use it.
 
 Identifiers are UUIDs. An `Event` keeps its ID when its members change, as long as one of them remains, because that ID is the `UID` subscribers see.
 
@@ -302,6 +306,15 @@ All ICS links are views of the same cleaned and merged events. Each link has its
 | `rules` | Rule editor and preview |
 | `users` | Users and rights |
 | `api-tokens` | API tokens |
+| `audit-log` | The latest 200 changes by anybody, for admins |
+
+**Sources and organisations.** The service functions are in `apps/web/src/server/sources.ts` and `units.ts`.
+
+- The page of a source shows its state, the last 20 runs, the next events and its changes. While a sync is under way it refreshes itself.
+- A held run shows how many events would vanish, and a button that confirms exactly this number.
+- Short names (`slug`) are part of unit paths in rules. Renaming, moving or deleting a unit is refused if the active rules would then name a unit that does not exist.
+- A unit can be deleted only when nothing is below it and no source belongs to it.
+- The audit log keeps only the server name of a link, never the link.
 
 **Languages.** Every UI text lives in `apps/web/messages/de.json` and is read through next-intl. Hard-coded texts fail the lint step, missing and unused keys fail a test, and unknown keys fail the type check. Dates and numbers go through next-intl's formatters with the named formats in `apps/web/src/i18n/formats.ts`, in the time zone `Europe/Berlin`. Adding a language then means a second message file, a way to pick the locale, and the decision whether it shows in the URL. Event content is not translated.
 
@@ -324,13 +337,15 @@ flowchart LR
   A --> F[Service function] -->|"authorize()"| W[(Write and<br/>audit log)]
 ```
 
-**Login.** `apps/web/src/server/auth.ts` sets up Better Auth with one OpenID Connect provider; the settings are in the [README](../README.md#setting-up-the-login). Only its callback is open, at `/api/auth/callback/oidc`. Login and logout are forms that post to `/login/start` and `/logout`.
+**Login.** People log in with user name and password; the settings are in the [README](../README.md#setting-up-the-login). Better Auth checks the password and keeps the sessions (`apps/web/src/server/auth.ts`). None of its own addresses is open. calmeleon's repositories write users and passwords, in one transaction with the audit log. The forms are in `apps/web/src/login/`.
 
-- The provider must sign its ID tokens; signature, issuer, audience and nonce are checked, and the login uses PKCE.
-- A session ends after 12 hours without being extended, so that somebody who was removed at the provider is out within that time. Logging out ends the session here, not at the provider.
-- Name and address are taken over at every login. The provider's tokens, IP addresses and browser names are not stored.
-- A person is recognised by the provider's ID, not by the address. A second person with the same address is refused.
-- An address in `ADMIN_EMAILS` counts only if it is verified.
+- **First login.** While no admin has a password and is not locked, `/login` asks for the setup code and sets the password of `admin` (`setup.ts`). The code keeps strangers from taking over an installation that is already reachable.
+- **Links.** A new user, or one whose password was reset, sets the password with a link. It works once and for 7 days, and a newer link replaces it. Its secret comes after the `#` of the address, which browsers do not send, so it appears in no server log. The database has only its hash.
+- **Passwords** have 12 to 128 characters and are stored as scrypt hashes. A change ends all other sessions of the user, a reset ends all.
+- **Locks.** A locked user loses all sessions at once and cannot use API tokens. Admins cannot lock themselves or reset their own password.
+- **Limits.** Within 15 minutes, 30 wrong passwords, links or setup codes are allowed per address and 100 wrong passwords per user (`login-limits.ts`). Each web process counts on its own, so with two replicas up to twice as many get through.
+- A session ends after 12 hours without being extended. IP addresses and browser names are not stored.
+- These functions run before anybody is logged in, so they cannot call `authorize`: `logIn`, `setUpAdmin` and `setPasswordByLink`.
 
 **Rights.** `packages/core/src/access/access.ts` holds all rules from the [concept](concept.md#roles-and-rights), built on CASL:
 
@@ -340,7 +355,7 @@ flowchart LR
 
 **Pages.** Each page of the administration is made with `areaPage`, which asks for a login first. The layout cannot do that, because Next.js does not render it again when the page changes. Server actions call `requireSession` themselves.
 
-**API tokens** are sent as `Authorization: Bearer calmeleon_…`. A token is 32 random bytes, stored as a SHA-256 hash and shown once. It acts as its owner with the rights the owner has at that moment. Everybody creates tokens only for themselves; admins see and revoke all. A token stays valid when its owner can no longer log in, until an admin revokes it.
+**API tokens** are sent as `Authorization: Bearer calmeleon_…`. A token is 32 random bytes, stored as a SHA-256 hash and shown once. It acts as its owner with the rights the owner has at that moment. Everybody creates tokens only for themselves; admins see and revoke all. A token does not work while its owner is locked. A new password does not end it.
 
 ## Deployment on Kubernetes
 
@@ -355,7 +370,7 @@ One image is built in CI and published to GitHub Container Registry. A Helm char
 | Job `migrate` | One per release: waits for the database, then runs `prisma db migrate`. New `web` and `worker` pods wait until the schema is current |
 | Service and `HTTPRoute` or `Ingress` | Selectable; the chart assumes no specific controller, since [ingress-nginx was retired in March 2026](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/) |
 | ConfigMap, Secret | Secrets can come from an existing Secret |
-| NetworkPolicy | Only the worker may reach the internet; web additionally reaches the identity provider. Only calmeleon's own pods reach the database |
+| NetworkPolicy | Only the worker may reach the internet. Only calmeleon's own pods reach the database |
 
 - Containers run as non-root with a read-only file system.
 - `migrate` is a normal Job and not a `pre-install` hook, because such a hook would run before the chart has created the database.
@@ -364,5 +379,5 @@ One image is built in CI and published to GitHub Container Registry. A Helm char
 - The bundled database can be switched off in favour of an external one.
 - Migrations must work with the previous application version, because both run during an upgrade. Removing a column takes two releases.
 - Several web replicas need the same `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` and a `deploymentId` ([Next.js self-hosting](https://nextjs.org/docs/app/guides/self-hosting)). Calendar pages and feeds are rendered per request, so no shared cache is needed in version 1.
-- The web process needs the [settings of the login](../README.md#setting-up-the-login); `AUTH_SECRET` and `OIDC_CLIENT_SECRET` belong in the Secret.
+- The web process needs the [settings of the login](../README.md#setting-up-the-login); `AUTH_SECRET` and `SETUP_CODE` belong in the Secret.
 - Structured JSON logs, Prometheus metrics, and alerts for sources that keep failing or have not been synchronised for a day.

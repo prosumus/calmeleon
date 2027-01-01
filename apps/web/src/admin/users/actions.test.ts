@@ -1,15 +1,28 @@
 import { createAccess } from "@calmeleon/core";
 import { beforeEach, expect, test, vi } from "vitest";
 
-import { changeRoleAction, grantRightAction, withdrawRightAction } from "./actions.ts";
+import {
+  changeRoleAction,
+  createUserAction,
+  grantRightAction,
+  resetPasswordAction,
+  setLockedAction,
+  withdrawRightAction,
+} from "./actions.ts";
 
 const services = vi.hoisted(() => ({
   changeRole: vi.fn(),
   grantRight: vi.fn(),
   withdrawRight: vi.fn(),
 }));
+const accounts = vi.hoisted(() => ({
+  createUser: vi.fn(),
+  resetPassword: vi.fn(),
+  setUserLocked: vi.fn(),
+}));
 const session = vi.hoisted(() => ({ requireSession: vi.fn() }));
 vi.mock("../../server/rights.ts", () => services);
+vi.mock("../../server/user-accounts.ts", () => accounts);
 vi.mock("../../server/current-user.ts", () => session);
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
@@ -26,7 +39,11 @@ function form(values: Record<string, string>): FormData {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  session.requireSession.mockResolvedValue({ database, access });
+  session.requireSession.mockResolvedValue({
+    database,
+    access,
+    appUrl: "https://calendar.example.org",
+  });
 });
 
 test.each([
@@ -43,7 +60,7 @@ test.each([
   [withdrawRightAction, services.withdrawRight, { userId }],
   [changeRoleAction, services.changeRole, { userId, role: "owner" }],
 ])("other values are refused", async (action, service, input) => {
-  expect(await action({}, form(input))).toEqual({ error: "invalid" });
+  expect(await action({}, form(input))).toMatchObject({ error: "invalid" });
   expect(service).not.toHaveBeenCalled();
 });
 
@@ -52,4 +69,53 @@ test("nothing happens without a login", async () => {
 
   await expect(grantRightAction({}, form({ userId, unitId }))).rejects.toThrow("redirect");
   expect(services.grantRight).not.toHaveBeenCalled();
+});
+
+test.each([
+  ["true", true],
+  ["false", false],
+])("a user is locked or unlocked: %s", async (value, isLocked) => {
+  expect(await setLockedAction({}, form({ userId, isLocked: value }))).toEqual({});
+  expect(accounts.setUserLocked).toHaveBeenCalledExactlyOnceWith(
+    database,
+    access,
+    { userId, isLocked },
+    expect.any(Date),
+  );
+});
+
+test("a new user and a reset password give a link", async () => {
+  const result = "https://calendar.example.org/login/password#ada.secret";
+  accounts.createUser.mockResolvedValue({ username: "ada", secret: "secret" });
+  accounts.resetPassword.mockResolvedValue({ username: "ada", secret: "secret" });
+
+  expect(await createUserAction({}, form({ username: " ada ", name: " Ada " }))).toEqual({
+    result,
+  });
+  expect(accounts.createUser).toHaveBeenCalledExactlyOnceWith(
+    database,
+    access,
+    { username: "ada", name: "Ada" },
+    expect.any(Date),
+  );
+  expect(await resetPasswordAction({}, form({ userId }))).toEqual({ result });
+  expect(accounts.resetPassword).toHaveBeenCalledExactlyOnceWith(
+    database,
+    access,
+    userId,
+    expect.any(Date),
+  );
+});
+
+test.each<Record<string, string>>([
+  { username: "a b", name: "Ada" },
+  { username: "ada", name: " " },
+  {},
+])("a user like %o is refused", async (input) => {
+  expect(await createUserAction({}, form(input))).toEqual({
+    error: "invalid",
+    fields: expect.any(Array) as string[],
+  });
+  expect(await resetPasswordAction({}, form(input))).toEqual({ error: "invalid" });
+  expect(accounts.createUser).not.toHaveBeenCalled();
 });

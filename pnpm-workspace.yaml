@@ -5,6 +5,7 @@ packages:
 # Versions used by more than one package. Reference them as "catalog:".
 catalog:
   "@types/node": ^26.6.12
+  pg-boss: ^12.44.0
   typescript: ~6.0.3
 
 # Install scripts of dependencies. None is needed: prebuilt files or fallbacks exist for all.

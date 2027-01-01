@@ -22,6 +22,7 @@
     "@prisma/orm-toolchain": "~8.0.1",
     "@types/pg": "^8.23.1",
     "pg": "^8.23.1",
+    "pg-boss": "catalog:",
     "temporal-polyfill": "^1.0.9"
   },
   "devDependencies": {

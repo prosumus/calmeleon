@@ -39,15 +39,14 @@ const ruleSet: RuleSet = {
 const units = ["city", "city/music"];
 const check = (document: object) => checkRules(fromRuleSet(document as RuleSet, "r"), units);
 
-test.each<RuleSet>([
-  ruleSet,
-  { version: 1 },
-  { version: 1, filter: [], duplicates: [] },
-])("a rule set stays the same if nothing is changed", (original) => {
-  const { document } = toDocument(fromRuleSet(original, "r"));
-  expect(document).toEqual(original);
-  expect(check(original).all).toEqual([]);
-});
+test.each<RuleSet>([ruleSet, { version: 1 }, { version: 1, filter: [], duplicates: [] }])(
+  "a rule set stays the same if nothing is changed",
+  (original) => {
+    const { document } = toDocument(fromRuleSet(original, "r"));
+    expect(document).toEqual(original);
+    expect(check(original).all).toEqual([]);
+  },
+);
 
 test("finds the part of the editor that a problem belongs to", () => {
   const problems = check({

@@ -1,66 +1,74 @@
-/** Somebody with a browser: keeps cookies, follows redirects and fills in the login form. */
+import { PASSWORD } from "./login-environment.ts";
+
+const entities: Record<string, string> = {
+  "&quot;": '"',
+  "&#x27;": "'",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&amp;": "&",
+};
+
+/** Somebody with a browser without JavaScript: keeps cookies and fills in forms. */
 export class Visitor {
   readonly #appUrl: string;
-  readonly #cookies = new Map<string, Map<string, string>>();
+  readonly #headers: Record<string, string>;
+  readonly #cookies = new Map<string, string>();
 
-  constructor(appUrl: string) {
+  /** `headers` are sent with every request, for example those of a proxy. */
+  constructor(appUrl: string, headers: Record<string, string> = {}) {
     this.#appUrl = appUrl;
+    this.#headers = headers;
   }
 
   /** The cookies for the website, as sent in a header. */
   get cookie(): string {
-    return this.#cookiesFor(this.#appUrl);
+    return [...this.#cookies].map((pair) => pair.join("=")).join("; ");
   }
 
-  /** One request, without following a redirect. Paths belong to the website. */
+  /** One request to a path of the website, without following a redirect. */
   async request(target: string, init: RequestInit = {}): Promise<Response> {
-    const url = new URL(target, this.#appUrl);
-    const response = await fetch(url, {
+    const response = await fetch(new URL(target, this.#appUrl), {
       ...init,
       redirect: "manual",
-      headers: { cookie: this.#cookiesFor(url.origin) },
+      headers: { origin: this.#appUrl, ...this.#headers, cookie: this.cookie },
     });
     for (const cookie of response.headers.getSetCookie()) {
       const [pair = "", ...attributes] = cookie.split(";");
       const [name = "", ...value] = pair.split("=");
-      const jar = this.#cookies.get(url.origin) ?? new Map<string, string>();
-      this.#cookies.set(url.origin, jar);
       if (attributes.some((attribute) => /^\s*(max-age=0|expires=.* 1970 .*)$/i.test(attribute))) {
-        jar.delete(name);
+        this.#cookies.delete(name);
       } else {
-        jar.set(name, value.join("="));
+        this.#cookies.set(name, value.join("="));
       }
     }
     return response;
   }
 
-  /** Logs in under this name and returns the page of the website where it ends. */
-  async logIn(login: string, next = "/admin"): Promise<URL> {
-    let url = new URL("/login/start", this.#appUrl);
-    let response = await this.request(url.href, {
-      method: "POST",
-      body: new URLSearchParams({ next }),
-    });
-    for (let step = 0; step < 20; step++) {
-      const location = response.headers.get("location");
-      if (location !== null) {
-        url = new URL(location, url);
-        if (url.origin === this.#appUrl && !url.pathname.startsWith("/api/")) return url;
-        response = await this.request(url.href);
-      } else {
-        const action = /<form[^>]* action="([^"]+)"/.exec(await response.text())?.[1];
-        if (action === undefined) throw new Error(`No login form at ${url.href}`);
-        url = new URL(action, url);
-        response = await this.request(url.href, {
-          method: "POST",
-          body: new URLSearchParams({ prompt: "login", login, password: "any" }),
-        });
-      }
+  /** Fills in the form in the main part of a page and sends it. */
+  async submit(path: string, values: Record<string, string>): Promise<Response> {
+    const html = await (await this.request(path)).text();
+    const form = /<main.*?<form[^>]*>(.*?)<\/form>/s.exec(html)?.[1];
+    if (form === undefined) throw new Error(`No form at ${path}`);
+    const body = new FormData();
+    for (const [input] of form.matchAll(/<input[^>]*>/g)) {
+      const attribute = (name: string) =>
+        new RegExp(` ${name}="([^"]*)"`)
+          .exec(input)?.[1]
+          ?.replaceAll(/&(quot|#x27|lt|gt|amp);/g, (entity) => entities[entity] ?? entity);
+      const name = attribute("name");
+      if (name !== undefined) body.set(name, attribute("value") ?? "");
     }
-    throw new Error("The login does not end");
+    for (const [name, value] of Object.entries(values)) {
+      if (!body.has(name)) throw new Error(`No field ${name} at ${path}`);
+      body.set(name, value);
+    }
+    return this.request(path, { method: "POST", body });
   }
 
-  #cookiesFor(origin: string): string {
-    return [...(this.#cookies.get(origin) ?? [])].map((pair) => pair.join("=")).join("; ");
+  /** Logs in an existing user and returns the page of the website where it ends. */
+  async logIn(username: string, next = "/admin", password = PASSWORD): Promise<URL> {
+    const path = `/login?${new URLSearchParams({ next })}`;
+    const response = await this.submit(path, { username, password });
+    return new URL(response.headers.get("location") ?? path, this.#appUrl);
   }
 }

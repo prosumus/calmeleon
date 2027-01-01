@@ -1,13 +1,16 @@
+import { createServer } from "node:http";
+
 import { publishEvents } from "@calmeleon/pipeline";
 
 import { startLoginEnvironment } from "../support/login-environment.ts";
 import { addPossibleDuplicates } from "../support/possible-duplicates.ts";
 import { testEvent } from "../support/test-event.ts";
 import { startWebServer } from "../support/web-server.ts";
+import { startTestWorker } from "../support/worker.ts";
 
 // Started by playwright.config.ts with the port as argument; ends with SIGTERM.
 const port = Number(process.argv[2]);
-const environment = await startLoginEnvironment(`http://127.0.0.1:${port}`);
+const environment = await startLoginEnvironment(`http://127.0.0.1:${port}`, { isSetUp: false });
 
 const { orgUnits } = environment.database;
 const city = await orgUnits.create({ slug: "stadt", name: "Stadt", parentId: null });
@@ -24,6 +27,7 @@ const office = await environment.database.sources.create({
   slug: "rathaus",
   name: "Rathaus",
   url: "https://example.org/feed.ics",
+  enabled: false,
   ownerUnitId: city.id,
 });
 for (const title of ["Workshop intern", "Internationales Winterfest"]) {
@@ -32,8 +36,15 @@ for (const title of ["Workshop intern", "Internationales Winterfest"]) {
 }
 await publishEvents(environment.database, new Date("2027-02-01T12:00:00Z"));
 
+const worker = await startTestWorker(environment.databaseServer.url);
 const server = await startWebServer(port, environment.env);
 
+// `logIn` adds its users here, because the tests run in other processes.
+const users = createServer((request, response) => {
+  void environment.addUser((request.url ?? "").slice(1)).then(() => response.end());
+}).listen(port + 1, "127.0.0.1");
+
 process.once("SIGTERM", () => {
-  void server.stop().then(() => environment.stop());
+  users.close();
+  void Promise.all([server.stop(), worker.stop()]).then(() => environment.stop());
 });
