@@ -6,3 +6,8 @@ packages:
 catalog:
   "@types/node": ^26.6.12
   typescript: ~6.0.3
+
+# Install scripts that may run. Both packages come with next-intl and ship prebuilt binaries.
+allowBuilds:
+  "@parcel/watcher": false
+  "@swc/core": false
