@@ -4,6 +4,7 @@ import { publishEvents } from "@calmeleon/pipeline";
 
 import { startLoginEnvironment } from "../support/login-environment.ts";
 import { addPossibleDuplicates } from "../support/possible-duplicates.ts";
+import { addPublicEvents } from "../support/public-events.ts";
 import { testEvent } from "../support/test-event.ts";
 import { startWebServer } from "../support/web-server.ts";
 import { startTestWorker } from "../support/worker.ts";
@@ -21,6 +22,7 @@ const school = await orgUnits.create({
 });
 
 await addPossibleDuplicates(environment.database, { city: city.id, school: school.id });
+await addPublicEvents(environment.database, { city: city.id, school: school.id });
 
 // For the rules. In June there are the possible duplicates.
 const office = await environment.database.sources.create({

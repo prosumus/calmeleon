@@ -25,7 +25,14 @@ async function expectAccessibleAndFitting(page: Page, path: string) {
   expect(width).toBeLessThanOrEqual(phone.width);
 }
 
-for (const path of ["/", "/login", "/login/password", "/nirgendwo"]) {
+for (const path of [
+  "/",
+  "/?view=month",
+  "/?unit=nowhere",
+  "/login",
+  "/login/password",
+  "/nirgendwo",
+]) {
   test(`${path} is accessible and fits on a phone`, async ({ page }) => {
     await expectAccessibleAndFitting(page, path);
   });
