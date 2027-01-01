@@ -1,0 +1,44 @@
+# Decisions
+
+Add new decisions at the end. To change one, add a new entry and mark the old one as replaced.
+
+**Given** means the project owner specified it. **Proposed** means it was chosen while writing the concept and can still be changed cheaply.
+
+| # | Date | Decision | Status | Reason |
+|---|---|---|---|---|
+| 1 | 2027-01-01 | New development instead of adapting an existing tool | Given | No open source tool was found that combines ICS import, organiser rules, duplicates and publishing |
+| 2 | 2027-01-01 | TypeScript, Node.js, Next.js, Prisma 8, PostgreSQL, Tailwind CSS, HeroUI, REST API, Kubernetes | Given | |
+| 3 | 2027-01-01 | Code and documentation in English, UI in German, more languages later | Given | |
+| 4 | 2027-01-01 | MIT licence | Given | Already in the repository |
+| 5 | 2027-01-01 | Work is tracked in GitHub issues with their built-in states | Given | |
+| 6 | 2027-01-01 | Unit and integration tests for everything | Given | |
+| 7 | 2027-01-01 | Everything is documented for agents and for repository users | Given | |
+| 8 | 2027-01-01 | Separate worker process, same image as the web process | Proposed | Long fetches must not depend on web requests or web replicas |
+| 9 | 2027-01-01 | Job queue in PostgreSQL (pg-boss) instead of Redis | Proposed | One service less to run; load is small |
+| 10 | 2027-01-01 | Keep source events unchanged and derive published events from them | Proposed | Rule changes, previews and undoing merges need the original |
+| 11 | 2027-01-01 | Rule sets in the database, edited as YAML in the UI | Replaced by 31 | Rules can change without a deployment; a form can follow on the same format |
+| 12 | 2027-01-01 | TypeScript 6.0 instead of 7 | Proposed | `typescript-eslint` and `eslint-config-next` do not accept 7 yet; revisit when they do |
+| 13 | 2027-01-01 | ical.js for reading, recurrence and writing | Proposed | One library for all three; correct across daylight saving in a trial |
+| 14 | 2027-01-01 | next-intl from the start, with German only | Proposed | Extracting texts afterwards costs more than keeping them apart from day one |
+| 15 | 2027-01-01 | Login through OpenID Connect with Better Auth | Proposed | No own passwords; the combination with Prisma 8 must be proven first |
+| 16 | 2027-01-01 | Helm chart, PostgreSQL outside the chart | Replaced by 17 | Others can install it with their own values and database |
+| 17 | 2027-01-01 | calmeleon is deployed together with its own PostgreSQL | Given | |
+| 18 | 2027-01-01 | The chart runs PostgreSQL as a plain StatefulSet instead of through an operator | Proposed | Needs nothing preinstalled in the cluster; an operator is worth it once failover is needed |
+| 19 | 2027-01-01 | Host names and values of an installation stay out of the repository | Proposed | The repository is public and the chart is meant for others too |
+| 20 | 2027-01-01 | Cleaned events can be filtered and published through several ICS links | Given | |
+| 21 | 2027-01-01 | Editors create named links; visitors can also subscribe to their own filter | Proposed | Both use the same filter, and visitor links need no storage |
+| 22 | 2027-01-01 | Editing rights are given to users per organisation | Given | |
+| 23 | 2027-01-01 | A right includes all sub-units; rules and the granting of rights stay with admins | Proposed | Follows the hierarchy; a rule can affect every unit |
+| 24 | 2027-01-01 | Editors can correct published events; corrections are stored apart from the source data | Proposed | Editing per organisation needs something to edit, and a sync must not overwrite it |
+| 25 | 2027-01-01 | Use machine learning | Given | |
+| 26 | 2027-01-01 | It only suggests, for organisations, categories and duplicates; people confirm | Proposed | In a trial the model rated some different events higher than real duplicates |
+| 27 | 2027-01-01 | The model runs in the cluster, not at an external service | Proposed | Events can contain personal data; a small model on the CPU is fast enough |
+| 28 | 2027-01-01 | Use libraries as much as reasonable | Given | |
+| 29 | 2027-01-01 | Hono for the REST API, CASL for permissions, fuzzball for text similarity, request-filtering-agent for blocking internal addresses | Proposed | Each replaces own code and worked in a short trial |
+| 30 | 2027-01-01 | Titles that differ in words with digits are never merged automatically | Proposed | Text similarity alone rates "A1" and "B1" courses as equal |
+| 31 | 2027-01-01 | Rules are edited graphically | Given | Built with React Query Builder; Blockly was compared as the alternative |
+| 32 | 2027-01-01 | The rule document stays independent of the editor and can be imported and exported as YAML | Proposed | The editor can be replaced; rules can be backed up and shared |
+| 33 | 2027-01-01 | Rules allow custom code for special cases, in conditions and assignments | Given | Written in CEL |
+| 34 | 2027-01-01 | Issues are grouped under epics, which are issues of type Epic | Given | |
+| 35 | 2027-01-01 | Epics replace the GitHub milestones | Proposed | Both would hold the same groups and the same progress |
+| 36 | 2027-01-01 | `@marcbachmann/cel-js` for CEL, with its `matches` refused | Proposed | It checks fields and result types before saving and limits the size; `@bufbuild/cel` has safe regular expressions, but offers no such check and is still at 0.6 |

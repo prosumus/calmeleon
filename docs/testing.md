@@ -1,0 +1,43 @@
+# Testing
+
+Everything that is built is covered by unit **and** integration tests. A change without them is not finished.
+
+| Level | Covers | Tools | Runs |
+|---|---|---|---|
+| Unit | `packages/core`: parsing, conditions, similarity, grouping, merging; formatting and validation elsewhere | Vitest, fast-check for generated input | Every commit, no database or network |
+| Integration | Repositories and migrations, the whole pipeline, every API endpoint, access rules, jobs | Vitest, Testcontainers with PostgreSQL 18, a local HTTP server that serves ICS files | Every pull request |
+| End-to-end | The main paths through the UI, plus accessibility checks | Playwright | Every pull request, small set |
+| Deployment | Chart installs, migrations run, health checks pass | `helm lint`, kind | Changes to `deploy/` and releases |
+
+## Rules
+
+- Integration tests use a real PostgreSQL. The database and Prisma are not mocked.
+- Tests never call the internet. Feeds come from files in `packages/core/test/fixtures`.
+- A bug fix starts with a test that fails because of the bug.
+- Each integration test creates its own data and can run alone.
+- Time is passed in as a parameter, so that tests do not depend on today's date.
+- Suggestion logic is tested with a fake model that returns fixed vectors. A few integration tests run the real model from a local file and check rankings, not exact scores.
+- Never skip, disable or loosen a test to get a green build.
+- Coverage must be at least 90 % of lines and branches in `packages/core` and 80 % elsewhere. It shows gaps; it does not prove that the tests are good.
+
+## Cases that must be covered
+
+| Area | Cases |
+|---|---|
+| ICS input | Folded lines, missing `UID`, duplicate `UID`, wrong encoding, missing `VTIMEZONE`, one faulty event among good ones, truncated file |
+| Time | Daylight saving changes, all-day events, times without a zone, series with exceptions and moved dates |
+| Fetching | `304`, timeout, oversized file, redirects, redirect to a private address, HTML instead of ICS |
+| Removal | Event disappears, source returns an empty calendar, more than half of the events vanish |
+| Custom expressions | Too large or too deep, built-in `matches`, hostile pattern in `matchesPattern`, unknown or missing field, wrong result type, unknown unit, failure at run time |
+| Matching | Chain of similar events, titles that differ only in a number or level (course A1 and B1), two sources with the same `UID` for different events, editor's decision against a rule |
+| Rights | Right on a parent, the unit itself, a sibling and a child; moving an event between units; withdrawn right; token of a restricted user; lists without foreign entries |
+| Corrections | Correction survives a sync, source changes the corrected field, event is split after a correction |
+| Suggestions | Model switched off or failing, private events left out, suggestion for an event the user may not edit, quality below the limit, new model version |
+| Repetition | Running the same sync twice changes nothing; the order of the sources does not change the result |
+| Publishing | Our own ICS output can be read back without loss; private events and e-mail addresses never appear |
+
+Fixtures must not contain personal data. Anonymise real feeds before committing them.
+
+## Pull request checks
+
+Formatting, lint, type check, dependency licences, unit tests, integration tests, `prisma migration check`, build, end-to-end tests. All of them must pass before merging.
