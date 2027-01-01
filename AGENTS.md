@@ -2,7 +2,29 @@
 
 calmeleon synchronises ICS calendars, applies rules for organisers and duplicates, and publishes the result.
 
-**Status: concept only.** There is no application code and there are no build or test commands yet. Add the commands here in the pull request that introduces them.
+**Status: empty application.** The workspace, an empty web process and an empty worker exist; features follow issue by issue.
+
+## Commands
+
+Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repository root.
+
+| Command | Does |
+|---|---|
+| `pnpm install` | Install dependencies |
+| `pnpm dev` | Start web (<http://localhost:3000>) and worker, restarting on changes |
+| `pnpm check` | Everything CI checks: format, lint, types, build, all tests. Run it once before you push |
+| `pnpm format` | Format code; Markdown is left alone |
+| `pnpm test:unit` | Unit tests. One file: `pnpm vitest run --project unit <path>` |
+| `pnpm test:integration` | Build, then integration tests. Without a new build: `pnpm vitest run --project integration <path>` |
+
+## Conventions in the code
+
+- Unit tests stand next to the code as `*.test.ts`. Integration tests are in `<package>/test/integration/` and run against the built processes. Both are found by path; `vitest.config.ts` needs no entry for a new package.
+- Packages in `packages/` export their TypeScript source and have no build step. Next.js and tsdown compile them into the apps. Import them by name (`@calmeleon/core`) after adding `"@calmeleon/core": "workspace:*"` to `dependencies`.
+- Relative imports carry the file extension (`./time-zone.ts`), and only erasable TypeScript is allowed (no `enum`, no parameter properties), because Node.js runs the sources directly during development.
+- `packages/core` may import only the libraries in `pureLibraries` in `eslint.config.ts`. Extend that list only with libraries that do no I/O.
+- A version used by several packages goes into the `catalog` in `pnpm-workspace.yaml`.
+- Keep `main.ts` of the worker to wiring; logic goes into modules that can be tested.
 
 ## Read first
 
@@ -26,6 +48,8 @@ calmeleon synchronises ICS calendars, applies rules for organisers and duplicate
 
 ## Boundaries
 
+These are checked by lint where possible; `test/boundaries.test.ts` proves it.
+
 - `packages/core` is pure: no Prisma, Next.js, network, file system or current time.
 - Only `packages/db` imports Prisma.
 - Stored source events are never modified after import. Published events are always derived from them plus the editors' corrections, which are stored separately.
@@ -40,4 +64,5 @@ calmeleon synchronises ICS calendars, applies rules for organisers and duplicate
 - After a failed `contract emit`, `migration plan` still uses the previous contract. Check that emit succeeded before planning.
 - **HeroUI 3 is not HeroUI 2.** There is no `HeroUIProvider`, and styles come from `@import "@heroui/styles"` after Tailwind.
 - **Tailwind CSS 4** is configured in CSS, not in `tailwind.config.js`.
-- **TypeScript stays at 6.0** until `typescript-eslint` and `eslint-config-next` accept 7.
+- **TypeScript stays at 6.0** until `typescript-eslint` accepts 7.
+- **ESLint 10** uses the Next.js and React Hooks plugins directly. `eslint-config-next` brings plugins that do not support ESLint 10; do not add it back.

@@ -17,7 +17,7 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 9 | 2027-01-01 | Job queue in PostgreSQL (pg-boss) instead of Redis | Proposed | One service less to run; load is small |
 | 10 | 2027-01-01 | Keep source events unchanged and derive published events from them | Proposed | Rule changes, previews and undoing merges need the original |
 | 11 | 2027-01-01 | Rule sets in the database, edited as YAML in the UI | Replaced by 31 | Rules can change without a deployment; a form can follow on the same format |
-| 12 | 2027-01-01 | TypeScript 6.0 instead of 7 | Proposed | `typescript-eslint` and `eslint-config-next` do not accept 7 yet; revisit when they do |
+| 12 | 2027-01-01 | TypeScript 6.0 instead of 7 | Proposed | `typescript-eslint` does not accept 7 yet; revisit when it does |
 | 13 | 2027-01-01 | ical.js for reading, recurrence and writing | Proposed | One library for all three; correct across daylight saving in a trial |
 | 14 | 2027-01-01 | next-intl from the start, with German only | Proposed | Extracting texts afterwards costs more than keeping them apart from day one |
 | 15 | 2027-01-01 | Login through OpenID Connect with Better Auth | Proposed | No own passwords; the combination with Prisma 8 must be proven first |
@@ -42,3 +42,5 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 34 | 2027-01-01 | Issues are grouped under epics, which are issues of type Epic | Given | |
 | 35 | 2027-01-01 | Epics replace the GitHub milestones | Proposed | Both would hold the same groups and the same progress |
 | 36 | 2027-01-01 | `@marcbachmann/cel-js` for CEL, with its `matches` refused | Proposed | It checks fields and result types before saving and limits the size; `@bufbuild/cel` has safe regular expressions, but offers no such check and is still at 0.6 |
+| 37 | 2027-01-01 | Packages export TypeScript source; only the apps are built | Proposed | No build order and no stale output between packages; Next.js, tsdown, Vitest and Node.js 26 all read TypeScript |
+| 38 | 2027-01-01 | ESLint 10 with the Next.js and React Hooks plugins instead of `eslint-config-next` | Proposed | ESLint 9 is no longer supported, and `eslint-config-next` brings plugins that do not accept 10 |
