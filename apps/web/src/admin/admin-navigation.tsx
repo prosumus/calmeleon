@@ -23,7 +23,7 @@ export function AdminNavigation() {
     <nav
       ref={navigation}
       aria-label={t("navigation")}
-      className="-mx-4 flex gap-1 overflow-x-auto px-4 py-1 lg:mx-0 lg:flex-col lg:gap-5 lg:overflow-visible lg:p-0"
+      className="relative -mx-4 flex gap-1 overflow-x-auto px-4 py-1 lg:mx-0 lg:flex-col lg:gap-5 lg:overflow-visible lg:p-0"
     >
       {adminGroups.map((group) => (
         <section key={group.id} aria-labelledby={`admin-${group.id}`}>

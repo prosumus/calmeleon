@@ -2,7 +2,7 @@
 
 calmeleon synchronises ICS calendars, applies rules for organisers and duplicates, and publishes the result.
 
-**Status: empty application.** The workspace, an empty web process and an empty worker exist; features follow issue by issue.
+**Status: no features yet.** The workspace, the UI shell with an empty administration and an empty worker exist; features follow issue by issue.
 
 ## Commands
 
@@ -30,6 +30,15 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 - New CI jobs go into `needs` of `all-checks` in `.github/workflows/ci.yml`; that is the one check `main` requires.
 - Keep Next.js files such as `page.tsx` and `layout.tsx` to composition and put logic into modules with unit tests. Those files and the worker's `main.ts` are not counted in the coverage.
 - Keep `main.ts` of the worker to wiring; logic goes into modules that can be tested.
+
+## Conventions in the UI
+
+- Routes are in `apps/web/app`, everything else in `apps/web/src`. Every page uses `PageHeader` for its only `h1`, and `Main` unless a layout already provides it (`app/admin/layout.tsx` does).
+- **Texts:** add them to `apps/web/messages/de.json` and read them with `useTranslations`, or `getTranslations` in async server components. For page titles export `generateMetadata`, not `metadata`. Delete keys that are no longer used; a test checks it.
+- **Dates and numbers:** `useFormatter` or `getFormatter` with a name from `src/i18n/formats.ts`. `Intl` and `toLocaleString` fail lint. A page that shows the current time needs `await connection()`, or it keeps the time of the build.
+- **Administration area:** replace `AreaPlaceholder` in `app/admin/<area>/page.tsx`, put its components in `src/admin/<area>/` and its texts under `admin.areas.<area>`. Do not touch other areas. A new area also needs an entry in `src/admin/areas.ts`.
+- **Links:** HeroUI's `Link` with `href`; it uses the Next.js router.
+- Add each new page to the list in `test/e2e/shell.spec.ts`, which checks accessibility and the width on a phone.
 
 ## Read first
 
