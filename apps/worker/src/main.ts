@@ -1,3 +1,5 @@
+import { extname } from "node:path";
+
 import { readDatabaseUrl } from "@calmeleon/db";
 import { pino } from "pino";
 
@@ -11,7 +13,18 @@ const { promise: stopRequested, resolve: requestStop } = Promise.withResolvers<N
 process.on("SIGTERM", requestStop);
 process.on("SIGINT", requestStop);
 
-const worker = await startWorker({ logger, databaseUrl: readDatabaseUrl(process.env) });
+const modelDirectory = process.env["MODEL_DIR"];
+const worker = await startWorker({
+  logger,
+  databaseUrl: readDatabaseUrl(process.env),
+  // The process with the model is next to this file, as source and after the build.
+  model: modelDirectory
+    ? {
+        directory: modelDirectory,
+        entry: new URL(`./embed${extname(import.meta.url)}`, import.meta.url),
+      }
+    : undefined,
+});
 const healthPort = Number(process.env["HEALTH_PORT"] ?? 0);
 const health = healthPort
   ? await startHealthServer(healthPort, worker.readMetrics, logger)

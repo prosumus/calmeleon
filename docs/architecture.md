@@ -32,7 +32,7 @@ Versions were checked on 2027-01-01. "Tried" means the packages were installed a
 | rrule-temporal | 2.4 | yes | Dates of recurring events |
 | Zod | 4.6 | yes | Validation |
 | re2js | 2.13 | yes | Regular expressions in rules, without catastrophic backtracking |
-| `@huggingface/transformers` | 4.4 | yes | Language model for suggestions, on the CPU |
+| `onnxruntime-node` | 1.31 | yes | Runs the language model for suggestions, on the CPU |
 | Better Auth | 1.7 | yes | Login; see the note below |
 | Vitest | 5.1 | yes | See [testing](testing.md) |
 | Playwright | 1.66 | yes | With `@axe-core/playwright` for accessibility |
@@ -64,7 +64,7 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 | Login | `better-auth` with `@prisma/orm-better-auth`, see above | yes |
 | Limits for failed logins | `rate-limiter-flexible`, with `ipaddr.js` for the addresses | yes |
 | Jobs, schedules, retries | `pg-boss` | yes |
-| Language model | `@huggingface/transformers` | yes |
+| Language model | `onnxruntime-node`, with `@huggingface/tokenizers` to split the texts | yes |
 | Calendar month view | `@fullcalendar/react` | yes |
 | Links in descriptions | `linkify-react` | yes |
 | Graphical rule editor | `react-querybuilder`, `@react-querybuilder/dnd`, see [rules](rules.md#graphical-editor) | yes |
@@ -97,7 +97,7 @@ docs              Documentation
 
 `packages/core` must not import Prisma, Next.js or network code. That keeps the rules and matching logic testable without a database, and `packages/db` is the only place that knows Prisma. pnpm workspaces tie the packages together, and lint enforces who may import what.
 
-The packages export their TypeScript source and are not built on their own. Next.js compiles them into the website (standalone output) and tsdown into the worker (`dist/main.js`). `packages/ml` is added with its issue.
+The packages export their TypeScript source and are not built on their own. Next.js compiles them into the website (standalone output) and tsdown into the worker (`dist/main.js`).
 
 ## Sync pipeline
 
@@ -123,7 +123,7 @@ Steps 4 to 6 read only stored data. A rule change therefore re-runs them without
 
 The website calls the functions for rule sets through `apps/web/src/server/rule-sets.ts`, which checks that the user is an admin and writes the audit log. Both run within the request: with 50,000 source events a preview takes several seconds, and an activation that changes nearly every event up to a minute.
 
-After a sync, a separate job computes [suggestions](machine-learning.md). If it fails or is switched off, the sync result is unaffected.
+After every run, a separate job computes the vectors for [suggestions](machine-learning.md#in-the-worker). If it fails or is switched off, syncs and published events are unaffected.
 
 `createSourceSync` in `apps/worker/src/sync/` does steps 1 to 3 for one source, and `planImport` in `packages/core` decides what changes.
 

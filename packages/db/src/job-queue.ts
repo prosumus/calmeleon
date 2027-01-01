@@ -30,6 +30,14 @@ export async function queuePublish(boss: PgBoss): Promise<void> {
   await boss.send(PUBLISH_QUEUE);
 }
 
+/** Computes the vectors of published events whose text is new or has changed. */
+export const EMBEDDING_QUEUE = "embed-events";
+
+/** Queues a run, as `queuePublish` does. Without the language model, nobody does it. */
+export async function queueEmbedding(boss: PgBoss): Promise<void> {
+  await boss.send(EMBEDDING_QUEUE);
+}
+
 /** Downloads and reads a feed without storing anything. Only the worker may reach the internet. */
 export const FEED_TEST_QUEUE = "test-feed";
 

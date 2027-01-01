@@ -220,6 +220,15 @@
         }
       }
     },
+    "suggestions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
     "autoUpdate": {
       "type": "object",
       "additionalProperties": false,

@@ -206,6 +206,20 @@ test("the login waits for the first password", async () => {
   expect(login).toMatch(/^200 .*name="code"/s);
 });
 
+test("the language model in the image works within the limits of the pod", async () => {
+  const size = await inPod(
+    "deployment/calmeleon-worker",
+    `const model = require("child_process").fork(
+       "worker/dist/embed.js", [process.env.MODEL_DIR], { serialization: "advanced" });
+     model.on("message", ({ vectors, error }) => {
+       console.log(error ?? vectors[0].length);
+       process.exit();
+     });
+     model.send(["Concert"]);`,
+  );
+  expect(size).toBe("384");
+});
+
 test("only calmeleon reaches the database, and the website reaches nothing else", async () => {
   await kubectl("run", "stranger", "--image=calmeleon:test", "--overrides", stranger());
   await kubectl("wait", "--for=condition=Ready", "pod/stranger", "--timeout=1m");

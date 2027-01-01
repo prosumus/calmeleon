@@ -27,6 +27,9 @@ spec:
           env:
             {{- include "calmeleon.databaseEnv" . | nindent 12 }}
             - { name: HEALTH_PORT, value: "8080" }
+            {{- if .Values.suggestions.enabled }}
+            - { name: MODEL_DIR, value: /app/model }
+            {{- end }}
           {{- include "calmeleon.containerSecurity" . | nindent 10 }}
           ports:
             - { name: health, containerPort: 8080 }

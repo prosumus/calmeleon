@@ -32,7 +32,7 @@ pnpm dev      # website on http://localhost:3000, and the worker, which needs th
 pnpm check    # everything CI checks
 ```
 
-The integration tests start PostgreSQL 18 in Docker. For a database to develop with, run
+The integration tests start PostgreSQL 18 in Docker, and some need the [language model](docs/machine-learning.md#in-the-worker), which `pnpm model:fetch` downloads once (135 MB). For a database to develop with, run
 
 ```sh
 docker run -d --name calmeleon-db -p 5432:5432 -e POSTGRES_PASSWORD=dev postgres:18-alpine

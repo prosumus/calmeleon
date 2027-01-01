@@ -11,3 +11,4 @@ deploy/*
 !deploy/helm
 docs
 Dockerfile
+packages/ml/model

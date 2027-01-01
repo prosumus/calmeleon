@@ -65,6 +65,7 @@ All settings with their defaults are in [`values.yaml`](../deploy/helm/values.ya
 | `monitoring.enabled`, `monitoring.labels` | [Metrics and alerts](#monitoring) for Prometheus |
 | `web.replicas` | Website pods, 2 by default |
 | `nodeSelector`, `tolerations`, `affinity` | Where the pods run, including the database. A volume of the class `local-path` stays on the node where the database started first |
+| `suggestions.enabled` | Whether the [language model](machine-learning.md) in the image reads the published events. It needs up to 420 MB more memory in the worker pod while it works, and nothing leaves the cluster |
 | `networkPolicy.webFrom` | Who may reach the website pods directly, such as only the namespace of the Ingress controller |
 
 Check that the website does not answer over `http://`, because passwords would be readable on the way. Traefik, for example, serves an Ingress on both ports until you name one: `ingress.annotations` with `traefik.ingress.kubernetes.io/router.entrypoints: websecure`.

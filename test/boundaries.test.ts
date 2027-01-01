@@ -15,6 +15,7 @@ const worker = "apps/worker/src/worker.ts";
 const boundaryRules = new Set([
   "boundaries/dependencies",
   "no-restricted-globals",
+  "no-restricted-imports",
   "no-restricted-properties",
   "no-restricted-syntax",
 ]);
@@ -56,6 +57,10 @@ test.each([
   ["one app in another", web, 'import "../../worker/src/worker.ts";'],
 ])("refuses %s", async (_name, filePath, code) => {
   expect(await violations(filePath, code)).toEqual(["boundaries/dependencies"]);
+});
+
+test("refuses to load ONNX Runtime without switching off its reports", async () => {
+  expect(await violations(worker, 'import "onnxruntime-node";')).toEqual(["no-restricted-imports"]);
 });
 
 test.each([

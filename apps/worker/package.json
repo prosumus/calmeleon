@@ -14,6 +14,7 @@
     "@aws-sdk/client-s3": "^3.1200.0",
     "@prometheus-io/client": "^0.16.1",
     "got": "^16.3.2",
+    "onnxruntime-node": "catalog:",
     "pg-boss": "catalog:",
     "pino": "^10.4.0",
     "request-filtering-agent": "^3.3.2"
@@ -21,6 +22,7 @@
   "devDependencies": {
     "@calmeleon/core": "workspace:*",
     "@calmeleon/db": "workspace:*",
+    "@calmeleon/ml": "workspace:*",
     "@calmeleon/pipeline": "workspace:*",
     "@types/node": "catalog:",
     "testcontainers": "^12.2.4",

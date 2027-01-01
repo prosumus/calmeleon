@@ -376,6 +376,16 @@ test("one replica has no disruption budget, which would block the maintenance of
   expect(names(render({ web: { replicas: 1 } }), "PodDisruptionBudget")).toEqual([]);
 });
 
+test("the language model can be switched off", () => {
+  const modelOf = (values?: Values) =>
+    env(find(render(values), "Deployment", "calmeleon-worker")!.spec.template!.spec.containers[0]!)[
+      "MODEL_DIR"
+    ];
+
+  expect(modelOf()).toBe("/app/model");
+  expect(modelOf({ suggestions: { enabled: false } })).toBeUndefined();
+});
+
 test("pods can be bound to nodes, and network policies turned off", () => {
   const resources = render({
     nodeSelector: { "kubernetes.io/hostname": "a" },
