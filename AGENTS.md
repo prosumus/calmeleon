@@ -12,18 +12,23 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 |---|---|
 | `pnpm install` | Install dependencies |
 | `pnpm dev` | Start web (<http://localhost:3000>) and worker, restarting on changes |
-| `pnpm check` | Everything CI checks: format, lint, types, build, all tests. Run it once before you push |
+| `pnpm check` | Everything CI checks. Run it once before you push |
 | `pnpm format` | Format code; Markdown is left alone |
 | `pnpm test:unit` | Unit tests. One file: `pnpm vitest run --project unit <path>` |
+| `pnpm licenses:check` | Refuse dependencies whose licence does not fit an MIT project |
 | `pnpm test:integration` | Build, then integration tests. Without a new build: `pnpm vitest run --project integration <path>` |
+| `pnpm test:coverage` | Build, then unit and integration tests with the coverage limits |
+| `pnpm test:e2e` | Build, then Playwright. Once: `pnpm playwright install chromium`, or set `PLAYWRIGHT_CHROMIUM_PATH` to an installed Chromium |
 
 ## Conventions in the code
 
-- Unit tests stand next to the code as `*.test.ts`. Integration tests are in `<package>/test/integration/` and run against the built processes. Both are found by path; `vitest.config.ts` needs no entry for a new package.
+- Unit tests stand next to the code as `*.test.ts`. Integration tests are in `<package>/test/integration/` and run against the built processes. End-to-end tests are in `apps/web/test/e2e/*.spec.ts`. All are found by path; `vitest.config.ts` needs no entry for a new package.
 - Packages in `packages/` export their TypeScript source and have no build step. Next.js and tsdown compile them into the apps. Import them by name (`@calmeleon/core`) after adding `"@calmeleon/core": "workspace:*"` to `dependencies`.
 - Relative imports carry the file extension (`./time-zone.ts`), and only erasable TypeScript is allowed (no `enum`, no parameter properties), because Node.js runs the sources directly during development.
 - `packages/core` may import only the libraries in `pureLibraries` in `eslint.config.ts`. Extend that list only with libraries that do no I/O.
 - A version used by several packages goes into the `catalog` in `pnpm-workspace.yaml`.
+- New CI jobs go into `needs` of `all-checks` in `.github/workflows/ci.yml`; that is the one check `main` requires.
+- Keep Next.js files such as `page.tsx` and `layout.tsx` to composition and put logic into modules with unit tests. Those files and the worker's `main.ts` are not counted in the coverage.
 - Keep `main.ts` of the worker to wiring; logic goes into modules that can be tested.
 
 ## Read first

@@ -48,7 +48,7 @@ Use a library instead of writing your own code wherever that is reasonable. Look
 A library fits if it
 
 - is maintained: a release within about a year, or finished and widely used
-- has a licence that allows use in an MIT project: MIT, ISC, BSD, Apache-2.0 or MPL-2.0 without changes to its files. GPL and AGPL do not fit; ask about any other.
+- has a licence that allows use in an MIT project: MIT, ISC, BSD, Apache-2.0 or MPL-2.0 without changes to its files. GPL and AGPL do not fit; ask about any other. `pnpm licenses:check` enforces this; accepted exceptions are listed in `scripts/licenses.ts`.
 - works with the versions in use, above all Prisma 8, React 19 and Node.js 26
 - solves a good part of the problem. A few clear lines of own code are better than a dependency.
 

@@ -24,11 +24,16 @@ async function violations(filePath: string, code: string): Promise<string[]> {
   const [result] = await eslint.lintText(code, { filePath });
   const messages = result?.messages ?? [];
   expect(messages.filter((message) => message.fatal)).toEqual([]);
-  return messages.flatMap(({ ruleId }) => (ruleId && boundaryRules.has(ruleId) ? [ruleId] : []));
+  return messages.flatMap(({ ruleId }) => ruleId ?? []);
 }
 
 beforeAll(async () => {
-  eslint = new ESLint({ cwd: fileURLToPath(new URL("..", import.meta.url)) });
+  eslint = new ESLint({
+    cwd: fileURLToPath(new URL("..", import.meta.url)),
+    // The boundary rules need no type information, and loading it for every package is slow.
+    ruleFilter: ({ ruleId }) => boundaryRules.has(ruleId),
+    overrideConfig: { languageOptions: { parserOptions: { projectService: false } } },
+  });
   await violations(core, ""); // Loading the configuration takes longer than a test may.
 }, 60_000);
 

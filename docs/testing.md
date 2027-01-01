@@ -42,4 +42,19 @@ Fixtures must not contain personal data. Anonymise real feeds before committing 
 
 ## Pull request checks
 
-Formatting, lint, type check, dependency licences, unit tests, integration tests, `prisma migration check`, build, end-to-end tests. All of them must pass before merging.
+Each check is a job in `.github/workflows/ci.yml`. `all-checks` succeeds only if every job did.
+
+| Job | Command |
+|---|---|
+| `format` | `pnpm format:check` |
+| `lint` | `pnpm lint` |
+| `types` | `pnpm typecheck` |
+| `licenses` | `pnpm licenses:check` |
+| `unit` | `pnpm test:unit` |
+| `integration` | `pnpm test:coverage`: integration tests, and the coverage of unit and integration tests together |
+| `build` | `pnpm build` |
+| `e2e` | `pnpm test:e2e` |
+
+`prisma migration check` is added as soon as migrations exist. `pnpm check` runs the same checks locally.
+
+Coverage leaves out files that only run in a separate process: the worker's `main.ts` and Next.js files such as `page.tsx`. Keep logic out of them.
