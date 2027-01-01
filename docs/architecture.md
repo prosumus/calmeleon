@@ -83,11 +83,11 @@ Steps 4 to 6 read only stored data. A rule change therefore re-runs them without
 | `Source` | One ICS link | `url`, `intervalMinutes`, `priority`, `defaultUnitId`, `timeZone`, `etag`, `publishPermission` |
 | `SyncRun` | Log of one sync | `sourceId`, `outcome`, counts, `error` |
 | `SourceEvent` | Event as delivered | `sourceId` + `uid` + `recurrenceId` (unique), `raw`, `contentHash`, `removedAt`, `eventId` |
-| `Event` | Published event | `title`, `startsAt`, `endsAt`, `allDay`, `timeZone`, `location`, `unitId`, `status` |
+| `Event` | Published event | `title`, `startsAt`, `endsAt`, `allDay`, `timeZone`, `location`, `categories`, `unitId`, `status` |
 | `EventOccurrence` | Expanded date of an event | `eventId`, `startsAt`, `endsAt` |
 | `MatchDecision` | Editor's "same" or "different" for two source events | pair, `verdict`, `decidedBy` |
 | `RuleSet` | Version of the rules | `version`, `document`, `status`, `activatedAt` |
-| `PublishedCalendar` | A filtered calendar with its own feed | `slug`, `name`, `filter` |
+| `PublishedCalendar` | A named filter with its own ICS link; any number of them | `slug`, `name`, `filter`, `enabled` |
 | `User`, `Session`, `ApiToken`, `AuditLog` | Access and traceability | token hash, role, actor, action |
 
 Identifiers are UUIDs. An `Event` keeps its ID when its members change, as long as one of them remains, because that ID is the `UID` subscribers see.
@@ -100,13 +100,14 @@ Base path `/api/v1`, JSON, described by an OpenAPI document at `/api/v1/openapi.
 
 | Endpoint | Access | Purpose |
 |---|---|---|
-| `GET /events`, `GET /events/{id}` | public | Filter by `from`, `to`, `unit` (including sub-units), `calendar`, `q` |
+| `GET /events`, `GET /events/{id}` | public | Filter by `from`, `to`, `calendar` and the [filter fields](#filters-and-ics-links) |
 | `GET /units`, `GET /calendars` | public | Organisation tree, published calendars |
 | `/sources`, `POST /sources/{id}/sync`, `GET /sources/{id}/runs` | editor | Manage and trigger sources |
 | `/units`, `/units/{id}` (write) | editor | Manage units |
 | `/rule-sets`, `POST /rule-sets/{id}/preview`, `POST /rule-sets/{id}/activate` | editor | Edit, test and activate rules |
 | `GET /matches`, `POST /matches/{id}/decision` | editor | Review duplicates |
-| `/calendars` (write), `/api-tokens` | admin | Publishing and tokens |
+| `/calendars` (write) | editor | Published calendars and their filters |
+| `/api-tokens` | admin | Tokens |
 
 - Lists use cursor pagination (`limit`, `cursor`).
 - Errors use `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)) with a stable `code`. Messages are in English; the UI translates by code.
@@ -114,7 +115,29 @@ Base path `/api/v1`, JSON, described by an OpenAPI document at `/api/v1/openapi.
 - Breaking changes get a new base path.
 - UI server components call the same service functions directly rather than going through HTTP.
 
-**ICS output.** `GET /feeds/{slug}.ics` returns a published calendar with `ETag` support. The organisation path is given in `CATEGORIES` and in `X-CALMELEON-UNIT`, since ICS has no standard field for it. Events marked `PRIVATE` or `CONFIDENTIAL` are never published. Cancelled events stay in the feed as `STATUS:CANCELLED` so that subscribers are told.
+### Filters and ICS links
+
+All ICS links are views of the same cleaned and merged events. Each link has its own filter, and one event can appear in several links, always with the same `UID`.
+
+| Link | Created by | Use |
+|---|---|---|
+| `/feeds/{slug}.ics` | Editors, as a published calendar | Permanent, named links, for example one per department |
+| `/feeds/events.ics?unit=…&category=…` | Visitors, from the filter they have set on the website | Personal subscription; nothing is stored |
+
+| Filter field | Matches |
+|---|---|
+| `unit` | Organisation or sub-unit, including everything below it |
+| `category` | Category of the event |
+| `source` | Source the event came from; only in published calendars |
+| `location` | Text in the place |
+| `q` | Text in title or description |
+
+- Several values in one field mean "or", different fields mean "and". Every field can also exclude: `-unit`, `-category` and so on.
+- The website, the REST API and both kinds of link use the same filter code, so the same filter always gives the same events.
+- Changing the filter of a published calendar keeps its link. Events that no longer match disappear from it.
+- An unknown field or value is an error, not an empty or unfiltered calendar.
+
+**ICS output.** Feeds support `ETag`. The organisation path is given in `CATEGORIES` and in `X-CALMELEON-UNIT`, since ICS has no standard field for it. Events marked `PRIVATE` or `CONFIDENTIAL` are never published. Cancelled events stay in the feed as `STATUS:CANCELLED` so that subscribers are told.
 
 ## User interface
 

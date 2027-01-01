@@ -12,7 +12,7 @@ Related: [architecture](architecture.md) · [rules](rules.md) · [testing](testi
 | Organisers | A tree of organisations and sub-units, assigned by rules | Importing the tree from a directory service |
 | Duplicates | Automatic merging, a review list for uncertain cases, manual merge and split | Machine learning |
 | Rules | Versioned rule sets with validation, preview and rollback | A form-based rule builder (the editor works on YAML) |
-| Publishing | Public website, ICS feeds, REST API | Writing back to the sources, e-mail newsletters |
+| Publishing | Public website, REST API, and any number of ICS links, each with its own filter | Writing back to the sources, e-mail newsletters |
 | Languages | German UI, texts kept in message files | A second language, translating event content |
 
 ## Assumptions
@@ -33,9 +33,9 @@ These were not specified. Changing one affects the parts named beside it.
 
 | Role | Can do |
 |---|---|
-| Visitor | Browse, filter and subscribe to calendars; no login |
-| Editor | Manage sources, organisation units and rules; decide on uncertain duplicates |
-| Admin | Everything an editor can, plus roles, API tokens and published calendars |
+| Visitor | Browse and filter events, subscribe to a published calendar or to their own filter; no login |
+| Editor | Manage sources, organisation units, rules and published calendars; decide on uncertain duplicates |
+| Admin | Everything an editor can, plus roles and API tokens |
 
 ## Milestones
 

@@ -25,3 +25,5 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 17 | 2027-01-01 | calmeleon is deployed together with its own PostgreSQL | Given | |
 | 18 | 2027-01-01 | The chart runs PostgreSQL as a plain StatefulSet instead of through an operator | Proposed | Needs nothing preinstalled in the cluster; an operator is worth it once failover is needed |
 | 19 | 2027-01-01 | Host names and values of an installation stay out of the repository | Proposed | The repository is public and the chart is meant for others too |
+| 20 | 2027-01-01 | Cleaned events can be filtered and published through several ICS links | Given | |
+| 21 | 2027-01-01 | Editors create named links; visitors can also subscribe to their own filter | Proposed | Both use the same filter, and visitor links need no storage |

@@ -5,7 +5,7 @@ calmeleon collects calendars from ICS links, cleans them up with configurable ru
 - **Synchronise** any number of ICS sources on a schedule.
 - **Assign organisers**: rules map each event to an organisation and its sub-units.
 - **Merge duplicates**: the same event from several sources is published once.
-- **Publish** filtered calendars that people can read or subscribe to.
+- **Publish** the result through any number of ICS links, each with its own filter.
 
 > **Status: concept.** There is no runnable application yet. Progress is tracked in the [issues](https://github.com/prosumus/calmeleon/issues) and [milestones](https://github.com/prosumus/calmeleon/milestones).
 
