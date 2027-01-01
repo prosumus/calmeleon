@@ -2,7 +2,7 @@
 
 calmeleon synchronises ICS calendars, applies rules for organisers and duplicates, and publishes the result.
 
-**Status: early development.** The workspace, the UI shell with login, rights and API tokens, the data model with its first repositories and the worker exist. The worker fetches the sources on schedule and stores their events (`apps/worker/src/sync/`); `packages/core/src/rules/` runs all rules except `duplicates`, but nothing calls it yet. Features follow issue by issue.
+**Status: early development.** The workspace, the UI shell with login, rights and API tokens, the data model with its first repositories and the worker exist. The worker fetches the sources on schedule and stores their events (`apps/worker/src/sync/`), and then builds the published events from them (`packages/pipeline`). Nothing shows them yet, and there is no page for rules or duplicates. Features follow issue by issue.
 
 ## Commands
 
@@ -31,13 +31,15 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 - Relative imports carry the file extension (`./time-zone.ts`), and only erasable TypeScript is allowed (no `enum`, no parameter properties), because Node.js runs the sources directly during development.
 - `packages/core` may import only the libraries in `pureLibraries` in `eslint.config.ts`. Extend that list only with libraries that do no I/O.
 - Calculate dates with `Temporal`, which needs no import. `SourceEvent` in `packages/core` carries them as text. Never turn the calendar dates of an all-day event into instants.
-- Dates of a series come from `expandSeries` in `packages/core/src/series/`. It limits the work a hostile rule can cause; do not use `rrule-temporal` or ical.js for it directly. Whatever changes an `Event` calls `updateOccurrences` (`apps/worker/src/occurrences/`) in the same transaction, for a changed occurrence also with the ID of its series.
+- Dates of a series come from `expandSeries` in `packages/core/src/series/`. It limits the work a hostile rule can cause; do not use `rrule-temporal` or ical.js for it directly. Whatever changes an `Event` calls `updateOccurrences` from `@calmeleon/pipeline` in the same transaction, for a changed occurrence also with the ID of its series.
 - A version used by several packages goes into the `catalog` in `pnpm-workspace.yaml`.
 - New CI jobs go into `needs` of `all-checks` in `.github/workflows/ci.yml`; that is the one check `main` requires.
 - Keep Next.js files such as `page.tsx` and `layout.tsx` to composition and put logic into modules with unit tests. Those files and the worker's `main.ts` are not counted in the coverage.
 - Keep `main.ts` of the worker to wiring; logic goes into modules that can be tested. Background work is a pg-boss job, set up in a `start…Jobs` function that `startWorker` calls. Jobs can run twice after a crash, so they must be repeatable.
 - **Rules:** check a document with `parseRuleSet` or `parseRuleSetYaml` before it is saved, and run it with `createRuleEngine`, once per rule set and not per event. Both need the paths from `unitPaths`. A new operator, field or problem code needs its schema in `rule-set.ts`, its meaning in `engine.ts` and a line in `docs/rules.md`.
 - **Patterns and expressions from rules** run only through `compilePattern` and `compileExpression`, never through `RegExp` or the CEL library directly. Before you allow another CEL function, make sure that it cannot repeat or make texts grow.
+- **Published events** are written only by `publishEvents` in `packages/pipeline`, which the worker runs after every change (`queuePublish`). To change how they are derived, change `runPipeline` in `packages/core/src/pipeline/`; its result must not depend on the order of sources or events. Whoever shows or publishes events leaves out those with `withdrawnAt`.
+- **Duplicates:** compare texts only through `comparableText` and `similarity` in `packages/core/src/duplicates/`.
 - Apps reach the database through `openDatabase()` from `@calmeleon/db` and its repositories, one file per model in `packages/db/src/`. Add methods there when a feature needs them. Writes that belong together go into `database.transaction((repositories) => …)`.
 
 ## Changing the data model
@@ -86,6 +88,7 @@ These are checked by lint where possible; `test/boundaries.test.ts` proves it.
 
 - `packages/core` is pure: no Prisma, Next.js, network, file system or current time.
 - Only `packages/db` imports Prisma.
+- `packages/pipeline` is for what the worker and the website both run on the database. It does not check rights; service functions in the website do that before they call it.
 - Stored source events are never modified after import. Published events are always derived from them plus the editors' corrections, which are stored separately.
 - Editing rights depend on the organisation unit. Every service function calls `authorize` from `@calmeleon/core` before it reads or writes, and records changes in `auditLog` in the same transaction. New rules go into `packages/core/src/access/access.ts` with a row in its test matrix; see [Login and rights](docs/architecture.md#login-and-rights).
 - Machine learning only suggests. It never merges, assigns or publishes, and no event data goes to an external service.

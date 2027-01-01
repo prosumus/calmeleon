@@ -5,6 +5,7 @@ import type { Logger } from "pino";
 
 import { createFeedFetcher, type FetchFeed } from "./feed/fetch-feed.ts";
 import { startOccurrenceJobs } from "./occurrences/occurrence-jobs.ts";
+import { queuePublish, startPublishJobs } from "./publish/publish-jobs.ts";
 import { startSyncJobs } from "./sync/sync-jobs.ts";
 import { createSourceSync } from "./sync/sync-source.ts";
 
@@ -60,9 +61,11 @@ export async function startWorker({
       signal: stopping.signal,
       ...(pollingIntervalSeconds !== undefined && { pollingIntervalSeconds }),
     };
+    await startPublishJobs(shared);
     await startSyncJobs({
       ...shared,
       syncSource: createSourceSync({ database, fetchFeed, logger }),
+      onChange: () => queuePublish(boss),
     });
     await startOccurrenceJobs(shared);
   } catch (error) {

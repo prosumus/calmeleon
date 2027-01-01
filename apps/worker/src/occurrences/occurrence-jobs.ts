@@ -1,8 +1,7 @@
 import type { Database } from "@calmeleon/db";
+import { updateAllOccurrences } from "@calmeleon/pipeline";
 import type { Logger } from "pino";
 import type { PgBoss } from "pg-boss";
-
-import { updateAllOccurrences } from "./update-occurrences.ts";
 
 export const OCCURRENCE_QUEUE = "update-occurrences";
 

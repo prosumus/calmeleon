@@ -1,0 +1,48 @@
+import { occurrenceWindow, unitPaths, type PipelineInput, type RuleSet } from "@calmeleon/core";
+import type { Repositories, StoredSourceEvent } from "@calmeleon/db";
+
+/** What an installation without an active rule set uses: every event is published as it is. */
+const NO_RULES: RuleSet = { version: 1 };
+
+/** Everything the pipeline needs except the rules. One load serves several rule sets. */
+export interface StoredInput extends Omit<PipelineInput, "ruleSet"> {
+  activeRuleSet: RuleSet;
+  /** ID of each unit, by its path. */
+  unitIds: ReadonlyMap<string, string>;
+  /** The events behind `events`, with what is known about them. */
+  stored: StoredSourceEvent[];
+}
+
+export async function loadInput(repositories: Repositories, now: Date): Promise<StoredInput> {
+  const present = await repositories.sourceEvents.listPresent();
+  const sources = await repositories.sources.list();
+  const unitIds = unitPaths(await repositories.orgUnits.list());
+  const decisions = await repositories.matchDecisions.list();
+  const active = await repositories.ruleSets.getActive();
+
+  const paths = new Map(Array.from(unitIds, ([path, id]) => [id, path]));
+  const slugs = new Map(sources.map(({ id, slug }) => [id, slug]));
+  // A source can be deleted between the two queries; its events are then gone as well.
+  const stored = present.filter(({ sourceId }) => slugs.has(sourceId));
+  return {
+    activeRuleSet: active?.document ?? NO_RULES,
+    unitIds,
+    stored,
+    units: unitIds.keys(),
+    sources: sources.map(({ slug, priority, timeZone, defaultUnitId, publishPermission }) => ({
+      slug,
+      priority,
+      timeZone,
+      defaultUnit: defaultUnitId === null ? null : (paths.get(defaultUnitId) ?? null),
+      publishable: publishPermission !== null,
+    })),
+    events: stored.map(({ id, sourceId, event }) => ({ id, source: slugs.get(sourceId)!, event })),
+    decisions: decisions.map(({ firstId, secondId, verdict, updatedAt }) => ({
+      firstId,
+      secondId,
+      verdict,
+      decidedAt: updatedAt.toISOString(),
+    })),
+    window: occurrenceWindow(now.toISOString()),
+  };
+}

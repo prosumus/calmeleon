@@ -84,7 +84,7 @@ test("what belongs to an event disappears with it; its source events stay", asyn
   const event = await createEvent();
   const eventId = event.id;
   const { startsAt, endsAt } = concert;
-  await createSourceEventRepository(client).assign([first.id], eventId);
+  await createSourceEventRepository(client).assign([{ id: first.id, eventId }]);
   await db().EventOccurrence.create({ eventId, startsAt, endsAt });
   await db().EventCorrection.create({ eventId, field: "title", value: "Jazz concert" });
   const embedding = await db().EventEmbedding.create({
@@ -135,6 +135,21 @@ test("there is one decision per pair of source events", async () => {
 
   await createSourceRepository(client).delete(source.id);
   expect(await db().MatchDecision.where({ firstId }).all()).toEqual([]);
+});
+
+test("a pair is possibly the same only once, and goes with its source events", async () => {
+  const { source, first, second } = await createSourceEvents();
+  const [firstId = "", secondId = ""] = [first.id, second.id].toSorted();
+  const pair = { firstId, secondId, reason: "rule", rule: "Similar", similarity: 0.9 } as const;
+  await db().PossibleDuplicate.create(pair);
+
+  await expect(db().PossibleDuplicate.create(pair)).rejects.toMatchObject(UNIQUE_VIOLATION);
+  await expect(
+    db().PossibleDuplicate.create({ ...pair, firstId: secondId, secondId: firstId }),
+  ).rejects.toMatchObject(CHECK_VIOLATION);
+
+  await createSourceRepository(client).delete(source.id);
+  expect(await db().PossibleDuplicate.where({ firstId }).all()).toEqual([]);
 });
 
 test("a finished sync run has an end, a running one has none", async () => {

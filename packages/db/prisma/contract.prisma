@@ -121,11 +121,14 @@ model SourceEvent {
   /// When the event was first missing from a complete download.
   removedAt         DateTime?
   eventId           Uuid?
-  event             Event?          @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  event             Event?          @relation("EventSources", fields: [eventId], references: [id], onDelete: SetNull)
   +Timestamps
 
-  decisionsAsFirst  MatchDecision[] @relation("FirstSourceEvent")
-  decisionsAsSecond MatchDecision[] @relation("SecondSourceEvent")
+  originOf          Event[]             @relation("EventOrigin")
+  decisionsAsFirst  MatchDecision[]     @relation("FirstSourceEvent")
+  decisionsAsSecond MatchDecision[]     @relation("SecondSourceEvent")
+  possibleAsFirst   PossibleDuplicate[] @relation("FirstPossibleDuplicate")
+  possibleAsSecond  PossibleDuplicate[] @relation("SecondPossibleDuplicate")
 
   @@unique([sourceId, uid, recurrenceId])
 }
@@ -148,11 +151,15 @@ enum EventVisibility {
 /// A cleaned and merged event, derived from source events and corrections. Subscribers see its
 /// ID as the UID.
 ///
+/// An event without source events is kept with `withdrawnAt`, so that its ID and its corrections
+/// are there when it returns. Nothing may show or publish it.
+///
 /// `startsAt` and `endsAt` are always set, so that one column sorts and filters all events. For
 /// all-day events `startsOn` and `endsOn` (exclusive) hold the real dates, and the instants are
 /// only midnight in `timeZone`.
 model Event {
   id            Uuid              @id @onCreate(uuid())
+  /// Empty if no source has one.
   title         String
   description   String?
   location      String?
@@ -176,10 +183,15 @@ model Event {
   series        Event?            @relation(fields: [seriesId], references: [id], index: false, onDelete: Cascade)
   unitId        Uuid?
   unit          OrgUnit?          @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  withdrawnAt   DateTime?
+  /// The source event this one was first made for. It gets its event back after a merge is undone.
+  /// Empty for a changed occurrence, which is found through its series.
+  originId      Uuid?
+  origin        SourceEvent?      @relation("EventOrigin", fields: [originId], references: [id], onDelete: SetNull)
   +Timestamps
 
   exceptions    Event[]
-  sourceEvents  SourceEvent[]
+  sourceEvents  SourceEvent[]     @relation("EventSources")
   corrections   EventCorrection[]
   occurrences   EventOccurrence[]
   embeddings    EventEmbedding[]
@@ -244,6 +256,37 @@ model MatchDecision {
 
   @@unique([firstId, secondId])
   @@check(expression: sql`"firstId" < "secondId"`, name: "MatchDecision_ordered_pair")
+}
+
+enum PossibleDuplicateReason {
+  @@type("pg/text@1")
+  /// A rule asks for a review.
+  Rule = "rule"
+  /// A rule would merge them, but their titles differ in a number or level.
+  Numbers = "numbers"
+  /// A rule would merge them, but they share only some of their dates.
+  Dates = "dates"
+  /// A rule would merge them, but one does not fit all others that were merged with the other.
+  Group = "group"
+}
+
+/// Two source events that may be the same and wait for an editor. Derived: each run of the
+/// pipeline rewrites the list. The smaller ID comes first.
+model PossibleDuplicate {
+  id         Uuid                    @id @onCreate(uuid())
+  firstId    Uuid
+  first      SourceEvent             @relation("FirstPossibleDuplicate", fields: [firstId], references: [id], index: false, onDelete: Cascade)
+  secondId   Uuid
+  second     SourceEvent             @relation("SecondPossibleDuplicate", fields: [secondId], references: [id], onDelete: Cascade)
+  reason     PossibleDuplicateReason
+  /// Name of the rule that applied.
+  rule       String
+  /// Of the titles, from 0 to 1.
+  similarity Float
+  +Timestamps
+
+  @@unique([firstId, secondId])
+  @@check(expression: sql`"firstId" < "secondId"`, name: "PossibleDuplicate_ordered_pair")
 }
 
 // Suggestions

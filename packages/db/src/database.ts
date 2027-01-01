@@ -3,11 +3,17 @@ import { prismaAdapter } from "@prisma/orm-better-auth";
 import { createApiTokenRepository, type ApiTokenRepository } from "./api-tokens.ts";
 import { createAuditLogRepository, type AuditLogRepository } from "./audit-log.ts";
 import { createClient, type ClientOptions, type Queries } from "./client.ts";
+import { createEventRepository, type EventRepository } from "./events.ts";
+import { createMatchDecisionRepository, type MatchDecisionRepository } from "./match-decisions.ts";
 import {
   createEventOccurrenceRepository,
   type EventOccurrenceRepository,
 } from "./event-occurrences.ts";
 import { createOrgUnitRepository, type OrgUnitRepository } from "./org-units.ts";
+import {
+  createPossibleDuplicateRepository,
+  type PossibleDuplicateRepository,
+} from "./possible-duplicates.ts";
 import { createRuleSetRepository, type RuleSetRepository } from "./rule-sets.ts";
 import { createSourceEventRepository, type SourceEventRepository } from "./source-events.ts";
 import { createSourceRepository, type SourceRepository } from "./sources.ts";
@@ -22,6 +28,9 @@ export interface Repositories {
   orgUnits: OrgUnitRepository;
   sources: SourceRepository;
   sourceEvents: SourceEventRepository;
+  events: EventRepository;
+  matchDecisions: MatchDecisionRepository;
+  possibleDuplicates: PossibleDuplicateRepository;
   ruleSets: RuleSetRepository;
   syncRuns: SyncRunRepository;
   eventOccurrences: EventOccurrenceRepository;
@@ -45,6 +54,9 @@ function createRepositories(db: Queries): Repositories {
     orgUnits: createOrgUnitRepository(db),
     sources: createSourceRepository(db),
     sourceEvents: createSourceEventRepository(db),
+    events: createEventRepository(db),
+    matchDecisions: createMatchDecisionRepository(db),
+    possibleDuplicates: createPossibleDuplicateRepository(db),
     ruleSets: createRuleSetRepository(db),
     syncRuns: createSyncRunRepository(db),
     eventOccurrences: createEventOccurrenceRepository(db),

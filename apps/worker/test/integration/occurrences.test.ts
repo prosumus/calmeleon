@@ -1,16 +1,14 @@
 import { randomUUID } from "node:crypto";
 
+import type { SourceEvent } from "@calmeleon/core";
 import { openDatabase, type Database } from "@calmeleon/db";
 import { startTestDatabase, type TestDatabase } from "@calmeleon/db/testing";
+import { updateAllOccurrences, updateOccurrences } from "@calmeleon/pipeline";
 import { PgBoss } from "pg-boss";
 import { pino } from "pino";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 
 import { OCCURRENCE_QUEUE } from "../../src/occurrences/occurrence-jobs.ts";
-import {
-  updateAllOccurrences,
-  updateOccurrences,
-} from "../../src/occurrences/update-occurrences.ts";
 import { startWorker } from "../../src/worker.ts";
 
 let server: TestDatabase;
@@ -55,6 +53,38 @@ async function addEvent({ startsAt = MONDAY, recurrence, replaces, days }: NewEv
     ],
   );
   return id;
+}
+
+async function addSourceEvent(time: SourceEvent["time"]) {
+  const { id: ownerUnitId } = await database.orgUnits.create({
+    slug: "unit",
+    name: "Unit",
+    parentId: null,
+  });
+  const source = await database.sources.create({
+    slug: "feed",
+    name: "Feed",
+    url: "https://example.org/feed.ics",
+    ownerUnitId,
+    enabled: false,
+  });
+  const event: SourceEvent = {
+    uid: "1",
+    recurrenceId: null,
+    title: "Course",
+    description: null,
+    location: null,
+    organizer: null,
+    contact: null,
+    categories: [],
+    url: null,
+    status: "confirmed",
+    visibility: "public",
+    time,
+    recurrence: null,
+    raw: "",
+  };
+  await database.sourceEvents.upsert({ sourceId: source.id, event, contentHash: "1" });
 }
 
 const update = (ids: string[], at = now) =>
@@ -132,6 +162,21 @@ test("a date moved across the end of the window appears once, also after the win
   expect((await starts(series)).at(-1)).toBe(monday);
 });
 
+test("a withdrawn event takes place at no time, and a series gets its date back", async () => {
+  const series = await addEvent({ recurrence: weekly("FREQ=WEEKLY;COUNT=2") });
+  const moved = await addEvent({
+    startsAt: "2027-03-30T16:00:00Z",
+    replaces: [series, "2027-03-29T16:00:00Z"],
+  });
+  await update([series, moved]);
+  expect(await starts(series)).toEqual([MONDAY]);
+
+  await server.execute(`UPDATE "Event" SET "withdrawnAt" = now() WHERE id = $1`, [moved]);
+  await update([series, moved]);
+  expect(await starts(moved)).toEqual([]);
+  expect(await starts(series)).toEqual([MONDAY, "2027-03-29T16:00:00Z"]);
+});
+
 test("the window moves for all events, in steps", async () => {
   const ids = await Promise.all(
     Array.from({ length: 5 }, () => addEvent({ recurrence: weekly() })),
@@ -156,9 +201,14 @@ test("stops between two steps", async () => {
 });
 
 test("the worker runs the update as a job, planned for every night", async () => {
-  // The job uses the real clock, so the event has to be near it.
-  const soon = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-  const id = await addEvent({ startsAt: soon });
+  // The job uses the real clock, so the event has to be near it. It needs a source event, or the
+  // worker would withdraw it.
+  const day = Temporal.Now.plainDateISO().add({ days: 2 });
+  await addSourceEvent({
+    allDay: true,
+    startsOn: day.toString(),
+    endsOn: day.add({ days: 1 }).toString(),
+  });
   const worker = await startWorker({
     databaseUrl: server.url,
     logger: pino({ level: "silent" }),
@@ -169,8 +219,14 @@ test("the worker runs the update as a job, planned for every night", async () =>
   await boss.start();
   try {
     expect(await boss.getSchedules(OCCURRENCE_QUEUE)).toMatchObject([{ cron: "15 0 * * *" }]);
+    const hasOneOccurrence = async () => {
+      const [event] = await database.events.listAll();
+      expect(await stored(event!.id)).toHaveLength(1);
+    };
+    await vi.waitFor(hasOneOccurrence, { timeout: 15_000 }); // From publishing the event
+    await server.execute(`DELETE FROM "EventOccurrence"`);
     await boss.send(OCCURRENCE_QUEUE);
-    await vi.waitFor(async () => expect(await stored(id)).toHaveLength(1), { timeout: 15_000 });
+    await vi.waitFor(hasOneOccurrence, { timeout: 15_000 });
   } finally {
     await boss.stop();
     await worker.stop();

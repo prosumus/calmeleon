@@ -2,6 +2,7 @@ import type { EventTime, Occurrence, Recurrence, Repeating } from "@calmeleon/co
 import type { Scalars } from "@prisma/orm-postgres/components/runtime";
 
 import type { Models } from "../prisma/contract.d.ts";
+import { chunks } from "./chunks.ts";
 import type { Queries } from "./client.ts";
 
 type EventRow = Scalars<Models.public_Event>;
@@ -11,6 +12,8 @@ type Row = Scalars<Models.public_EventOccurrence>;
 export interface RepeatingEvent extends Repeating {
   id: string;
   timeZone: string;
+  /** A withdrawn event takes place at no time. */
+  withdrawn: boolean;
   /** Original dates of this series that are published as events of their own. */
   replaced: string[];
 }
@@ -46,6 +49,7 @@ export function createEventOccurrenceRepository(db: Queries) {
         await events.where((event) => event.id.in(ids)).all(),
         await events
           .where((event) => event.seriesId.in(ids))
+          .where({ withdrawnAt: null })
           .select("seriesId", "recurrenceId")
           .all(),
       ];
@@ -53,6 +57,7 @@ export function createEventOccurrenceRepository(db: Queries) {
       return rows.map((row) => ({
         id: row.id,
         timeZone: row.timeZone,
+        withdrawn: row.withdrawnAt !== null,
         time: toTime(row),
         // Written from a `Recurrence`, so the shape is known.
         recurrence: row.recurrence as unknown as Recurrence | null,
@@ -99,11 +104,6 @@ export type EventOccurrenceRepository = ReturnType<typeof createEventOccurrenceR
 
 const keyOf = ({ eventId, startsAt, endsAt, startsOn, endsOn }: Omit<Row, "id">) =>
   [eventId, startsAt.toISOString(), endsAt.toISOString(), startsOn, endsOn].join();
-
-/** A statement can have 65,535 parameters. */
-function* chunks<T>(items: T[], size = 5_000): Generator<T[]> {
-  for (let start = 0; start < items.length; start += size) yield items.slice(start, start + size);
-}
 
 function toTime({ startsAt, endsAt, startsOn, endsOn, timeZone }: EventRow): EventTime {
   return startsOn && endsOn
