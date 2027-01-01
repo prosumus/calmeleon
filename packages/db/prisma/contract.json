@@ -2748,7 +2748,7 @@
                 }
               },
               "ownerUnitId": {
-                "nullable": true,
+                "nullable": false,
                 "type": {
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
@@ -2850,7 +2850,7 @@
               },
               "ownerUnit": {
                 "cardinality": "N:1",
-                "nullable": true,
+                "nullable": false,
                 "on": {
                   "localFields": [
                     "ownerUnitId"
@@ -6183,7 +6183,7 @@
                 "ownerUnitId": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
-                  "nullable": true
+                  "nullable": false
                 },
                 "priority": {
                   "codecId": "pg/int4@1",
@@ -7281,7 +7281,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "90e551e08f8a9acf80f86ecf0ed0fc7d58a02aea913bad005028faaadf94a764"
+    "storageHash": "684a7d35276f8a348200efa6d3c465b25b2a4d1b4eb11eaa4c1d151839bb9e74"
   },
   "execution": {
     "executionHash": "6149b9710b9f46f1e5de39640d9eade1b67fd26f3978f0110ed12f3e051f8575",
