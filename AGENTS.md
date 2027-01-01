@@ -2,7 +2,7 @@
 
 calmeleon synchronises ICS calendars, applies rules for organisers and duplicates, and publishes the result.
 
-**Status: early development.** The workspace, the UI shell with login, rights and API tokens, the data model with its first repositories and the worker exist. The worker fetches the sources on schedule and stores their events (`apps/worker/src/sync/`), and then builds the published events from them (`packages/pipeline`). The REST API shows them; there is no page for events or rules yet. Editors decide about possible duplicates in the administration. Features follow issue by issue.
+**Status: early development.** The workspace, the UI shell with login, rights and API tokens, the data model with its first repositories and the worker exist. The worker fetches the sources on schedule and stores their events (`apps/worker/src/sync/`), and then builds the published events from them (`packages/pipeline`). In the administration, editors maintain sources and organisation units and decide about possible duplicates. The REST API shows the published events; there is no page yet for them, for rules or published calendars. Features follow issue by issue.
 
 ## Commands
 
@@ -41,6 +41,7 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 - **Changing rule sets:** the website saves, previews and activates versions only through `apps/web/src/server/rule-sets.ts`. Never set `RuleSet.status` without running the pipeline in the same transaction, as `activateRuleSet` in `packages/pipeline` does.
 - **Public events:** whatever the public sees comes from `publicEvents` in `packages/db`, which also evaluates filters. Never read `events` for it. A new filter field needs its name in `packages/core/src/filter/event-filter.ts`, its meaning in `matching` in `packages/db/src/public-events.ts`, its parameter in `apps/web/src/calendar/event-query.ts` and a line in `docs/architecture.md`.
 - **REST API:** routes are in `apps/web/src/api/api.ts` with their schemas in `schemas.ts`. Throw the errors of `src/server/errors.ts`; `problem.ts` turns them into answers. Test a route in `test/integration/api.test.ts` with `ask`, which checks the answer against the OpenAPI document.
+- **Jobs from the website:** use `queue` from `areaPage` or `requireSession`. Send after the transaction, and through `ifPossible` when the request only follows a saved change. A new queue needs its name and data type in `packages/db/src/job-queue.ts`, and the worker creates it in a `start…Jobs` function. The website itself never fetches a feed.
 - **Duplicates:** compare texts only through `comparableText` and `similarity` in `packages/core/src/duplicates/`.
 - Apps reach the database through `openDatabase()` from `@calmeleon/db` and its repositories, one file per model in `packages/db/src/`. Add methods there when a feature needs them. Writes that belong together go into `database.transaction((repositories) => …)`.
 
@@ -59,7 +60,8 @@ Only one open pull request may change the data model. If `main` got another migr
 - Routes are in `apps/web/app`, everything else in `apps/web/src`. Every page uses `PageHeader` for its only `h1`, and `Main` unless a layout already provides it (`app/admin/layout.tsx` does).
 - **Texts:** add them to `apps/web/messages/de.json` and read them with `useTranslations`, or `getTranslations` in async server components. For page titles export `generateMetadata`, not `metadata`. Delete keys that are no longer used; a test checks it.
 - **Dates and numbers:** `useFormatter` or `getFormatter` with a name from `src/i18n/formats.ts`. `Intl` and `toLocaleString` fail lint. A page that shows the current time needs `await connection()`, or it keeps the time of the build.
-- **Login and rights:** make every page of the administration with `areaPage(area, render)`; `render` gets `user`, `access` and `database`. Service functions are in `src/server/` and take `database` and `access` first. Server actions call `requireSession`, check their input with Zod inside `runAction`, and call a service function; `ActionForm` shows the result. `src/admin/users/` is an example. Show `user.username`, never `user.email`, which is a placeholder.
+- **Login and rights:** make every page of the administration with `areaPage(area, render)`; `render` gets `user`, `access` and `database`. Service functions are in `src/server/` and take `database` and `access` first. Server actions call `requireSession`, check their input with Zod inside `runAction`, and call a service function; `ActionForm` shows the result. `src/admin/sources/` is an example. Show `user.username`, never `user.email`, which is a placeholder.
+- **Forms of the administration:** `EditForm` with `TextInput` and `SelectField` for fields, which keeps what was entered and marks refused fields; `DeleteForm` for a button with a second question; `ActionForm` for a single button. Put parts of a page into `Section`, and show the history of an object with `ChangeSection`. A new error class from `src/server/errors.ts` needs its line in `src/admin/action.ts` and its text in `admin.actionErrors`; a new audit action needs its text too.
 - **Administration area:** replace `AreaPlaceholder` in `app/admin/<area>/page.tsx`, put its components in `src/admin/<area>/` and its texts under `admin.areas.<area>`. Do not touch other areas. A new area also needs an entry in `src/admin/areas.ts`.
 - **Links:** HeroUI's `Link` with `href`; it uses the Next.js router.
 - Add each new page to the list in `test/e2e/shell.spec.ts`, which checks accessibility and the width on a phone.
@@ -94,7 +96,7 @@ These are checked by lint where possible; `test/boundaries.test.ts` proves it.
 - Stored source events are never modified after import. Published events are always derived from them plus the editors' corrections, which are stored separately.
 - Editing rights depend on the organisation unit. Every service function calls `authorize` from `@calmeleon/core` before it reads or writes, and records changes in `auditLog` in the same transaction. New rules go into `packages/core/src/access/access.ts` with a row in its test matrix; see [Login and rights](docs/architecture.md#login-and-rights).
 - Machine learning only suggests. It never merges, assigns or publishes, and no event data goes to an external service.
-- Event content and feed URLs are untrusted input. Fetch feeds only through `createFeedFetcher` in `apps/worker/src/feed/`, and log their URLs only through `maskFeedUrl`.
+- Event content and feed URLs are untrusted input. Fetch feeds only through `createFeedFetcher` in `apps/worker/src/feed/`, and log their URLs, also in the audit log, only through `maskFeedUrl` from `@calmeleon/db`.
 - No personal data, private feed URLs, or host names and values of a real installation in fixtures, logs, issues or commits. This repository is public.
 
 ## Where your training data is probably wrong

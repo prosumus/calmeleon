@@ -1,4 +1,4 @@
-import type { Database } from "@calmeleon/db";
+import { type Database, type JobQueue, openJobQueue, readDatabaseUrl } from "@calmeleon/db";
 
 import { type Auth, createAuth } from "./auth.ts";
 import { type AuthSettings, readAuthSettings } from "./auth-settings.ts";
@@ -8,13 +8,19 @@ import { createLoginLimits, type LoginLimits } from "./login-limits.ts";
 export interface Runtime {
   settings: AuthSettings;
   database: Database;
+  queue: JobQueue;
   auth: Auth;
   limits: LoginLimits;
 }
 
-/** Puts together what the login needs. */
-export function createRuntime(database: Database, settings: AuthSettings): Runtime {
-  return { settings, database, auth: createAuth(database, settings), limits: createLoginLimits() };
+/** Puts together what requests need. */
+export function createRuntime(
+  database: Database,
+  queue: JobQueue,
+  settings: AuthSettings,
+): Runtime {
+  const auth = createAuth(database, settings);
+  return { settings, database, queue, auth, limits: createLoginLimits() };
 }
 
 // As in database.ts, one for the whole process.
@@ -24,7 +30,15 @@ const shared = globalThis as typeof globalThis & { calmeleonRuntime?: Runtime | 
 export function getRuntime(): Runtime | null {
   if (shared.calmeleonRuntime === undefined) {
     const settings = readAuthSettings(process.env);
-    shared.calmeleonRuntime = settings && createRuntime(requireDatabase(), settings);
+    if (settings) {
+      const queue = openJobQueue({
+        url: readDatabaseUrl(process.env),
+        onError: (error) => console.error("The job queue failed", error),
+      });
+      shared.calmeleonRuntime = createRuntime(requireDatabase(), queue, settings);
+    } else {
+      shared.calmeleonRuntime = null;
+    }
   }
   return shared.calmeleonRuntime;
 }

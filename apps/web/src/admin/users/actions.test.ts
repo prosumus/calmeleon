@@ -60,7 +60,7 @@ test.each([
   [withdrawRightAction, services.withdrawRight, { userId }],
   [changeRoleAction, services.changeRole, { userId, role: "owner" }],
 ])("other values are refused", async (action, service, input) => {
-  expect(await action({}, form(input))).toEqual({ error: "invalid" });
+  expect(await action({}, form(input))).toMatchObject({ error: "invalid" });
   expect(service).not.toHaveBeenCalled();
 });
 
@@ -112,7 +112,10 @@ test.each<Record<string, string>>([
   { username: "ada", name: " " },
   {},
 ])("a user like %o is refused", async (input) => {
-  expect(await createUserAction({}, form(input))).toEqual({ error: "invalid" });
+  expect(await createUserAction({}, form(input))).toEqual({
+    error: "invalid",
+    fields: expect.any(Array) as string[],
+  });
   expect(await resetPasswordAction({}, form(input))).toEqual({ error: "invalid" });
   expect(accounts.createUser).not.toHaveBeenCalled();
 });

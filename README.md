@@ -7,7 +7,7 @@ calmeleon collects calendars from ICS links, cleans them up with configurable ru
 - **Merge duplicates**: the same event from several sources is published once.
 - **Publish** the result through any number of ICS links, each with its own filter.
 
-> **Status: early development.** People can log in to the administration, where admins give rights on organisations. The worker downloads the sources on schedule and stores their events, but there is no page yet to add sources or see events. Published events can be read through the [REST API](#rest-api). The worker also applies the active rules and merges duplicates, and editors decide about uncertain ones in the administration. The editor for rules is still missing. Progress is tracked in the [issues](https://github.com/prosumus/calmeleon/issues), grouped by [epics](https://github.com/prosumus/calmeleon/issues?q=is%3Aissue%20type%3AEpic).
+> **Status: early development.** People can log in to the administration, where admins give rights on organisations. Editors add sources there and see what the worker downloads from them, and maintain the tree of organisations. The worker also applies the active rules and merges duplicates, and editors decide about uncertain ones. Published events can be read through the [REST API](#rest-api). The editor for rules, the pages for published events and the published calendars are still missing. Progress is tracked in the [issues](https://github.com/prosumus/calmeleon/issues), grouped by [epics](https://github.com/prosumus/calmeleon/issues?q=is%3Aissue%20type%3AEpic).
 
 ## Documentation
 

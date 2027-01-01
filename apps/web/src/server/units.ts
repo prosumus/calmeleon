@@ -1,0 +1,236 @@
+import {
+  type Access,
+  authorize,
+  isAllowed,
+  parseRuleSet,
+  type ProtectedObject,
+  unitPaths,
+} from "@calmeleon/core";
+import {
+  type Database,
+  isStillInUse,
+  isTaken,
+  type JobQueue,
+  type OrgUnit,
+  type OrgUnitInput,
+  type Repositories,
+} from "@calmeleon/db";
+
+import { unitLabels } from "../admin/unit-labels.ts";
+import { type Change, changesOf } from "./changes.ts";
+import { ifPossible } from "./if-possible.ts";
+import { NameTakenError, NotFoundError, UnitInRulesError, UnitInUseError } from "./errors.ts";
+
+const protectedUnit = ({ id, parentId }: Pick<OrgUnit, "id" | "parentId">): ProtectedObject => ({
+  type: "OrgUnit",
+  id,
+  parentId,
+});
+
+/** What the user may do with a unit. */
+export interface UnitRights {
+  /** Add something below it. */
+  extend: boolean;
+  delete: boolean;
+  /** The units below which it can be moved; `null` stands for the top. */
+  moveTo: (string | null)[];
+}
+
+export interface UnitDetails {
+  unit: OrgUnit;
+  /** All units, to show the place of this one. */
+  units: OrgUnit[];
+  rights: UnitRights;
+  changes: Change[];
+}
+
+/** The units that the user may edit. */
+export async function listEditableUnits(database: Database, access: Access): Promise<OrgUnit[]> {
+  return (await database.orgUnits.list()).filter((unit) =>
+    isAllowed(access, "read", protectedUnit(unit)),
+  );
+}
+
+/** The same units as ID and name with path, for a choice in a form. */
+export async function listUnitChoices(
+  database: Database,
+  access: Access,
+): Promise<[string, string][]> {
+  const [units, editable] = await Promise.all([
+    database.orgUnits.list(),
+    listEditableUnits(database, access),
+  ]);
+  const ids = new Set(editable.map(({ id }) => id));
+  return [...unitLabels(units)].filter(([id]) => ids.has(id));
+}
+
+/** A unit, or `null` if it does not exist or belongs to others. */
+export async function getUnitDetails(
+  database: Database,
+  access: Access,
+  id: string,
+): Promise<UnitDetails | null> {
+  const units = await database.orgUnits.list();
+  const unit = units.find((each) => each.id === id);
+  if (!unit || !isAllowed(access, "read", protectedUnit(unit))) return null;
+  const [below, changes] = await Promise.all([
+    database.orgUnits.listSubtreeIds(id),
+    changesOf(database, "OrgUnit", unit),
+  ]);
+  const moveTo = [null, ...units.map((each) => each.id)].filter(
+    (parentId) =>
+      parentId !== unit.parentId &&
+      (parentId === null || !below.includes(parentId)) &&
+      isAllowed(access, "move", protectedUnit(unit), protectedUnit({ id, parentId })),
+  );
+  return {
+    unit,
+    units,
+    rights: {
+      extend: isAllowed(access, "create", protectedUnit({ id: "", parentId: id })),
+      delete: isAllowed(access, "delete", protectedUnit(unit)),
+      moveTo,
+    },
+    changes,
+  };
+}
+
+/** Whether the user may add organisations, which have no unit above them. */
+export const mayCreateOrganisation = (access: Access) =>
+  isAllowed(access, "create", protectedUnit({ id: "", parentId: null }));
+
+export async function createUnit(
+  database: Database,
+  access: Access,
+  input: OrgUnitInput,
+): Promise<OrgUnit> {
+  const { parentId } = input;
+  authorize(access, "create", protectedUnit({ id: "", parentId }));
+  return explainRefusal(() =>
+    database.transaction(async ({ orgUnits, auditLog }) => {
+      if (parentId !== null) await requireUnit(orgUnits, parentId);
+      const unit = await orgUnits.create(input);
+      await auditLog.record({
+        actorId: access.userId,
+        action: "unit.created",
+        targetType: "OrgUnit",
+        targetId: unit.id,
+        details: { ...input },
+      });
+      return unit;
+    }),
+  );
+}
+
+/** Changes the name or the short name, which is part of the unit's path in rules. */
+export async function renameUnit(
+  database: Database,
+  access: Access,
+  queue: JobQueue,
+  { unitId, ...names }: { unitId: string } & Pick<OrgUnit, "name" | "slug">,
+): Promise<void> {
+  await explainRefusal(() =>
+    database.transaction(async (repositories) => {
+      const { orgUnits, auditLog } = repositories;
+      const unit = await requireUnit(orgUnits, unitId);
+      authorize(access, "update", protectedUnit(unit));
+      if (unit.name === names.name && unit.slug === names.slug) return;
+      await keepUnitsOfRules(repositories, () => orgUnits.update(unitId, names));
+      await auditLog.record({
+        actorId: access.userId,
+        action: "unit.renamed",
+        targetType: "OrgUnit",
+        targetId: unitId,
+        details: names,
+      });
+    }),
+  );
+  await ifPossible(queue.requestPublish());
+}
+
+/** Puts a unit with everything below it under another one, or at the top with `null`. */
+export async function moveUnit(
+  database: Database,
+  access: Access,
+  queue: JobQueue,
+  { unitId, parentId }: { unitId: string; parentId: string | null },
+): Promise<void> {
+  await explainRefusal(() =>
+    database.transaction(async (repositories) => {
+      const { orgUnits, auditLog } = repositories;
+      const unit = await requireUnit(orgUnits, unitId);
+      authorize(access, "move", protectedUnit(unit), protectedUnit({ id: unitId, parentId }));
+      if (unit.parentId === parentId) return;
+      if (parentId !== null) await requireUnit(orgUnits, parentId);
+      await keepUnitsOfRules(repositories, () => orgUnits.update(unitId, { parentId }));
+      await auditLog.record({
+        actorId: access.userId,
+        action: "unit.moved",
+        targetType: "OrgUnit",
+        targetId: unitId,
+        details: { parentId },
+      });
+    }),
+  );
+  await ifPossible(queue.requestPublish());
+}
+
+/** Deletes a unit that has nothing below it. Rights on it end, and its events lose their unit. */
+export async function deleteUnit(
+  database: Database,
+  access: Access,
+  queue: JobQueue,
+  unitId: string,
+): Promise<void> {
+  await explainRefusal(() =>
+    database.transaction(async (repositories) => {
+      const { orgUnits, auditLog } = repositories;
+      const unit = await requireUnit(orgUnits, unitId);
+      authorize(access, "delete", protectedUnit(unit));
+      await keepUnitsOfRules(repositories, () => orgUnits.delete(unitId));
+      await auditLog.record({
+        actorId: access.userId,
+        action: "unit.deleted",
+        targetType: "OrgUnit",
+        targetId: unitId,
+        details: { name: unit.name, slug: unit.slug, parentId: unit.parentId },
+      });
+    }),
+  );
+  await ifPossible(queue.requestPublish());
+}
+
+async function requireUnit(orgUnits: Repositories["orgUnits"], id: string): Promise<OrgUnit> {
+  const unit = await orgUnits.get(id);
+  if (!unit) throw new NotFoundError("The unit does not exist");
+  return unit;
+}
+
+/** Refuses a change after which the active rules would name a unit that does not exist. */
+async function keepUnitsOfRules(
+  { orgUnits, ruleSets }: Repositories,
+  change: () => Promise<unknown>,
+): Promise<void> {
+  const active = await ruleSets.getActive();
+  const countMissing = async () => {
+    if (!active) return 0;
+    const units = unitPaths(await orgUnits.list()).keys();
+    const result = parseRuleSet(active.document, { units });
+    return result.ok ? 0 : result.problems.filter(({ code }) => code === "unknown-unit").length;
+  };
+  const before = await countMissing();
+  await change();
+  if ((await countMissing()) > before) {
+    throw new UnitInRulesError("The active rules name this unit");
+  }
+}
+
+async function explainRefusal<T>(work: () => Promise<T>): Promise<T> {
+  try {
+    return await work();
+  } catch (error) {
+    if (isTaken(error)) throw new NameTakenError("A unit next to it has this short name");
+    if (isStillInUse(error)) throw new UnitInUseError("The unit is not empty");
+    throw error;
+  }
+}
