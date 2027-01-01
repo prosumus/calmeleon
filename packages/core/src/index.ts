@@ -27,3 +27,13 @@ export {
   type FeedProblemCode,
   type ParsedFeed,
 } from "./ics/parsed-feed.ts";
+export {
+  AccessDeniedError,
+  authorize,
+  createAccess,
+  isAllowed,
+  type Access,
+  type Action,
+  type Actor,
+  type ProtectedObject,
+} from "./access/access.ts";

@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
+import { logIn } from "./log-in.ts";
+
 const desktop = { width: 1280, height: 800 };
 const phone = { width: 390, height: 800 };
 
@@ -11,22 +13,33 @@ async function accessibilityViolations(page: Page) {
   return violations;
 }
 
-for (const path of ["/", "/admin", "/admin/sources", "/nirgendwo"]) {
-  test(`${path} is accessible and fits on a phone`, async ({ page }) => {
-    await page.setViewportSize(desktop);
-    await page.goto(path);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-    expect(await accessibilityViolations(page)).toEqual([]);
+async function expectAccessibleAndFitting(page: Page, path: string) {
+  await page.setViewportSize(desktop);
+  await page.goto(path);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  expect(await accessibilityViolations(page)).toEqual([]);
 
-    await page.setViewportSize(phone);
-    expect(await accessibilityViolations(page)).toEqual([]);
-    const width = await page.evaluate(() => document.documentElement.scrollWidth);
-    expect(width).toBeLessThanOrEqual(phone.width);
+  await page.setViewportSize(phone);
+  expect(await accessibilityViolations(page)).toEqual([]);
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(phone.width);
+}
+
+for (const path of ["/", "/login", "/login?error=unavailable", "/nirgendwo"]) {
+  test(`${path} is accessible and fits on a phone`, async ({ page }) => {
+    await expectAccessibleAndFitting(page, path);
+  });
+}
+
+for (const path of ["/admin", "/admin/sources", "/admin/users", "/admin/api-tokens"]) {
+  test(`${path} is accessible and fits on a phone`, async ({ page }) => {
+    await logIn(page, "admin");
+    await expectAccessibleAndFitting(page, path);
   });
 }
 
 test("the navigation changes the area without loading the page anew", async ({ page }) => {
-  await page.goto("/admin");
+  await logIn(page, "admin");
   await page.evaluate(() => document.body.setAttribute("data-same-document", ""));
 
   const navigation = page.getByRole("navigation", { name: "Bereiche der Verwaltung" });
@@ -40,13 +53,14 @@ test("the navigation changes the area without loading the page anew", async ({ p
 
 test("the current area is in view on a phone", async ({ page }) => {
   await page.setViewportSize(phone);
-  await page.goto("/admin/api-tokens");
+  await logIn(page, "admin", "/admin/api-tokens");
 
   await expect(page.locator("[aria-current=page]")).toBeInViewport({ ratio: 1 });
 });
 
 test("the keyboard can skip the navigation", async ({ page }) => {
-  await page.goto("/admin");
+  await logIn(page, "admin");
+  await page.reload();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Zum Inhalt springen" })).toBeFocused();
   await page.keyboard.press("Enter");
