@@ -69,3 +69,9 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 61 | 2027-01-01 | The rules for rights are in `packages/core`, without database access | Proposed | The whole matrix of roles and objects can be tested as pure functions |
 | 62 | 2027-01-01 | API tokens are own code instead of Better Auth's API key plugin | Proposed | It is a random value and a hash; the plugin brings its own table with some twenty columns for limits that are not needed |
 | 63 | 2027-01-01 | No API token in the name of somebody else, not even by admins | Proposed | Whoever creates a token sees it, and could act as the other person |
+| 64 | 2027-01-01 | After a change, the published events are derived from all stored events again, not only from the changed ones | Proposed | One event can change which others belong together, and the result then never depends on the order of changes; 50,000 events take seconds |
+| 65 | 2027-01-01 | Published events without a source event are withdrawn, not deleted | Proposed | Their ID and corrections are needed again when a feed or a rule brings the event back |
+| 66 | 2027-01-01 | Uncertain pairs have their own table, which every run rebuilds | Proposed | Each needs an ID and a reason for the review, and `Suggestion` belongs to the language model |
+| 67 | 2027-01-01 | Differing numbers, levels and Roman numerals prevent every automatic merge, whatever the rule says | Proposed | A rule on time and place alone would otherwise merge parallel courses |
+| 68 | 2027-01-01 | Events are compared only if the same people may see them | Proposed | Merging fills in missing fields, and a private text must not become public that way |
+| 69 | 2027-01-01 | `packages/pipeline` for work on the database that the website and the worker share | Proposed | `packages/core` may not do I/O, and `packages/db` should not know the rules |
