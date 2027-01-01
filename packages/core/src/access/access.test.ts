@@ -71,6 +71,7 @@ describe("an editor", () => {
 
     ["the rules", { type: "RuleSet" }, []],
     ["users and rights", { type: "User" }, []],
+    ["the list of all changes", { type: "AuditLog" }, []],
     ["an own token", { type: "ApiToken", userId: "editor" }, actions],
     ["the token of somebody else", { type: "ApiToken", userId: "admin" }, []],
   ])("on %s", (_name, object, expected) => {
@@ -87,6 +88,7 @@ const everyObject: [string, ProtectedObject][] = [
   ["a pair with an unassigned event", duplicate("unit", null)],
   ["the rules", { type: "RuleSet" }],
   ["users and rights", { type: "User" }],
+  ["the list of all changes", { type: "AuditLog" }],
 ];
 
 test.each(everyObject)("an admin may do everything with %s", (_name, object) => {

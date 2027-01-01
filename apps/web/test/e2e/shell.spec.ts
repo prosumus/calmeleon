@@ -31,7 +31,15 @@ for (const path of ["/", "/login", "/login?error=unavailable", "/nirgendwo"]) {
   });
 }
 
-for (const path of ["/admin", "/admin/sources", "/admin/users", "/admin/api-tokens"]) {
+for (const path of [
+  "/admin",
+  "/admin/sources",
+  "/admin/sources/new",
+  "/admin/units",
+  "/admin/users",
+  "/admin/api-tokens",
+  "/admin/audit-log",
+]) {
   test(`${path} is accessible and fits on a phone`, async ({ page }) => {
     await logIn(page, "admin");
     await expectAccessibleAndFitting(page, path);

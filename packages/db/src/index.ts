@@ -2,7 +2,23 @@ export type { ApiToken, ApiTokenInput } from "./api-tokens.ts";
 export type { AuditEntry, AuditInput } from "./audit-log.ts";
 export { readDatabaseUrl } from "./database-url.ts";
 export { openDatabase, type Database, type Repositories } from "./database.ts";
+export { isStillInUse, isTaken } from "./errors.ts";
+export { maskFeedUrl, normaliseFeedUrl } from "./feed-url.ts";
 export type { RepeatingEvent } from "./event-occurrences.ts";
+export {
+  FEED_TEST_QUEUE,
+  JobQueueUnavailableError,
+  openJobQueue,
+  PUBLISH_QUEUE,
+  queuePublish,
+  queueSync,
+  SYNC_QUEUE,
+  type FeedTestJob,
+  type FeedTestResult,
+  type JobQueue,
+  type JobQueueOptions,
+  type SyncJob,
+} from "./job-queue.ts";
 export { OrgUnitCycleError, type OrgUnit, type OrgUnitInput } from "./org-units.ts";
 export type { StoredRuleSet } from "./rule-sets.ts";
 export type { DeliveredEvent, StoredSourceEvent } from "./source-events.ts";

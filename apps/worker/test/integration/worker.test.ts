@@ -3,14 +3,13 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 
-import { openDatabase, type Database } from "@calmeleon/db";
+import { openDatabase, queueSync, type Database } from "@calmeleon/db";
 import { startTestDatabase, type TestDatabase } from "@calmeleon/db/testing";
 import { PgBoss } from "pg-boss";
 import { pino } from "pino";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 
 import { createFeedFetcher } from "../../src/feed/fetch-feed.ts";
-import { queueSync } from "../../src/sync/sync-jobs.ts";
 import { startWorker } from "../../src/worker.ts";
 import { startFeedServer } from "../feed-server.ts";
 

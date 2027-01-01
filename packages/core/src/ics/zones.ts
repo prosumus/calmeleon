@@ -1,6 +1,8 @@
 import ICAL from "ical.js";
 import { findIana, type WindowsZoneName } from "windows-iana";
 
+import { ianaName } from "../time-zone.ts";
+
 /** What a `TZID` stands for at a given local time. */
 export interface ResolvedZone {
   /** Accepted by `Temporal` and `Intl`: an IANA name or a fixed offset. */
@@ -41,16 +43,6 @@ export function createZoneResolver(
       return { timeZone: defaultTimeZone, known: true };
     return { timeZone: formatOffset(offsetSeconds(zone, local)), known: false };
   };
-}
-
-/** The spelling of the runtime for an IANA name, or `null` if it does not know the name. */
-export function ianaName(name: string): string | null {
-  if (!name) return null;
-  try {
-    return Temporal.Instant.fromEpochMilliseconds(0).toZonedDateTimeISO(name).timeZoneId;
-  } catch {
-    return null;
-  }
 }
 
 function recogniseName(tzid: string): string | null {

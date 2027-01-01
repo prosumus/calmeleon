@@ -21,7 +21,7 @@ export {
 export { listOccurrences, occurrenceWindow, type Occurrence } from "./series/event-occurrences.ts";
 export { expandSeries, type SeriesWindow } from "./series/expand-series.ts";
 export type { Repeating } from "./series/series.ts";
-export { DEFAULT_TIME_ZONE } from "./time-zone.ts";
+export { DEFAULT_TIME_ZONE, ianaName } from "./time-zone.ts";
 export { parseFeed, type ParseFeedOptions } from "./ics/parse-feed.ts";
 export {
   FeedFormatError,

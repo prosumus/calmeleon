@@ -64,6 +64,45 @@ export function createSourceEventRepository(db: Queries) {
       return rows.map(fromRow);
     },
 
+    /** How many events the source contains at the moment. */
+    async countPresent(sourceId: string): Promise<number> {
+      const [row] = await db.query(
+        db.raw.sql`
+          SELECT count(*)::int AS count FROM "SourceEvent"
+          WHERE "sourceId" = ${sourceId}::uuid AND "removedAt" IS NULL`
+          .returnsRow({ count: "pg/int4@1" })
+          .build(),
+      );
+      return row?.count ?? 0;
+    },
+
+    /**
+     * Some of the events that the source contains at the moment: series and what starts at `from`
+     * or later come first, by start, then the past ones.
+     */
+    async listPresent(
+      sourceId: string,
+      { from, limit }: { from: Date; limit: number },
+    ): Promise<StoredSourceEvent[]> {
+      // Instants and dates are texts that sort correctly, also among each other.
+      const order = await db.query(
+        db.raw.sql`
+          SELECT id FROM (
+            SELECT id, COALESCE(data->'time'->>'startsAt', data->'time'->>'startsOn') AS start,
+              jsonb_typeof(data->'recurrence') = 'object' AS repeats
+            FROM "SourceEvent" WHERE "sourceId" = ${sourceId}::uuid AND "removedAt" IS NULL
+          ) event
+          ORDER BY (repeats OR start >= ${from.toISOString().slice(0, 10)}::text) DESC, start, id
+          LIMIT ${limit}::int`
+          .returnsRow({ id: "pg/uuid@1" })
+          .build(),
+      );
+      const ids = order.map(({ id }) => id);
+      const rows = await events.where((event) => event.id.in(ids)).all();
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      return ids.flatMap((id) => byId.get(id) ?? []).map(fromRow);
+    },
+
     /**
      * Stores an event under its source, UID and RECURRENCE-ID, replacing an earlier delivery.
      * An event that had been removed counts as present again. Its published event stays.

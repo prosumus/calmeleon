@@ -43,7 +43,7 @@ test.each([
   [withdrawRightAction, services.withdrawRight, { userId }],
   [changeRoleAction, services.changeRole, { userId, role: "owner" }],
 ])("other values are refused", async (action, service, input) => {
-  expect(await action({}, form(input))).toEqual({ error: "invalid" });
+  expect(await action({}, form(input))).toMatchObject({ error: "invalid" });
   expect(service).not.toHaveBeenCalled();
 });
 

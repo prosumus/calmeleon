@@ -19,7 +19,9 @@ export type ProtectedObject =
   | { type: "RuleSet" }
   /** Users, their role and their rights on units. */
   | { type: "User" }
-  | { type: "ApiToken"; userId: string };
+  | { type: "ApiToken"; userId: string }
+  /** The list of all changes. Those of one object are open to everybody who may read it. */
+  | { type: "AuditLog" };
 
 export type Action = "read" | "create" | "update" | "move" | "delete";
 

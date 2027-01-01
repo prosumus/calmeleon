@@ -1,4 +1,10 @@
-import { type Database, openDatabase, readDatabaseUrl } from "@calmeleon/db";
+import {
+  type Database,
+  type JobQueue,
+  openDatabase,
+  openJobQueue,
+  readDatabaseUrl,
+} from "@calmeleon/db";
 
 import { type Auth, createAuth } from "./auth.ts";
 import { type AuthSettings, readAuthSettings } from "./auth-settings.ts";
@@ -6,6 +12,7 @@ import { type AuthSettings, readAuthSettings } from "./auth-settings.ts";
 export interface Runtime {
   settings: AuthSettings;
   database: Database;
+  queue: JobQueue;
   auth: Auth;
 }
 
@@ -17,8 +24,18 @@ export function getRuntime(): Runtime | null {
   if (shared.calmeleonRuntime === undefined) {
     const settings = readAuthSettings(process.env);
     if (settings) {
-      const database = openDatabase({ url: readDatabaseUrl(process.env) });
-      shared.calmeleonRuntime = { settings, database, auth: createAuth(database, settings) };
+      const url = readDatabaseUrl(process.env);
+      const database = openDatabase({ url });
+      const queue = openJobQueue({
+        url,
+        onError: (error) => console.error("The job queue failed", error),
+      });
+      shared.calmeleonRuntime = {
+        settings,
+        database,
+        queue,
+        auth: createAuth(database, settings),
+      };
     } else {
       shared.calmeleonRuntime = null;
     }
