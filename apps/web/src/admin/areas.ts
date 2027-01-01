@@ -12,6 +12,12 @@ export const adminGroups: readonly { id: AdminGroup; areas: readonly AdminArea[]
   { id: "access", areas: ["users", "api-tokens"] },
 ];
 
+/** Areas in which only admins may do anything. In all others, editors see what is theirs. */
+const adminOnly: ReadonlySet<AdminArea> = new Set(["rules", "users"]);
+
+export const isAreaOpen = (area: AdminArea, { isAdmin }: { isAdmin: boolean }) =>
+  isAdmin || !adminOnly.has(area);
+
 export const adminAreaPath = (area: AdminArea) => `/admin/${area}`;
 
 /** Whether `pathname` is the page of the area or one below it. */

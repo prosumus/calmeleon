@@ -3,7 +3,8 @@ import { defineConfig, devices } from "@playwright/test";
 const port = 3100;
 const ci = Boolean(process.env["CI"]);
 
-// Runs against the production build: `pnpm test:e2e` builds first.
+// Runs against the production build: `pnpm test:e2e` builds first. The server comes with an empty
+// PostgreSQL in Docker and a local identity provider.
 export default defineConfig({
   testDir: "apps/web/test/e2e",
   outputDir: "coverage/e2e",
@@ -20,8 +21,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "node apps/web/.next/standalone/apps/web/server.js",
+    command: `node apps/web/test/e2e/start-server.ts ${port}`,
     url: `http://127.0.0.1:${port}/api/health`,
-    env: { HOSTNAME: "127.0.0.1", PORT: String(port) },
+    timeout: 120_000,
+    gracefulShutdown: { signal: "SIGTERM", timeout: 20_000 }, // Time to remove the container.
   },
 });

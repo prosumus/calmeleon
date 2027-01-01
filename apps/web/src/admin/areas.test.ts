@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { expect, test } from "vitest";
 
 import messages from "../../messages/de.json";
-import { adminAreaPath, adminGroups, isInAdminArea } from "./areas.ts";
+import { adminAreaPath, adminGroups, isAreaOpen, isInAdminArea } from "./areas.ts";
 
 const areas = adminGroups.flatMap((group) => group.areas);
 
@@ -24,4 +24,12 @@ test.each([
   ["/admin", false],
 ])("%s is in the area users: %s", (pathname, expected) => {
   expect(isInAdminArea(pathname, "users")).toBe(expected);
+});
+
+test("only rules and users are closed to editors", () => {
+  expect(areas.filter((area) => !isAreaOpen(area, { isAdmin: false })).toSorted()).toEqual([
+    "rules",
+    "users",
+  ]);
+  expect(areas.every((area) => isAreaOpen(area, { isAdmin: true }))).toBe(true);
 });

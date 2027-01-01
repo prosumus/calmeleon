@@ -1,3 +1,5 @@
+import { prismaAdapter } from "@prisma/orm-better-auth";
+
 import { createApiTokenRepository, type ApiTokenRepository } from "./api-tokens.ts";
 import { createAuditLogRepository, type AuditLogRepository } from "./audit-log.ts";
 import { createClient, type ClientOptions, type Queries } from "./client.ts";
@@ -25,6 +27,8 @@ export interface Repositories {
 }
 
 export interface Database extends Repositories {
+  /** Where Better Auth stores users, sessions and logins. Only the login in apps/web uses it. */
+  authAdapter: ReturnType<typeof prismaAdapter>;
   /** Runs all writes of `work` or none. Use the repositories passed in, not the outer ones. */
   transaction<T>(work: (repositories: Repositories) => Promise<T>): Promise<T>;
   /** Waits for running queries and closes all connections. */
@@ -50,6 +54,7 @@ export function openDatabase(options: ClientOptions): Database {
   const client = createClient(options);
   return {
     ...createRepositories(client),
+    authAdapter: prismaAdapter(client),
     transaction: (work) => client.transaction((tx) => work(createRepositories(tx))),
     close: () => client.close(),
   };
