@@ -1,0 +1,92 @@
+{{- $name := printf "%s-web" (include "calmeleon.fullname" .) }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "calmeleon.labels" (list . "web") | nindent 4 }}
+spec:
+  selector: {{- include "calmeleon.selector" (list . "web") | nindent 4 }}
+  ports:
+    - { name: http, port: 80, targetPort: http }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels: {{- include "calmeleon.labels" (list . "web") | nindent 4 }}
+spec:
+  replicas: {{ .Values.web.replicas }}
+  strategy:
+    rollingUpdate: { maxUnavailable: 0, maxSurge: 1 }
+  selector:
+    matchLabels: {{- include "calmeleon.selector" (list . "web") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "calmeleon.selector" (list . "web") | nindent 8 }}
+      annotations:
+        # Starts new pods when the address of an external database changes
+        checksum/database-url: {{ .Values.externalDatabase.url | sha256sum }}
+    spec:
+      {{- include "calmeleon.podSettings" . | nindent 6 }}
+      {{- include "calmeleon.podSecurity" 1000 | nindent 6 }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {{- include "calmeleon.selector" (list . "web") | nindent 14 }}
+      initContainers: {{- include "calmeleon.schemaContainer" (list . "wait") | nindent 8 }}
+      containers:
+        - name: web
+          image: {{ include "calmeleon.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [node, web/apps/web/server.js]
+          env:
+            {{- include "calmeleon.databaseEnv" . | nindent 12 }}
+            {{- range list "AUTH_SECRET" "SETUP_CODE" "NEXT_SERVER_ACTIONS_ENCRYPTION_KEY" }}
+            - name: {{ . }}
+              valueFrom:
+                secretKeyRef: { name: {{ include "calmeleon.secretName" $ }}, key: {{ . }} }
+            {{- end }}
+            - name: APP_URL
+              value: {{ printf "%s://%s" (ternary "https" "http" .Values.tls.enabled) .Values.host }}
+          {{- include "calmeleon.containerSecurity" . | nindent 10 }}
+          ports:
+            - { name: http, containerPort: 3000 }
+          # Neither probe asks the database: restarting the website would not repair it.
+          startupProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: { path: /api/health, port: http }
+            periodSeconds: 20
+            timeoutSeconds: 5
+          # Time for the load balancer to notice that the pod is going
+          lifecycle:
+            preStop: { sleep: { seconds: 5 } }
+          resources: {{- toYaml .Values.web.resources | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: cache, mountPath: /app/web/apps/web/.next/cache }
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: cache
+          emptyDir: {}
+{{- if gt (int .Values.web.replicas) 1 }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name }}
+  labels: {{- include "calmeleon.labels" (list . "web") | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels: {{- include "calmeleon.selector" (list . "web") | nindent 6 }}
+{{- end }}

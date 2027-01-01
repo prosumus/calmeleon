@@ -1,0 +1,12 @@
+.git
+.github
+.devcontainer
+**/node_modules
+**/dist
+**/.next
+**/coverage
+**/*.tsbuildinfo
+**/.env*
+deploy
+docs
+Dockerfile

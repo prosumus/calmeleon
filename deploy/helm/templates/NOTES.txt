@@ -1,0 +1,18 @@
+calmeleon is being installed. It is ready when this command returns:
+
+  kubectl --namespace {{ .Release.Namespace }} rollout status deployment/{{ include "calmeleon.fullname" . }}-web
+
+{{ if or .Values.ingress.enabled .Values.httpRoute.enabled -}}
+Website: {{ ternary "https" "http" .Values.tls.enabled }}://{{ .Values.host }}
+{{- else -}}
+Neither ingress nor httpRoute is enabled, so the website cannot be reached from outside the cluster.
+{{- end }}
+
+At the first login, the user "admin" chooses a password and enters the setup code, which you read with
+
+  kubectl --namespace {{ .Release.Namespace }} get secret {{ include "calmeleon.secretName" . }} --output jsonpath='{.data.SETUP_CODE}' | base64 --decode
+{{- if .Values.postgresql.enabled }}
+
+There are no automatic backups yet. Uninstalling keeps the volume of the database{{ if not .Values.secrets.existingSecret }} and the Secret
+"{{ include "calmeleon.fullname" . }}" with its password{{ end }}.
+{{- end }}

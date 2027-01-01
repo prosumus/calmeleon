@@ -2,6 +2,7 @@ export type { ApiToken, ApiTokenInput } from "./api-tokens.ts";
 export type { AuditEntry, AuditInput } from "./audit-log.ts";
 export { readDatabaseUrl } from "./database-url.ts";
 export { openDatabase, type Database, type Repositories } from "./database.ts";
+export { migrateDatabase, waitForSchema, type SchemaOptions } from "./migrate.ts";
 export type { PublishedEvent, PublishedEventInput } from "./events.ts";
 export type { MatchDecision, MatchDecisionInput } from "./match-decisions.ts";
 export type { RepeatingEvent } from "./event-occurrences.ts";

@@ -76,3 +76,7 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 68 | 2027-01-01 | Events are compared only if the same people may see them | Proposed | Merging fills in missing fields, and a private text must not become public that way |
 | 69 | 2027-01-01 | `packages/pipeline` for work on the database that the website and the worker share | Proposed | `packages/core` may not do I/O, and `packages/db` should not know the rules |
 | 70 | 2027-01-01 | Activating a rule set builds the published events in the same transaction, not in a job afterwards | Proposed | Rules and events always fit together, and the admin sees the result or the error at once |
+| 71 | 2027-01-01 | Publish the image publicly at ghcr.io, for every commit on `main` | Given | Clusters can load it without a password, and the code is public anyway |
+| 72 | 2027-01-01 | The image applies migrations with Prisma's control client instead of its CLI | Proposed | The CLI would add some 400 MB and hundreds of packages to the image |
+| 73 | 2027-01-01 | A schema counts as ready if the database ever had it, not only if it is the current one | Proposed | Otherwise pods of the previous version could not start during an upgrade or after a rollback |
+| 74 | 2027-01-01 | The chart generates all secrets and keeps them, together with the volume, when it is uninstalled | Proposed | Installing needs no preparation, and a volume without its password would be lost |

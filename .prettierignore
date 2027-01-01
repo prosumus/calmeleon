@@ -4,6 +4,8 @@ pnpm-lock.yaml
 .next/
 dist/
 coverage/
+# Templates, not YAML
+deploy/helm/templates/
 # Written by the Prisma CLI
 packages/db/migrations/
 packages/db/prisma/contract.*

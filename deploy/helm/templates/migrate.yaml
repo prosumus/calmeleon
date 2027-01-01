@@ -1,0 +1,16 @@
+# A Job cannot be changed, so every revision gets its own. Helm deletes the previous one.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "calmeleon.fullname" . }}-migrate-{{ .Release.Revision }}
+  labels: {{- include "calmeleon.labels" (list . "migrate") | nindent 4 }}
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels: {{- include "calmeleon.selector" (list . "migrate") | nindent 8 }}
+    spec:
+      {{- include "calmeleon.podSettings" . | nindent 6 }}
+      {{- include "calmeleon.podSecurity" 1000 | nindent 6 }}
+      restartPolicy: Never
+      containers: {{- include "calmeleon.schemaContainer" (list . "migrate") | nindent 8 }}

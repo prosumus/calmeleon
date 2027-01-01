@@ -11,15 +11,15 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@calmeleon/core": "workspace:*",
-    "@calmeleon/db": "workspace:*",
-    "@calmeleon/pipeline": "workspace:*",
     "got": "^16.3.2",
     "pg-boss": "^12.44.0",
     "pino": "^10.4.0",
     "request-filtering-agent": "^3.3.2"
   },
   "devDependencies": {
+    "@calmeleon/core": "workspace:*",
+    "@calmeleon/db": "workspace:*",
+    "@calmeleon/pipeline": "workspace:*",
     "@types/node": "catalog:",
     "tsdown": "^0.23.13",
     "typescript": "catalog:"

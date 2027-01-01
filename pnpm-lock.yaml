@@ -254,6 +254,9 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
 
   apps/web:
     dependencies:
@@ -327,15 +330,6 @@ importers:
 
   apps/worker:
     dependencies:
-      '@calmeleon/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@calmeleon/db':
-        specifier: workspace:*
-        version: link:../../packages/db
-      '@calmeleon/pipeline':
-        specifier: workspace:*
-        version: link:../../packages/pipeline
       got:
         specifier: ^16.3.2
         version: 16.3.2
@@ -349,6 +343,15 @@ importers:
         specifier: ^3.3.2
         version: 3.3.2
     devDependencies:
+      '@calmeleon/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@calmeleon/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@calmeleon/pipeline':
+        specifier: workspace:*
+        version: link:../../packages/pipeline
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12

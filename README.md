@@ -15,6 +15,7 @@ calmeleon collects calendars from ICS links, cleans them up with configurable ru
 |---|---|
 | understand what is being built, and in which order | [Concept](docs/concept.md) |
 | see how the system is put together | [Architecture](docs/architecture.md) |
+| install it on Kubernetes | [Installation](docs/installation.md) |
 | write organiser and duplicate rules | [Rules](docs/rules.md) |
 | know what machine learning does here | [Machine learning](docs/machine-learning.md) |
 | know why something was decided | [Decisions](docs/decisions.md) |
