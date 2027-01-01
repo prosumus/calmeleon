@@ -45,17 +45,23 @@ describe("filter parameters", () => {
   });
 
   test("name units by their paths", () => {
-    const [city, music] = [randomUUID(), randomUUID()];
+    const [city, music, hall] = [randomUUID(), randomUUID(), randomUUID()];
     const units = [
       { id: city, slug: "city", parentId: null },
       { id: music, slug: "music", parentId: city },
     ];
-    expect(toEventFilter(parse("unit=city/music&-unit=city&q=x"), units)).toEqual({
+    expect(
+      toEventFilter(parse(`unit=city/music&-unit=city&q=x&place=${hall}`), units, [{ id: hall }]),
+    ).toEqual({
       unit: [music],
       "-unit": [city],
       q: ["x"],
+      place: [hall],
     });
-    expect(problemsOf(() => toEventFilter(parse("unit=city&unit=music"), units))).toEqual([
+    expect(problemsOf(() => toEventFilter(parse(`-place=${hall}`), units, []))).toEqual([
+      { parameter: "-place", code: "unknown-value" },
+    ]);
+    expect(problemsOf(() => toEventFilter(parse("unit=city&unit=music"), units, []))).toEqual([
       { parameter: "unit", code: "unknown-value" },
     ]);
   });

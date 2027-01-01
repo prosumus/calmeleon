@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import type { EventFilter, Recurrence } from "@calmeleon/core";
+import { type EventFilter, NO_ADDRESS, type Recurrence } from "@calmeleon/core";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import {
@@ -332,6 +332,24 @@ test("an event names its sources and keeps addresses out that are no web pages",
   expect(JSON.stringify(details)).not.toContain("secret.ics");
   const linked = await publish({ url: "https://example.org/a b" });
   expect((await db.publicEvents.get(linked))?.event.url).toBe("https://example.org/a%20b");
+});
+
+test("only places of public events that are still to come are listed", async () => {
+  const { id: placeId } = await db.places.create({
+    ...NO_ADDRESS,
+    kind: "country",
+    name: "Land",
+    parentId: null,
+    aliases: [],
+  });
+  const later = new Date("2031-01-01T10:00:00Z");
+  expect(await db.publicEvents.listPlaceIds(later)).toEqual([]);
+  await publish({ startsAt: later, placeId, visibility: "private" });
+  expect(await db.publicEvents.listPlaceIds(later)).toEqual([]);
+  await publish({ startsAt: later, placeId });
+  await publish({ startsAt: later, placeId });
+  expect(await db.publicEvents.listPlaceIds(later)).toEqual([placeId]);
+  expect(await db.publicEvents.listPlaceIds(new Date("2032-01-01T00:00:00Z"))).toEqual([]);
 });
 
 test("categories are listed once, in alphabetical order and only if they are still to come", async () => {

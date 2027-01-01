@@ -19,6 +19,7 @@ export function FilterFields({ filter, choices }: FilterFieldsProps) {
   const choicesOf: Partial<Record<FilterField, FilterChoice[]>> = {
     unit: choices.units,
     source: choices.sources,
+    place: choices.places,
     category: choices.categories,
   };
   const field = (name: FilterField, key: FilterKey) => {

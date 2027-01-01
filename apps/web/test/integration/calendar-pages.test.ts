@@ -80,6 +80,13 @@ test("the filter of the address applies, also to the units below", async () => {
   expect(school).toContain("1 Termin auf");
   expect(school).toContain("Ausgeschlossen: chor");
   expect(await read("/?q=nichts")).toContain("Zu diesem Filter stehen keine Veranstaltungen an.");
+  const places = await database.places.list();
+  const town = places.find(({ name }) => name === "Musterstadt")!;
+  const reading = await read(`/?place=${town.id}`);
+  expect(reading).toContain("1 Termin auf");
+  expect(reading).toContain("Ratssaal, Rathaus, Musterstadt");
+  expect(await read(`/?-place=${town.id}`)).toContain("7 Termine");
+  expect(await read("/?place=nirgendwo")).toContain("Dieser Filter ist nicht gültig.");
   expect(await read("/?unit=nirgendwo")).toContain("Dieser Filter ist nicht gültig.");
   expect(await read("/?cursor=x")).toContain("Dieser Filter ist nicht gültig.");
 });
@@ -92,6 +99,8 @@ test("the page of an event names all sources, and its text cannot do harm", asyn
 
   const reading = await read(eventLink(list, "Lesung im Ratssaal"));
   expect(reading).toContain("<title>Lesung im Ratssaal");
+  expect(reading).toContain("Ratssaal, Rathaus, Marktplatz 1, Musterstadt");
+  expect(reading).toContain('href="https://www.google.com/maps/search/?api=1');
   expect(reading).toContain("19:00 bis 21:00 Uhr");
   expect(reading).toContain('href="https://example.org/karten"');
   expect(reading).toContain("&lt;b&gt;Karten&lt;/b&gt;");

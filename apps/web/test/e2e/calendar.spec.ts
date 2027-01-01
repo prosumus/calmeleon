@@ -27,6 +27,24 @@ test("a visitor filters the events, and the address keeps the filter", async ({ 
   await expect(page.getByRole("link", { name: "Lesung im Ratssaal" })).toBeVisible();
 });
 
+test("a visitor finds the events in a town, and the place on a map", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: /^(Alle )?Ort/ }).click();
+  await page.getByRole("option", { name: "Musterland › Musterstadt", exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/place=/);
+  await expect(page.getByRole("link", { name: "Offenes Singen" })).toHaveCount(0);
+  await expect(page.getByText("Ratssaal, Rathaus, Musterstadt")).toBeVisible();
+
+  await page.getByRole("link", { name: "Lesung im Ratssaal" }).click();
+  await expect(page.getByText("Ratssaal, Rathaus, Marktplatz 1, Musterstadt")).toBeVisible();
+  await expect(page.getByRole("link", { name: "In Google Maps öffnen" })).toHaveAttribute(
+    "href",
+    /^https:\/\/www\.google\.com\/maps\/search\//,
+  );
+  await expectAccessible(page);
+});
+
 test("the filter stays in the month, where the keyboard opens an event", async ({ page }) => {
   await page.goto("/?view=month&q=Lauf");
   await expect(page.getByRole("link", { name: /Abgesagt: Lauf der Musikschule/ })).toBeVisible();

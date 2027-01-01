@@ -1,8 +1,30 @@
+import { placeKinds } from "@calmeleon/core";
 import { z } from "@hono/zod-openapi";
 
 const UnitNameSchema = z
   .object({ path: z.string().openapi({ example: "example-org/music" }), name: z.string() })
   .openapi("UnitName");
+
+export const CoordinatesSchema = z
+  .object({ latitude: z.number(), longitude: z.number() })
+  .openapi("Coordinates");
+
+const addressFields = {
+  address: z.string().nullable(),
+  coordinates: CoordinatesSchema.nullable(),
+  mapUrl: z.string().nullable().openapi({ description: "Link to a map" }),
+};
+
+const EventPlaceSchema = z
+  .object({
+    id: z.uuid(),
+    name: z.string().openapi({
+      description: "With the names of the places around it",
+      example: "Blue room, Town hall, Oldtown",
+    }),
+    ...addressFields,
+  })
+  .openapi("EventPlace", { description: "A room has the address of its building" });
 
 const dateOrTime = (description: string) =>
   z.union([z.iso.datetime(), z.iso.date()]).openapi({ description });
@@ -22,7 +44,10 @@ export const EventSchema = z
     }),
     title: z.string().nullable(),
     description: z.string().nullable().openapi({ description: "Plain text, not HTML" }),
-    location: z.string().nullable(),
+    location: z.string().nullable().openapi({ description: "What the source calls the place" }),
+    place: EventPlaceSchema.nullable().openapi({
+      description: "The managed place, if it is known for certain",
+    }),
     url: z.url().nullable(),
     organizer: z.string().nullable(),
     categories: z.array(z.string()),
@@ -56,9 +81,22 @@ export const UnitSchema = UnitNameSchema.extend({
   address: z.string().nullable().openapi({
     description: "Units without an address have that of the unit above",
   }),
-  coordinates: z.object({ latitude: z.number(), longitude: z.number() }).nullable(),
+  coordinates: CoordinatesSchema.nullable(),
   mapUrl: z.string().nullable().openapi({ description: "Link to a map" }),
 }).openapi("Unit");
+
+export const PlaceSchema = z
+  .object({
+    id: z.uuid(),
+    kind: z.enum(placeKinds),
+    name: z.string(),
+    aliases: z.array(z.string()).openapi({ description: "Other names and spellings" }),
+    parentId: z.uuid().nullable().openapi({ description: "`id` of the place around it" }),
+    ...addressFields,
+  })
+  .openapi("Place");
+
+export const PlaceListSchema = z.object({ items: z.array(PlaceSchema) }).openapi("PlaceList");
 
 export const UnitListSchema = z
   .object({

@@ -78,7 +78,7 @@ function Entry({ event, occurrence, unit }: CalendarEntry) {
           </Link>
           <EventStatusChip status={event.status} />
         </p>
-        {event.location !== null && <p>{event.location}</p>}
+        {event.where !== null && <p>{event.where}</p>}
         {unit && <p className="text-muted">{unit.name}</p>}
       </div>
     </Card>

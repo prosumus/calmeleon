@@ -12,7 +12,7 @@ export function FilterSummary({
   choices: FilterChoices;
 }) {
   const t = useTranslations("admin.areas.calendars.form");
-  const names = new Map([...choices.units, ...choices.sources]);
+  const names = new Map([...choices.units, ...choices.sources, ...choices.places]);
   const used = filterKeys.filter((key) => filter[key]);
   if (used.length === 0) return <p>{t("noFilter")}</p>;
   return (
@@ -23,7 +23,7 @@ export function FilterSummary({
           <dd className="break-words">
             {(filter[key] ?? [])
               .map((value) =>
-                /unit|source/.test(key) ? (names.get(value) ?? t("missing")) : value,
+                /unit|source|place/.test(key) ? (names.get(value) ?? t("missing")) : value,
               )
               .join(", ")}
           </dd>

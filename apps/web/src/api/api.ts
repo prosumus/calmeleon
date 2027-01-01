@@ -1,4 +1,4 @@
-import type { Occurrence } from "@calmeleon/core";
+import { type Occurrence, type PublicPlace, toPosition } from "@calmeleon/core";
 import type { Database, PublicEvent } from "@calmeleon/db";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 
@@ -7,6 +7,7 @@ import {
   getEvent,
   listCalendars,
   listEvents,
+  listPublicPlaces,
   listUnits,
   type PublicUnit,
 } from "../server/public-calendar.ts";
@@ -20,6 +21,7 @@ import {
   EventDetailsSchema,
   EventListSchema,
   type EventSchema,
+  PlaceListSchema,
   UnitListSchema,
 } from "./schemas.ts";
 
@@ -59,6 +61,15 @@ const unitsRoute = createRoute({
   responses: { 200: json(UnitListSchema, "The units, by path"), ...common },
 });
 
+const placesRoute = createRoute({
+  method: "get",
+  path: "/places",
+  summary: "List all places",
+  description:
+    "Each with what is its own. What is inside of a building has the address of the building.",
+  responses: { 200: json(PlaceListSchema, "The places, by name"), ...common },
+});
+
 const calendarsRoute = createRoute({
   method: "get",
   path: "/calendars",
@@ -91,6 +102,9 @@ export function createApi(requireDatabase: () => Database, requireRuntime: () =>
     const items = Array.from(units.values());
     return c.json({ items }, 200);
   });
+  api.openapi(placesRoute, async (c) =>
+    c.json({ items: await listPublicPlaces(requireDatabase()) }, 200),
+  );
   api.openapi(calendarsRoute, async (c) => {
     const calendars = await listCalendars(requireDatabase());
     const items = calendars.map(({ slug, name, unit }) => ({ slug, name, unit: toUnitName(unit) }));
@@ -120,6 +134,14 @@ export function createApi(requireDatabase: () => Database, requireRuntime: () =>
 
 const toUnitName = ({ path, name }: PublicUnit) => ({ path, name });
 
+const toEventPlace = ({ id, label, address, mapUrl, ...position }: PublicPlace) => ({
+  id,
+  name: label,
+  address,
+  coordinates: toPosition(position),
+  mapUrl,
+});
+
 const toDates = ({ startsAt, endsAt, startsOn, endsOn }: Occurrence) => ({
   start: startsOn ?? startsAt,
   end: endsOn ?? endsAt,
@@ -140,6 +162,7 @@ function toEvent(
     title: event.title,
     description: event.description,
     location: event.location,
+    place: event.place && toEventPlace(event.place),
     url: event.url,
     organizer: event.organizerName,
     categories: [...event.categories],

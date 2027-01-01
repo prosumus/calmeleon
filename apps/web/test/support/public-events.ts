@@ -1,5 +1,5 @@
-import { DEFAULT_TIME_ZONE, type SourceEvent } from "@calmeleon/core";
-import type { Database } from "@calmeleon/db";
+import { DEFAULT_TIME_ZONE, NO_ADDRESS, type PlaceKind, type SourceEvent } from "@calmeleon/core";
+import type { Database, PlaceInput as NewPlace } from "@calmeleon/db";
 import { publishEvents } from "@calmeleon/pipeline";
 
 import { addEvent, addSource } from "./stored-events.ts";
@@ -22,8 +22,15 @@ function at(days: number, start: string, end: string): SourceEvent["time"] {
   };
 }
 
+const placesOfReading: [PlaceKind, string, string | null][] = [
+  ["country", "Musterland", null],
+  ["city", "Musterstadt", null],
+  ["building", "Rathaus", "Marktplatz 1"],
+  ["room", "Ratssaal", null],
+];
+
 /**
- * Publishes events around today: a reading and an exhibition that is open already by the city, a
+ * Publishes events around today: a reading in a room of the town hall and an exhibition that is open already by the city, a
  * weekly choir and a cancelled run by the school. Also publishes the calendar "Chor".
  */
 export async function addPublicEvents(
@@ -38,12 +45,17 @@ export async function addPublicEvents(
     name: "Kalender der Chöre",
     ownerUnitId: units.school,
   });
+  let parentId: string | null = null;
+  for (const [kind, name, address] of placesOfReading) {
+    const place: NewPlace = { ...NO_ADDRESS, aliases: [], kind, name, address, parentId };
+    parentId = (await database.places.create(place)).id;
+  }
   await addEvent(database, city, {
     uid: "reading",
     title: "Lesung im Ratssaal",
     description:
       "Eintritt frei.\n<b>Karten</b>: https://example.org/karten oder javascript:alert(1)",
-    location: "Ratssaal",
+    location: "Ratssaal, Rathaus",
     categories: ["Lesung"],
     url: "https://example.org/lesung",
     time: at(3, "19:00", "21:00"),
