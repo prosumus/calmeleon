@@ -44,7 +44,7 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 
 ## Always
 
-- **Work from an issue.** Use GitHub's own issue states as described in [CONTRIBUTING.md](CONTRIBUTING.md). Assign the issue when you start and link the pull request with `Closes #<number>`. New issues become sub-issues of an epic (issue type *Epic*). Create no status labels, no milestones and no task lists in files.
+- **Work from an issue.** Keep GitHub's own issue status correct at every step, as described in [CONTRIBUTING.md](CONTRIBUTING.md). When you start, assign the issue and set it and its epic to *In progress*: `gh api -X PATCH repos/prosumus/calmeleon/issues/<number> -f status="In progress"`. Link the pull request with `Closes #<number>`, and check that the issue moves to *In review* and after merging to *Done*. New issues become sub-issues of an epic (issue type *Epic*). Create no status labels, no milestones and no task lists in files.
 - **Test everything** with unit and integration tests in the same pull request. Never skip or weaken a test.
 - **Document everything** in the same pull request, for both audiences: people (`README.md`, `docs/`) and agents (this file). Delete statements that are no longer true.
 - **Use libraries** instead of own code wherever reasonable. Check the [chosen libraries](docs/architecture.md#libraries-instead-of-own-code) and the [criteria](CONTRIBUTING.md#libraries) first, and look up the current version and licence in the registry rather than from memory.
