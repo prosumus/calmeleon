@@ -21,16 +21,16 @@ export interface TestDatabase {
   url: string;
   /** Adds a user without a login and returns the ID. Outside tests only the login adds users. */
   addUser(user?: { name?: string; role?: "user" | "admin" }): Promise<string>;
-  /** Runs SQL, for data that only another part of the application writes. */
-  execute(sql: string, values?: unknown[]): Promise<void>;
+  /** Runs SQL and returns the rows, for data that only another part of the application writes. */
+  execute(sql: string, values?: unknown[]): Promise<unknown[]>;
   stop(): Promise<void>;
 }
 
-async function execute(url: string, sql: string, values: unknown[] = []): Promise<void> {
+async function execute(url: string, sql: string, values: unknown[] = []): Promise<unknown[]> {
   const client = new Client({ connectionString: url });
   await client.connect();
   try {
-    await client.query(sql, values);
+    return (await client.query(sql, values)).rows as unknown[];
   } finally {
     await client.end();
   }

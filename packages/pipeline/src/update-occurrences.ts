@@ -17,7 +17,9 @@ export async function updateOccurrences(
     new Map(
       events.map((event) => [
         event.id,
-        listOccurrences(event, event.replaced, { ...window, timeZone: event.timeZone }),
+        event.withdrawn
+          ? []
+          : listOccurrences(event, event.replaced, { ...window, timeZone: event.timeZone }),
       ]),
     ),
   );

@@ -1,3 +1,20 @@
+export { type Decision, type PossibleDuplicate } from "./duplicates/find-duplicates.ts";
+export type { PossibleDuplicateReason } from "./duplicates/compare.ts";
+export { assignEventIds, type KnownPublished } from "./pipeline/assign-ids.ts";
+export type { DerivedChange, DerivedEvent, EventContent } from "./pipeline/merge.ts";
+export {
+  compareResults,
+  type ContentField,
+  type EventSummary,
+  type PipelineChanges,
+} from "./pipeline/compare-results.ts";
+export {
+  runPipeline,
+  type PipelineEvent,
+  type PipelineInput,
+  type PipelineResult,
+  type PipelineSource,
+} from "./pipeline/pipeline.ts";
 export type {
   AllDayEventTime,
   CalendarDate,

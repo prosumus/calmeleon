@@ -81,13 +81,14 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 ## Repository layout
 
 ```
-apps/web         Next.js: UI, /api/v1, /feeds
-apps/worker      Scheduler and sync jobs
-packages/core    Parsing, rules, matching, merging: pure functions, no I/O
-packages/ml      Language model and suggestions, behind an interface
-packages/db      Prisma contract, migrations, repositories
-deploy/helm      Helm chart
-docs             Documentation
+apps/web          Next.js: UI, /api/v1, /feeds
+apps/worker       Scheduler and sync jobs
+packages/core     Parsing, rules, matching, merging: pure functions, no I/O
+packages/ml       Language model and suggestions, behind an interface
+packages/db       Prisma contract, migrations, repositories
+packages/pipeline Builds and stores the published events; used by web and worker
+deploy/helm       Helm chart
+docs              Documentation
 ```
 
 `packages/core` must not import Prisma, Next.js or network code. That keeps the rules and matching logic testable without a database, and `packages/db` is the only place that knows Prisma. pnpm workspaces tie the packages together, and lint enforces who may import what.
@@ -110,7 +111,11 @@ flowchart LR
 5. **Match.** Events from different sources are compared; see [rules](rules.md#duplicates).
 6. **Merge.** One published event is built per group, taking each field from the source with the highest priority that has it. Editors' corrections are applied last.
 
+`runPipeline` in `packages/core` does steps 4 to 6 as a pure function. `publishEvents` in `packages/pipeline` loads its input, gives the results their IDs and saves what differs from the last time, in one transaction. Corrections are not applied yet.
+
 Steps 4 to 6 read only stored data. A rule change therefore re-runs them without fetching anything, and a preview runs the same code without saving.
+
+`previewRuleSet` and `activateRuleSet` in `packages/pipeline` do this for a version of the rules. The website calls them through `apps/web/src/server/rule-sets.ts`, which checks that the user is an admin and writes the audit log. Both run within the request: with 50,000 source events a preview takes several seconds, and an activation that changes nearly every event up to a minute.
 
 After a sync, a separate job computes [suggestions](machine-learning.md). If it fails or is switched off, the sync result is unaffected.
 
@@ -140,7 +145,11 @@ After a sync, a separate job computes [suggestions](machine-learning.md). If it 
 
 **Job queue.** pg-boss keeps its tables in the schema `pgboss` of the same database, and the worker creates and updates them when it starts. Prisma's migrations do not touch them.
 
-**Concurrency.** At most one sync per source runs at a time, and the match and merge steps take a PostgreSQL advisory lock. Running a second worker is safe.
+**Publishing.** Every sync that stored something queues a job for steps 4 to 6 (`queuePublish` in `apps/worker/src/publish/`). It always works on all events, because one new event can change which others belong together. Changes that come in while it waits share one run. It also runs at every start of the worker and once an hour, in case a worker died between storing and queueing, and for changed priorities. In a trial with 50,000 source events, half of them duplicates, a run without changes took 4 seconds, the first one 8, and one that changed all 25,000 published events 40; syncs wait for it before they store.
+
+**Identity.** Which stored event a result continues is decided by `assignEventIds`: of merged events the oldest stays, and a split one stays with the source event it was first made for (`originId`). An event without source events is *withdrawn*, not deleted: it keeps its ID and its corrections, and gets them back when the event returns or a merge is undone. Only events whose source was deleted are deleted.
+
+**Concurrency.** At most one sync per source runs at a time, and publishing takes a PostgreSQL advisory lock. Running a second worker is safe.
 
 **Recurring events.** The series is stored with its rule and its exceptions. Occurrences are expanded for a rolling window (3 months back, 18 months ahead) into their own table, which the website, API filters and matching use. ICS output contains the series, not the expansion.
 
@@ -150,7 +159,7 @@ After a sync, a separate job computes [suggestions](machine-learning.md). If it 
 - Every occurrence lasts exactly as long as the first one.
 - A rule that is not valid, or that would take too long to calculate, adds no dates; the start and the additional dates remain. One event has at most 2,000 dates in a window.
 
-**Keeping them current.** `updateOccurrences` in `apps/worker/src/occurrences/` has to run in the transaction that changes an event, and a nightly job moves the window for all events. Both write only the differences. Single events have one occurrence, so that one table answers what takes place when; an event outside the window has none.
+**Keeping them current.** `updateOccurrences` in `packages/pipeline` has to run in the transaction that changes an event, and a nightly job moves the window for all events. Both write only the differences. Single events have one occurrence, so that one table answers what takes place when; an event outside the window has none.
 
 **Changed occurrences** are events of their own with an occurrence of their own. The series leaves out their original date for good: a Monday that was moved to the Friday before does not come back when the window reaches it. It returns only when the changed occurrence is gone.
 
@@ -187,9 +196,10 @@ Feeds often break the standard. What happens then:
 | `Source` | One ICS link | `slug`, `ownerUnitId`, `url`, `enabled`, `intervalMinutes`, `priority`, `defaultUnitId`, `timeZone`, `etag`, `lastModified`, `publishPermission` |
 | `SyncRun` | Log of one sync | `sourceId`, `outcome`, counts, `error` |
 | `SourceEvent` | Event as delivered | `sourceId` + `uid` + `recurrenceId` (unique), `raw`, `data`, `contentHash`, `removedAt`, `eventId` |
-| `Event` | Published event | `title`, `startsAt`, `endsAt`, `allDay`, `startsOn`, `endsOn`, `timeZone`, `location`, `categories`, `unitId`, `status`, `visibility`, `recurrence`, `seriesId` + `recurrenceId` (unique) |
+| `Event` | Published event | `title`, `startsAt`, `endsAt`, `allDay`, `startsOn`, `endsOn`, `timeZone`, `location`, `categories`, `unitId`, `status`, `visibility`, `recurrence`, `seriesId` + `recurrenceId` (unique), `withdrawnAt`, `originId` |
 | `EventCorrection` | Editor's value for one field of an event | `eventId` + `field` (unique), `value`, `sourceValue`, `editedBy` |
 | `EventOccurrence` | Expanded date of an event | `eventId` + `startsAt` (unique), `endsAt`, `startsOn`, `endsOn` |
+| `PossibleDuplicate` | Pair of source events that waits for an editor | `firstId` + `secondId` (unique), `reason`, `rule`, `similarity` |
 | `MatchDecision` | Editor's "same" or "different" for two source events | `firstId` + `secondId` (unique), `verdict`, `decidedBy` |
 | `EventEmbedding` | Vector of an event for [suggestions](machine-learning.md) | `eventId` + `model` (unique), `textHash`, `vector` |
 | `Suggestion` | Suggested unit, category or duplicate | `eventId` + `kind` + `value` (unique), `score`, `model`, `basedOn`, `status`, `decidedBy` |
@@ -199,12 +209,14 @@ Feeds often break the standard. What happens then:
 | `User`, `Session`, `Account`, `Verification` | Login, written by Better Auth | role, identity at the provider |
 | `ApiToken`, `AuditLog` | Access for programs, traceability | token hash, actor, action |
 
-All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces. Apart from `EventOccurrence`, the models for published events, calendars and suggestions have no repositories yet; they get them with the features that use them.
+All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces. The models for corrections, calendars and suggestions have no repositories yet; they get them with the features that use them.
 
 - **Names in rules.** A unit's `slug` is unique below its parent, so a unit is named by its path, such as `example-org/music`. A source's `slug` is unique.
 - **Rule sets.** A version is never changed after it is saved. Activating one archives the version before it, and the database allows only one active version.
 - **Source events** keep the delivered `VEVENT` in `raw` and the parsed fields as JSON in `data`. `recurrenceId` is an empty text instead of `NULL` for the event itself, because a unique key treats two `NULL` values as different.
 - **Times of published events.** `startsAt` and `endsAt` are always set, so one column sorts and filters all events. For an all-day event `startsOn` and `endsOn` (exclusive) hold the real dates, and the instants are only midnight in `timeZone`.
+- **Withdrawn events** (`withdrawnAt`) have no source event at the moment. Nothing may show or publish them, and they have no occurrences.
+- **Titles** of published events are empty if no source has one.
 - **Series.** A changed occurrence is an `Event` of its own with `seriesId` and `recurrenceId`.
 - **Corrections.** `sourceValue` is the value at the time of the correction, which shows later changes by the source. An empty `value` means that the editor cleared the field.
 - **Deleting.** A unit cannot be deleted while it has sub-units, sources or published calendars. A source takes its source events and runs with it. A deleted user's decisions and audit entries stay without a name.

@@ -22,7 +22,10 @@ export async function queueSync(boss: PgBoss, job: SyncJob): Promise<boolean> {
 /** Derives the published events anew from everything that is stored. */
 export const PUBLISH_QUEUE = "publish-events";
 
-/** Queues it, unless a run is waiting already, which then covers this request too. */
+/**
+ * Queues a run. Several calls while one is waiting need only that one. One that is already running
+ * may have read the data before the change, so another one follows it.
+ */
 export async function queuePublish(boss: PgBoss): Promise<void> {
   await boss.send(PUBLISH_QUEUE);
 }

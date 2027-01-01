@@ -74,6 +74,46 @@ const outcomes = async (sourceId: string) =>
 const waitFor = (check: () => Promise<void>) =>
   vi.waitFor(check, { timeout: 15_000, interval: 100 });
 
+test("what two sources have in common is published once, and follows their changes", async () => {
+  const { id: ruleSetId } = await database.ruleSets.createDraft({
+    version: 1,
+    duplicates: [{ name: "Same UID", require: { uid: "equal", start: "equal" }, verdict: "merge" }],
+  });
+  await database.ruleSets.activate(ruleSetId, new Date());
+  let title = "Concert";
+  await using web = await startFeedServer((_request, response) =>
+    response.end(FEED.replace("UID:1", `UID:1\r\nSUMMARY:${title}`)),
+  );
+  const [source] = await createSources(web.origin, 2);
+  const shown = async () =>
+    (await database.events.listAll()).filter(({ withdrawnAt }) => !withdrawnAt);
+
+  const worker = await start();
+  const boss = new PgBoss(server.url);
+  boss.on("error", () => undefined);
+  await boss.start();
+  try {
+    await waitFor(async () => {
+      const present = await database.sourceEvents.listPresent();
+      expect(present).toHaveLength(2);
+      const [event] = await shown();
+      expect(present.map(({ eventId }) => eventId)).toEqual([event?.id, event?.id]);
+    });
+    const before = await shown();
+    expect(before).toMatchObject([{ title: "Concert" }]);
+
+    title = "Concert in the park";
+    await database.sources.update(source!.id, { priority: 1 });
+    await queueSync(boss, { sourceId: source!.id });
+    await waitFor(async () =>
+      expect(await shown()).toMatchObject([{ id: before[0]!.id, title: "Concert in the park" }]),
+    );
+  } finally {
+    await boss.stop();
+    await worker.stop();
+  }
+});
+
 test("two workers run every source once, and never one twice at a time", async () => {
   const running = new Map<string, number>();
   let overlaps = 0;

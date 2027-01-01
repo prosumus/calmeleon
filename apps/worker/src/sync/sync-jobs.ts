@@ -13,6 +13,8 @@ export interface SyncJobDependencies {
   database: Database;
   syncSource: SyncSource;
   logger: Logger;
+  /** Called after a run that stored something new. */
+  onChange: () => Promise<void>;
   /** Ends downloads on shutdown. */
   signal: AbortSignal;
   now?: () => Date;
@@ -27,6 +29,7 @@ export async function startSyncJobs({
   database,
   syncSource,
   logger,
+  onChange,
   signal,
   now = () => new Date(),
   concurrency = 4,
@@ -54,6 +57,9 @@ export async function startSyncJobs({
         signal: stop,
         ...(acceptedRemovals !== undefined && { acceptedRemovals }),
       });
+      if (run?.outcome === "succeeded" && run.added + run.changed + run.removed > 0) {
+        await onChange();
+      }
       // Throwing returns the job to the queue, for another worker or for the time after the restart.
       if (run?.outcome === "failed") stop.throwIfAborted();
     },

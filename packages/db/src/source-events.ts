@@ -14,6 +14,13 @@ export interface StoredSourceEvent extends Pick<
   event: SourceEvent;
 }
 
+/** Which published event a source event is part of. */
+export interface EventLink {
+  /** ID of the source event. */
+  id: string;
+  eventId: string | null;
+}
+
 export interface DeliveredEvent {
   sourceId: string;
   event: SourceEvent;
@@ -65,7 +72,7 @@ export function createSourceEventRepository(db: Queries) {
     },
 
     /** How many events the source contains at the moment. */
-    async countPresent(sourceId: string): Promise<number> {
+    async countPresentBySource(sourceId: string): Promise<number> {
       const [row] = await db.query(
         db.raw.sql`
           SELECT count(*)::int AS count FROM "SourceEvent"
@@ -80,7 +87,7 @@ export function createSourceEventRepository(db: Queries) {
      * Some of the events that the source contains at the moment: series and what starts at `from`
      * or later come first, by start, then the past ones.
      */
-    async listPresent(
+    async listPresentBySource(
       sourceId: string,
       { from, limit }: { from: Date; limit: number },
     ): Promise<StoredSourceEvent[]> {
@@ -101,6 +108,20 @@ export function createSourceEventRepository(db: Queries) {
       const rows = await events.where((event) => event.id.in(ids)).all();
       const byId = new Map(rows.map((row) => [row.id, row]));
       return ids.flatMap((id) => byId.get(id) ?? []).map(fromRow);
+    },
+
+    /** The events of all sources, without removed ones. */
+    async listPresent(): Promise<StoredSourceEvent[]> {
+      return (await events.where({ removedAt: null }).all()).map(fromRow);
+    },
+
+    /** Source events, removed or not, that are linked to a published event, and that event. */
+    async listLinks(): Promise<EventLink[]> {
+      const rows = await events
+        .where((event) => event.eventId.isNotNull())
+        .select("id", "eventId")
+        .all();
+      return rows;
     },
 
     /**
@@ -126,8 +147,17 @@ export function createSourceEventRepository(db: Queries) {
     },
 
     /** Links source events to the published event built from them; `null` removes the link. */
-    async assign(ids: string[], eventId: string | null): Promise<number> {
-      return events.where((event) => event.id.in(ids)).updateAndCount({ eventId });
+    async assign(links: readonly EventLink[]): Promise<void> {
+      if (links.length === 0) return;
+      await db.execute(
+        db.raw.sql`
+          UPDATE "SourceEvent" stored SET "eventId" = link."eventId"
+          FROM jsonb_to_recordset(${JSON.stringify(links)}::text::jsonb)
+            AS link(id uuid, "eventId" uuid)
+          WHERE stored.id = link.id`
+          .affectedCount()
+          .build(),
+      );
     },
   };
 }

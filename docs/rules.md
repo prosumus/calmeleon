@@ -2,7 +2,7 @@
 
 Rules are edited graphically. Behind the editor, a rule set is one document with four sections, applied in this order: `filter`, `transform`, `organiser`, `duplicates`. It is shown here as YAML, which is also the import and export format.
 
-> **State:** checking a rule set and running `filter`, `transform` and `organiser` is implemented in `packages/core/src/rules/`. The sync does not call it yet, `duplicates` rules are checked but not run, and the editor is still missing.
+> **State:** all sections are checked, and the worker applies the active rule set after every sync. Versions can be saved, previewed and activated in code, but the editor and the page for the review list are still missing. All similarity values are provisional, because no real feeds have been available yet.
 
 ```yaml
 version: 1
@@ -116,15 +116,44 @@ Within one source, `UID` plus `RECURRENCE-ID` identifies an event. Across source
 | `review` | Both stay published and the pair goes to the review list |
 | `distinct` | Never merged |
 
-- An editor can decide on a pair if they have rights on the units of both events; otherwise an admin does.
-- An editor's decision always overrides the rules and survives later syncs.
-- An event joins a group only if it fits **every** member. This stops A = B and B = C from merging A with a C it does not resemble.
-- Fuzzy rules never put two events from the same source into one group.
-- A recurring event is merged only with a series on the same dates. A single event that falls on a date of a series goes to review.
-- Titles and places are compared with `fuzzball`'s `token_sort_ratio`, which ignores case, punctuation and word order. Similarity is its result divided by 100, from 0 to 1.
-- `numbers: equal` requires the same words containing digits in both texts. Without it, "Deutschkurs A1" and "Deutschkurs B1" reach 0.93 and would be merged if they start at the same time in the same place. Every `merge` rule that uses title similarity must set it; validation enforces this. The values above are starting points, to be set against real feeds.
+If no rule fits, both stay published and nothing is reported. Without `duplicates` rules nothing is merged.
 
-In a merged event each field comes from the source with the highest priority that has a value. The event page names all its sources.
+- An editor can decide on a pair if they have rights on the units of both events; otherwise an admin does.
+- An editor's decision always overrides the rules and survives later syncs. It can also join events that no rule would compare, such as two from one source or at different times.
+- What editors joined counts as one event for the rules: another event fits if it fits any part of it and no rule or decision keeps it apart from the others.
+- If decisions contradict each other, such as A = B, B = C and A ≠ C, the older "same" gives way.
+- An event joins a group only if it fits **every** member. This stops A = B and B = C from merging A with a C it does not resemble. The most similar titles are joined first, and the pair that is left over goes to review.
+- Only events with the same visibility are compared or joined, and only if publishing is allowed for both sources or for neither. Otherwise a private text could get into a public event. Editors cannot override this.
+- A missing title or place never fits, not even another missing one.
+- Fuzzy rules never put two events from the same source into one group.
+- A recurring event is merged only with a series on the same dates, within the [window of stored dates](architecture.md#sync-pipeline). If two events share only some dates, such as a single event on a date of a series, a `merge` becomes a `review`. Excluded, cancelled and moved dates count as what they are.
+- Titles and places are compared with `fuzzball`'s `token_sort_ratio`, which ignores case, punctuation and word order. Similarity is its result divided by 100, from 0 to 1.
+- `numbers: equal` requires the same words containing digits in both texts. Without it, "Deutschkurs A1" and "Deutschkurs B1" reach 0.93 and would be merged if they start at the same time in the same place. Every `merge` rule that uses title similarity must set it; validation enforces this. Roman numerals up to the tens count as well, so "Teil I" and "Teil II" differ.
+- Whatever the rule, titles that differ in such words are never merged automatically, for example by a rule that looks only at the place. The pair goes to review.
+- `equal` ignores case and repeated spaces in titles and places. `uid` is compared exactly.
+- The values above are starting points, to be set against real feeds.
+
+### Merged events
+
+In a merged event each field comes from the source with the highest priority that has a value; with equal priority, the source whose `slug` comes first. The event page names all its sources.
+
+- Start, end and repetition come from the same event. If an editor joined a single event with a series, the series supplies them. An event without a duration takes the end of another one with the same start.
+- Changed occurrences come from the series that supplies the repetition. Missing fields are filled from the same occurrence in the other sources.
+- If a filter rule drops a changed occurrence, its date disappears from the series. If it drops the series but not the changed occurrence, that one is published on its own.
+- An organiser name that is an e-mail address counts as missing.
+
+### Review list
+
+A pair gets there for one of these reasons, which are stored with it:
+
+| `reason` | Why the events were not merged |
+|---|---|
+| `rule` | A rule asks for a review |
+| `numbers` | A rule would merge them, but their titles differ in a number or level |
+| `dates` | A rule would merge them, but they share only some of their dates |
+| `group` | A rule would merge them, but one does not fit all events that were merged with the other |
+
+The list has one pair for any two published events, the one with the most similar titles. Any decision between the two takes it off the list. Every run rebuilds the list; a pair that is still uncertain keeps its ID.
 
 ## Checking a rule set
 
@@ -153,4 +182,18 @@ The `duplicates` section compares two events instead of describing one, so it ge
 
 ## Changing rules
 
-Only admins change rules, because a rule can affect every organisation. A rule set is never edited in place. Saving creates a new draft, which is validated at once. **Preview** runs the draft against the stored events and lists what would change: events dropped, reassigned, newly merged or split. Activating it applies the change, and an older version can be activated again at any time.
+Only admins change rules, because a rule can affect every organisation. A rule set is never edited in place. Saving creates a new draft, which is validated at once.
+
+**Preview** runs the draft and the active rules against the stored events and compares the results. It saves nothing. It lists:
+
+| List | Events that |
+|---|---|
+| `dropped` | disappear, because a rule drops everything behind them |
+| `restored` | were dropped so far and would be published |
+| `reassigned` | get another unit, or none |
+| `merged`, `split` | several events become, or that become several |
+| `changed` | stay one event but get other contents, with the names of the fields |
+
+It also gives the number of possible duplicates before and after, and the rules that could not be used for some events, with the reason.
+
+**Activating** a version applies it to all stored events at once, without fetching any source. The rules in use and the published events change together or not at all. An older version can be activated again at any time; events that come back then have the same IDs as before. Only a version that names a unit which no longer exists is refused: save it as a new draft with the unit corrected.

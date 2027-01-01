@@ -4,6 +4,8 @@ export { readDatabaseUrl } from "./database-url.ts";
 export { openDatabase, type Database, type Repositories } from "./database.ts";
 export { isStillInUse, isTaken } from "./errors.ts";
 export { maskFeedUrl, normaliseFeedUrl } from "./feed-url.ts";
+export type { PublishedEvent, PublishedEventInput } from "./events.ts";
+export type { MatchDecision, MatchDecisionInput } from "./match-decisions.ts";
 export type { RepeatingEvent } from "./event-occurrences.ts";
 export {
   FEED_TEST_QUEUE,
@@ -20,8 +22,9 @@ export {
   type SyncJob,
 } from "./job-queue.ts";
 export { OrgUnitCycleError, type OrgUnit, type OrgUnitInput } from "./org-units.ts";
+export type { StoredPossibleDuplicate } from "./possible-duplicates.ts";
 export type { StoredRuleSet } from "./rule-sets.ts";
-export type { DeliveredEvent, StoredSourceEvent } from "./source-events.ts";
+export type { DeliveredEvent, EventLink, StoredSourceEvent } from "./source-events.ts";
 export type { Source, SourceInput, SourceSchedule } from "./sources.ts";
 export type { SyncCounts, SyncResult, SyncRun } from "./sync-runs.ts";
 export type { UnitMembership } from "./unit-memberships.ts";

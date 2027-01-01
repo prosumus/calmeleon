@@ -19,6 +19,7 @@ test("an admin builds a tree, moves a part of it and deletes it", async ({ page 
   await expect(page.getByText(`Gehört zu ${root}`)).toBeVisible();
   await page.goto("/admin/units");
   await page.getByRole("link", { name: root }).click();
+  await expect(page.getByRole("heading", { level: 1, name: root })).toBeVisible();
   await create(page, sibling);
   await expectAccessible(page);
 

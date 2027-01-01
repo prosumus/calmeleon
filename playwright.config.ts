@@ -7,6 +7,7 @@ const ci = Boolean(process.env["CI"]);
 // PostgreSQL in Docker and a local identity provider.
 export default defineConfig({
   testDir: "apps/web/test/e2e",
+  globalSetup: "./apps/web/test/e2e/global-setup.ts",
   outputDir: "coverage/e2e",
   forbidOnly: ci,
   reporter: ci ? [["list"], ["github"]] : "list",

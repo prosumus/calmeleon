@@ -29,6 +29,7 @@ test.each(["SIGTERM", "SIGINT"] as const)(
       const messages: string[] = [];
       for await (const line of createInterface({ input: child.stdout })) {
         const { msg, level } = JSON.parse(line) as { msg: string; level: number };
+        if (msg === "events published") continue; // Runs in the background, so at any time.
         // A warning or an error is shown in full, or a failure here could not be explained.
         messages.push(level > 30 ? line : msg);
         if (msg === "worker started") child.kill(signal);

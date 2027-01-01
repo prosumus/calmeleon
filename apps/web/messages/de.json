@@ -319,6 +319,10 @@
         "api-token": {
           "created": "API-Schlüssel erstellt",
           "revoked": "API-Schlüssel widerrufen"
+        },
+        "rule-set": {
+          "created": "Regelstand gespeichert",
+          "activated": "Regelstand aktiviert"
         }
       }
     }

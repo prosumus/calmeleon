@@ -8,6 +8,7 @@ import { beforeAll, expect, test } from "vitest";
 const core = "packages/core/src/index.ts";
 const coreTest = "packages/core/src/time-zone.test.ts";
 const db = "packages/db/src/index.ts";
+const pipeline = "packages/pipeline/src/index.ts";
 const web = "apps/web/app/page.tsx";
 const worker = "apps/worker/src/worker.ts";
 
@@ -49,6 +50,9 @@ test.each([
   ["a dynamic import in core", core, 'void import("node:fs");'],
   ["the database package in core", core, 'import "../../db/src/index.ts";'],
   ["an app in the database package", db, 'import "../../../apps/worker/src/worker.ts";'],
+  ["Prisma in the pipeline", pipeline, 'import "prisma";'],
+  ["an app in the pipeline", pipeline, 'import "../../../apps/worker/src/worker.ts";'],
+  ["the pipeline in the database package", db, 'import "../../pipeline/src/index.ts";'],
   ["one app in another", web, 'import "../../worker/src/worker.ts";'],
 ])("refuses %s", async (_name, filePath, code) => {
   expect(await violations(filePath, code)).toEqual(["boundaries/dependencies"]);
@@ -69,6 +73,8 @@ test.each([
   ["Prisma in the database package", db, 'import "prisma/config";'],
   ["core in the database package", db, 'import "../../core/src/index.ts";'],
   ["the database package in the worker", worker, 'import "../../../packages/db/src/index.ts";'],
+  ["the pipeline in the worker", worker, 'import "../../../packages/pipeline/src/index.ts";'],
+  ["the database package in the pipeline", pipeline, 'import "../../db/src/index.ts";'],
   ["core by its name in the worker", worker, 'import "@calmeleon/core";'],
   ["a listed library in core", core, 'import "ical.js"; import "zod/mini";'],
   ["Node.js in core tests", coreTest, 'import "node:fs";'],

@@ -84,8 +84,8 @@ export async function getSourceDetails(
   if (!source) return null;
   const [runs, eventCount, events, changes] = await Promise.all([
     database.syncRuns.listBySource(id, 20),
-    database.sourceEvents.countPresent(id),
-    database.sourceEvents.listPresent(id, { from: now, limit: 20 }),
+    database.sourceEvents.countPresentBySource(id),
+    database.sourceEvents.listPresentBySource(id, { from: now, limit: 20 }),
     changesOf(database, "Source", source),
   ]);
   return { source, runs, eventCount, events, changes };
