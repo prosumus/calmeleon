@@ -2,7 +2,7 @@
 
 calmeleon synchronises ICS calendars, applies rules for organisers and duplicates, and publishes the result.
 
-**Status: early development.** The workspace, the UI shell with login, rights and API tokens, the data model with its first repositories and the worker exist. The worker fetches the sources on schedule and stores their events (`apps/worker/src/sync/`), and then builds the published events from them (`packages/pipeline`). In the administration, editors maintain sources and organisation units, correct published events and decide about possible duplicates, and admins edit the rules. The public website, the REST API and the ICS links show the published events. There is no page yet for published calendars. Features follow issue by issue.
+**Status: early development.** The workspace, the UI shell with login, rights and API tokens, the data model with its first repositories and the worker exist. The worker fetches the sources on schedule and stores their events (`apps/worker/src/sync/`), and then builds the published events from them (`packages/pipeline`). In the administration, editors maintain sources, organisation units and published calendars, correct published events and decide about possible duplicates, and admins edit the rules. The public website, the REST API and the ICS links show the published events. Features follow issue by issue.
 
 ## Commands
 
@@ -71,6 +71,7 @@ Only one open pull request may change the data model. If `main` got another migr
 - **Login and rights:** make every page of the administration with `areaPage(area, render)`; `render` gets `user`, `access` and `database`. Service functions are in `src/server/` and take `database` and `access` first. Server actions call `requireSession`, check their input with Zod inside `runAction`, and call a service function; `ActionForm` shows the result. `src/admin/sources/` is an example. Show `user.username`, never `user.email`, which is a placeholder.
 - **Forms of the administration:** `EditForm` with `TextInput` and `SelectField` for fields, which keeps what was entered and marks refused fields; `DeleteForm` for a button with a second question; `ActionForm` for a single button. Put parts of a page into `Section`, and show the history of an object with `ChangeSection`. A new error class from `src/server/errors.ts` needs its line in `src/admin/action.ts` and its text in `admin.actionErrors`; a new audit action needs its text too.
 - **Administration area:** replace `AreaPlaceholder` in `app/admin/<area>/page.tsx`, put its components in `src/admin/<area>/` and its texts under `admin.areas.<area>`. Do not touch other areas. A new area also needs an entry in `src/admin/areas.ts`.
+- **Client components** import only types from `@calmeleon/core`; anything else makes browsers load all of it, including the rule engine. The rule editor is the exception.
 - **Links:** HeroUI's `Link` with `href`; it uses the Next.js router.
 - Add each new page to the list in `test/e2e/shell.spec.ts`, which checks accessibility and the width on a phone.
 

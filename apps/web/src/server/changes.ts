@@ -17,11 +17,12 @@ const LIMIT = 200;
 /** The latest changes to anything, newest first. */
 export async function listChanges(database: Database, access: Access): Promise<Change[]> {
   authorize(access, "read", { type: "AuditLog" });
-  const [entries, users, units, sources] = await Promise.all([
+  const [entries, users, units, sources, calendars] = await Promise.all([
     database.auditLog.listLatest(LIMIT),
     database.users.list(),
     database.orgUnits.list(),
     database.sources.list(),
+    database.publishedCalendars.list(),
   ]);
   const eventIds = entries.flatMap(({ targetType, targetId }) =>
     targetType === "Event" ? [targetId] : [],
@@ -31,7 +32,7 @@ export async function listChanges(database: Database, access: Access): Promise<C
   const names = new Map([
     ...people,
     ...unitLabels(units),
-    ...sources.map(({ id, name }): [string, string] => [id, name]),
+    ...[...sources, ...calendars].map(({ id, name }): [string, string] => [id, name]),
     ...events.map(({ id, title }): [string, string] => [id, title]),
   ]);
   return entries.map((entry) => ({
@@ -44,7 +45,7 @@ export async function listChanges(database: Database, access: Access): Promise<C
 /** What happened to one object, newest first. The caller checks the right to read it. */
 export async function changesOf(
   database: Database,
-  targetType: "Source" | "OrgUnit" | "Event",
+  targetType: "Source" | "OrgUnit" | "PublishedCalendar" | "Event",
   target: { id: string; name: string },
 ): Promise<Change[]> {
   const entries = await database.auditLog.listByTarget(targetType, target.id);
