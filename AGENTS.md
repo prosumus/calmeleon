@@ -11,6 +11,7 @@ calmeleon synchronises ICS calendars, applies rules for organisers and duplicate
 | start any work | the GitHub issue and [docs/concept.md](docs/concept.md) |
 | change code structure, database, API or deployment | [docs/architecture.md](docs/architecture.md) |
 | touch rules or duplicate matching | [docs/rules.md](docs/rules.md) |
+| touch suggestions or the language model | [docs/machine-learning.md](docs/machine-learning.md) |
 | write tests | [docs/testing.md](docs/testing.md) |
 | question a choice | [docs/decisions.md](docs/decisions.md) |
 
@@ -28,6 +29,7 @@ calmeleon synchronises ICS calendars, applies rules for organisers and duplicate
 - Only `packages/db` imports Prisma.
 - Stored source events are never modified after import. Published events are always derived from them plus the editors' corrections, which are stored separately.
 - Editing rights depend on the organisation unit. Every write goes through the shared permission function in the service layer; see [Roles and rights](docs/concept.md#roles-and-rights).
+- Machine learning only suggests. It never merges, assigns or publishes, and no event data goes to an external service.
 - Event content and feed URLs are untrusted input. Fetch feeds only through the guarded fetcher.
 - No personal data, private feed URLs, or host names and values of a real installation in fixtures, logs, issues or commits. This repository is public.
 

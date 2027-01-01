@@ -16,6 +16,7 @@ Everything that is built is covered by unit **and** integration tests. A change 
 - A bug fix starts with a test that fails because of the bug.
 - Each integration test creates its own data and can run alone.
 - Time is passed in as a parameter, so that tests do not depend on today's date.
+- Suggestion logic is tested with a fake model that returns fixed vectors. A few integration tests run the real model from a local file and check rankings, not exact scores.
 - Never skip, disable or loosen a test to get a green build.
 - Coverage must be at least 90 % of lines and branches in `packages/core` and 80 % elsewhere. It shows gaps; it does not prove that the tests are good.
 
@@ -30,6 +31,7 @@ Everything that is built is covered by unit **and** integration tests. A change 
 | Matching | Chain of similar events, two sources with the same `UID` for different events, editor's decision against a rule |
 | Rights | Right on a parent, the unit itself, a sibling and a child; moving an event between units; withdrawn right; token of a restricted user; lists without foreign entries |
 | Corrections | Correction survives a sync, source changes the corrected field, event is split after a correction |
+| Suggestions | Model switched off or failing, private events left out, suggestion for an event the user may not edit, quality below the limit, new model version |
 | Repetition | Running the same sync twice changes nothing; the order of the sources does not change the result |
 | Publishing | Our own ICS output can be read back without loss; private events and e-mail addresses never appear |
 

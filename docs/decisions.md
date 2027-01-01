@@ -30,3 +30,6 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 22 | 2027-01-01 | Editing rights are given to users per organisation | Given | |
 | 23 | 2027-01-01 | A right includes all sub-units; rules and the granting of rights stay with admins | Proposed | Follows the hierarchy; a rule can affect every unit |
 | 24 | 2027-01-01 | Editors can correct published events; corrections are stored apart from the source data | Proposed | Editing per organisation needs something to edit, and a sync must not overwrite it |
+| 25 | 2027-01-01 | Use machine learning | Given | |
+| 26 | 2027-01-01 | It only suggests, for organisations, categories and duplicates; people confirm | Proposed | In a trial the model rated some different events higher than real duplicates |
+| 27 | 2027-01-01 | The model runs in the cluster, not at an external service | Proposed | Events can contain personal data; a small model on the CPU is fast enough |

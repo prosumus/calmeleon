@@ -31,6 +31,7 @@ Versions were checked on 2027-01-01. "Tried" means the packages were installed a
 | ical.js | 2.2 | yes | Parsing, recurrence and writing ICS; MPL-2.0, usable as a dependency of an MIT project |
 | Zod / zod-openapi | 4.6 / 6.0 | no | Validation and the OpenAPI document |
 | re2js | 2.13 | no | Regular expressions in rules, without catastrophic backtracking |
+| `@huggingface/transformers` | 4.4 | yes | Language model for suggestions, on the CPU |
 | Better Auth | 1.7 | no | Login; see the note below |
 | Vitest, Testcontainers, Playwright | 5.1, 12.2, 1.66 | no | See [testing](testing.md) |
 
@@ -42,6 +43,7 @@ Versions were checked on 2027-01-01. "Tried" means the packages were installed a
 apps/web         Next.js: UI, /api/v1, /feeds
 apps/worker      Scheduler and sync jobs
 packages/core    Parsing, rules, matching, merging: pure functions, no I/O
+packages/ml      Language model and suggestions, behind an interface
 packages/db      Prisma contract, migrations, repositories
 deploy/helm      Helm chart
 docs             Documentation
@@ -67,6 +69,8 @@ flowchart LR
 
 Steps 4 to 6 read only stored data. A rule change therefore re-runs them without fetching anything, and a preview runs the same code without saving.
 
+After a sync, a separate job computes [suggestions](machine-learning.md). If it fails or is switched off, the sync result is unaffected.
+
 **Removed events.** If a future event is missing from a complete, valid download, it is marked as removed. Past events stay, because many feeds export only the future. If more than half of a source's future events vanish at once, the run is held for an editor to confirm.
 
 **Corrections by editors.** A correction is stored per event and field, apart from the source events, and survives later syncs. If the source changes a corrected field, the correction stays and the editor is shown the difference. Removing it brings back the source's value.
@@ -89,6 +93,8 @@ Steps 4 to 6 read only stored data. A rule change therefore re-runs them without
 | `EventCorrection` | Editor's value for one field of an event | `eventId` + `field` (unique), `value`, `editedBy` |
 | `EventOccurrence` | Expanded date of an event | `eventId`, `startsAt`, `endsAt` |
 | `MatchDecision` | Editor's "same" or "different" for two source events | pair, `verdict`, `decidedBy` |
+| `EventEmbedding` | Vector of an event for [suggestions](machine-learning.md) | `eventId` + `model` (unique), `textHash`, `vector` |
+| `Suggestion` | Suggested unit, category or duplicate | `kind`, `value`, `score`, `model`, `status`, `decidedBy` |
 | `RuleSet` | Version of the rules | `version`, `document`, `status`, `activatedAt` |
 | `PublishedCalendar` | A named filter with its own ICS link; any number of them | `ownerUnitId`, `slug`, `name`, `filter`, `enabled` |
 | `UnitMembership` | Editing right of a user on a unit and everything below it | `userId` + `unitId` (unique), `grantedBy` |
@@ -111,6 +117,7 @@ Base path `/api/v1`, JSON, described by an OpenAPI document at `/api/v1/openapi.
 | `/units`, `/units/{id}` (write) | editor | Manage units |
 | `/rule-sets`, `POST /rule-sets/{id}/preview`, `POST /rule-sets/{id}/activate` | admin | Edit, test and activate rules |
 | `GET /matches`, `POST /matches/{id}/decision` | editor | Review duplicates |
+| `GET /suggestions`, `POST /suggestions/{id}/decision` | editor | Accept or reject suggestions |
 | `/calendars` (write) | editor | Published calendars and their filters |
 | `/users`, `/units/{id}/members` | admin | Users and their rights per unit |
 | `/api-tokens` | editor | Own tokens; admins see all |
@@ -151,7 +158,7 @@ All ICS links are views of the same cleaned and merged events. Each link has its
 | Area | Pages |
 |---|---|
 | Public | Calendar as list and month, filter by unit, event page, subscribe dialog |
-| Administration | Events with corrections, sources with run history, organisation tree, rule editor with preview, duplicate review, published calendars, users, rights and tokens |
+| Administration | Events with corrections, sources with run history, organisation tree, rule editor with preview, duplicate review, suggestions, published calendars, users, rights and tokens |
 
 - HeroUI 3 components with Tailwind for layout. HeroUI 3 works without a provider component and differs from version 2, which most examples online still show.
 - Accessibility target is WCAG 2.2 AA, checked automatically in the end-to-end tests.

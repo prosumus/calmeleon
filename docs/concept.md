@@ -2,7 +2,7 @@
 
 calmeleon takes events from many ICS feeds, assigns each one to an organisation and sub-unit, merges duplicates, and publishes the result. Rules that can be changed in the UI drive every one of these steps. No existing open source tool was found that covers all of them, which is why this is a new development.
 
-Related: [architecture](architecture.md) · [rules](rules.md) · [testing](testing.md) · [decisions](decisions.md)
+Related: [architecture](architecture.md) · [rules](rules.md) · [machine learning](machine-learning.md) · [testing](testing.md) · [decisions](decisions.md)
 
 ## Scope of version 1
 
@@ -10,7 +10,8 @@ Related: [architecture](architecture.md) · [rules](rules.md) · [testing](testi
 |---|---|---|
 | Sources | ICS over HTTP(S), including `webcal://` links | CalDAV, Exchange, scraping websites |
 | Organisers | A tree of organisations and sub-units, assigned by rules | Importing the tree from a directory service |
-| Duplicates | Automatic merging, a review list for uncertain cases, manual merge and split | Machine learning |
+| Duplicates | Automatic merging, a review list for uncertain cases, manual merge and split | Merging on the word of a model alone |
+| Machine learning | [Suggestions](machine-learning.md) for organisations, categories and duplicates, confirmed by people | Decisions without a person, external AI services, text generation |
 | Rules | Versioned rule sets with validation, preview and rollback | A form-based rule builder (the editor works on YAML) |
 | Editing | Correcting published events; rights per organisation | Creating events that come from no source |
 | Publishing | Public website, REST API, and any number of ICS links, each with its own filter | Writing back to the sources, e-mail newsletters |
@@ -67,8 +68,9 @@ Each milestone ends with something that can be used or demonstrated. The work pa
 | M4 Publishing | Visitors see the calendar, subscribe to ICS feeds, and the REST API is documented |
 | M5 Administration | Editors maintain events, sources, calendars and duplicates of their organisations after logging in; admins maintain rules and rights |
 | M6 Operation | Installed on Kubernetes with its own database through a Helm chart, monitored, with a tested restore |
+| M7 Learning suggestions | The system suggests organisations, categories and possible duplicates, and shows how often it is right |
 
-M3 should start with real feeds. Which fields the sources actually fill decides which rules are useful, and the similarity thresholds can only be set against real data.
+M7 comes last because it learns from the decisions people make in M5. M3 should start with real feeds. Which fields the sources actually fill decides which rules are useful, and the similarity thresholds can only be set against real data.
 
 ## Risks
 
@@ -78,6 +80,7 @@ M3 should start with real feeds. Which fields the sources actually fill decides 
 | **Wrong merges hide real events.** | Automatic merging only above a strict threshold, review for the rest, every merge can be undone. |
 | **A broken feed wipes events.** | Only a complete, valid download may remove events; a sudden large drop is held for confirmation. |
 | **Feed URLs are entered by users**, so the server could be made to call internal addresses. | Internal and private addresses are blocked at connection time. |
+| **Suggestions are wrong or trusted blindly.** | They need a person's confirmation and appear only once they are right often enough on past decisions. |
 | **Personal data in feeds** (attendees, e-mail addresses). | Attendees are discarded on import; organiser addresses are never published by default. |
 | **Rights to event texts and images.** | Permission is recorded per source before it is published. |
 
