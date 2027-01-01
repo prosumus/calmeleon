@@ -129,7 +129,8 @@
       "syncBusy": "Die Quelle wird gerade schon abgerufen. Versuchen Sie es gleich noch einmal.",
       "notHeld": "Hier ist keine Bestätigung mehr nötig. Laden Sie die Seite neu.",
       "queueUnavailable": "Der Abruf ist gerade nicht möglich. Versuchen Sie es später noch einmal.",
-      "usernameTaken": "Diesen Benutzernamen gibt es schon."
+      "usernameTaken": "Diesen Benutzernamen gibt es schon.",
+      "slugReserved": "Dieser Kurzname ist für calmeleon selbst reserviert. Bitte wählen Sie einen anderen."
     },
     "groups": {
       "content": "Inhalte",
@@ -280,7 +281,63 @@
       },
       "calendars": {
         "title": "Kalender",
-        "description": "Gefilterte Kalender zum Abonnieren anbieten"
+        "description": "Gefilterte Kalender zum Abonnieren anbieten",
+        "add": "Neuer Kalender",
+        "empty": "Es gibt noch keine Kalender, die Sie bearbeiten dürfen.",
+        "noUnits": "Ein Kalender gehört immer zu einer Organisation, die Sie bearbeiten dürfen. Noch gibt es keine.",
+        "owner": "Zuständig: {unit}",
+        "disabled": "Abgeschaltet",
+        "disabledHint": "Dieser Kalender ist abgeschaltet. Sein Link funktioniert nicht, auch nicht für bisherige Abonnenten.",
+        "edit": "Kalender bearbeiten",
+        "link": {
+          "title": "Link zum Abonnieren",
+          "label": "ICS-Link",
+          "hint": "Kalenderprogramme nehmen diese Adresse als Abonnement an und halten sich damit selbst aktuell.",
+          "disable": "Abschalten",
+          "enable": "Einschalten"
+        },
+        "form": {
+          "editTitle": "Kalender bearbeiten",
+          "name": "Name",
+          "nameHint": "Diesen Namen sehen Abonnenten in ihrem Kalenderprogramm.",
+          "slug": "Kurzname im Link",
+          "slugHint": "Kleinbuchstaben, Ziffern und einzelne Bindestriche, zum Beispiel musikschule. Er lässt sich später nicht ändern.",
+          "ownerUnitId": "Zuständige Organisation",
+          "ownerUnitIdHint": "Wer diese Organisation bearbeiten darf, darf auch den Kalender bearbeiten.",
+          "choose": "Bitte wählen",
+          "filter": "Filter",
+          "filterHint": "Mehrere Werte in einem Feld bedeuten „oder“, verschiedene Felder „und“. Ohne Filter enthält der Kalender alle veröffentlichten Veranstaltungen.",
+          "noFilter": "Kein Filter: Der Kalender enthält alle veröffentlichten Veranstaltungen.",
+          "exclude": "Auslassen",
+          "any": "Keine Auswahl",
+          "missing": "Nicht mehr vorhanden",
+          "linesHint": "Ein Text pro Zeile. Groß- und Kleinschreibung spielt keine Rolle.",
+          "fields": {
+            "unit": "Organisationen mit allem darunter",
+            "category": "Kategorien",
+            "source": "Quellen",
+            "location": "Text im Ort",
+            "q": "Text in Titel oder Beschreibung",
+            "-unit": "Ohne Organisationen und alles darunter",
+            "-category": "Ohne Kategorien",
+            "-source": "Ohne Quellen",
+            "-location": "Ohne Text im Ort",
+            "-q": "Ohne Text in Titel oder Beschreibung"
+          }
+        },
+        "preview": {
+          "title": "Nächste Veranstaltungen",
+          "submit": "Vorschau",
+          "running": "Die Vorschau wird geladen.",
+          "empty": "Zu diesem Filter gibt es keine kommenden Veranstaltungen.",
+          "first": "Die nächsten {count, number, integer} Termine. Es gibt noch mehr.",
+          "all": "{count, plural, one {Ein kommender Termin} other {# kommende Termine}}"
+        },
+        "delete": {
+          "title": "Kalender löschen",
+          "description": "Der Link funktioniert dann nicht mehr, auch nicht für bisherige Abonnenten. Das lässt sich nicht rückgängig machen. Die Veranstaltungen selbst bleiben erhalten.",
+          "confirm": "Endgültig löschen"
+        }
       },
       "sources": {
         "title": "Quellen",
@@ -782,6 +839,13 @@
           "resumed": "Quelle fortgesetzt",
           "deleted": "Quelle gelöscht",
           "removals-accepted": "Entfernen von Veranstaltungen bestätigt"
+        },
+        "calendar": {
+          "created": "Kalender angelegt",
+          "updated": "Kalender bearbeitet",
+          "enabled": "Kalender eingeschaltet",
+          "disabled": "Kalender abgeschaltet",
+          "deleted": "Kalender gelöscht"
         },
         "unit": {
           "created": "Organisation angelegt",

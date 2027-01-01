@@ -105,3 +105,4 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 97 | 2027-01-01 | Corrections of a series also count for its changed occurrences where the sources agree | Proposed | A new title would otherwise miss on every date that was only moved |
 | 98 | 2027-01-01 | The time of a series cannot be corrected | Proposed | Its rule, cancelled dates and changed occurrences all refer to the original start |
 | 99 | 2027-01-01 | Editors can hide an event, but not publish one that its source keeps private | Proposed | Whoever runs the source decides what may become public |
+| 100 | 2027-01-01 | The filter of a published calendar keeps deleted units and sources until an editor removes them | Proposed | Without them the filter could become empty and publish all events |

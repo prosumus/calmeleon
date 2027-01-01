@@ -1,5 +1,5 @@
 import { AccessDeniedError } from "@calmeleon/core";
-import { JobQueueUnavailableError, OrgUnitCycleError } from "@calmeleon/db";
+import { JobQueueUnavailableError, OrgUnitCycleError, ReservedSlugError } from "@calmeleon/db";
 import { ZodError } from "zod";
 
 import type messages from "../../messages/de.json";
@@ -29,6 +29,7 @@ const messageKeys: readonly [new (...args: never[]) => Error, ActionError][] = [
   [NotFoundError, "notFound"],
   [ZodError, "invalid"],
   [NameTakenError, "nameTaken"],
+  [ReservedSlugError, "slugReserved"],
   [UsernameTakenError, "usernameTaken"],
   [OrgUnitCycleError, "unitCycle"],
   [UnitInUseError, "unitInUse"],

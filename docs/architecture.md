@@ -355,6 +355,13 @@ In a trial with 50,000 events, a feed with a thirtieth of them took 1 second and
 - A unit can be deleted only when nothing is below it and no source belongs to it.
 - The audit log keeps only the server name of a link, never the link.
 
+**Published calendars.** The service functions are in `apps/web/src/server/calendars.ts`.
+
+- The form shows the next 20 dates that match its filter before anything is saved. The preview takes them from `publicEvents`, like the link itself, so it needs no rights.
+- The name in the link is chosen once. Switching a calendar off makes its link answer `404` until it is switched on again.
+- The filter can name any unit and any source. Names of sources without permission to publish are offered only to people who may edit them.
+- A filter keeps units and sources that were deleted later, and the form shows them as no longer there. Dropping them silently could leave a filter without fields, which publishes everything.
+
 **Languages.** Every UI text lives in `apps/web/messages/de.json` and is read through next-intl. Hard-coded texts fail the lint step, missing and unused keys fail a test, and unknown keys fail the type check. Dates and numbers go through next-intl's formatters with the named formats in `apps/web/src/i18n/formats.ts`, in the time zone `Europe/Berlin`. Adding a language then means a second message file, a way to pick the locale, and the decision whether it shows in the URL. Event content is not translated.
 
 ## Security
