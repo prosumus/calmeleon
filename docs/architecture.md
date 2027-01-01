@@ -10,7 +10,7 @@ flowchart LR
   N --> V[Website]
   N --> F[ICS feeds]
   N --> A[REST API]
-  E[Editors] -->|OIDC login| N
+  E[Editors] -->|login| N
 ```
 
 ## Stack
@@ -61,7 +61,7 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 | YAML | `yaml` | yes |
 | Permissions | `@casl/ability` | yes |
 | Login | `better-auth` with `@prisma/orm-better-auth`, see above | yes |
-| Identity provider for tests and development | `oidc-provider` | yes |
+| Limits for failed logins | `rate-limiter-flexible`, with `ipaddr.js` for the addresses | yes |
 | Jobs, schedules, retries | `pg-boss` | yes |
 | Language model | `@huggingface/transformers` | yes |
 | Calendar month view | `@fullcalendar/react` | no |
@@ -208,7 +208,7 @@ Feeds often break the standard. What happens then:
 | `RuleSet` | Version of the rules | `version`, `document`, `status`, `activatedAt` |
 | `PublishedCalendar` | A named filter with its own ICS link; any number of them | `ownerUnitId`, `slug`, `name`, `filter`, `enabled` |
 | `UnitMembership` | Editing right of a user on a unit and everything below it | `userId` + `unitId` (unique), `grantedBy` |
-| `User`, `Session`, `Account`, `Verification` | Login, written by Better Auth | role, identity at the provider |
+| `User`, `Session`, `Account`, `Verification` | Users and login | `username` (unique), role, `lockedAt`, password hash, hash of a link |
 | `ApiToken`, `AuditLog` | Access for programs, traceability | token hash, actor, action |
 
 All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces. The models for corrections, calendars and suggestions have no repositories yet; they get them with the features that use them.
@@ -222,7 +222,7 @@ All models are defined in [`contract.prisma`](../packages/db/prisma/contract.pri
 - **Series.** A changed occurrence is an `Event` of its own with `seriesId` and `recurrenceId`.
 - **Corrections.** `sourceValue` is the value at the time of the correction, which shows later changes by the source. An empty `value` means that the editor cleared the field.
 - **Deleting.** A unit cannot be deleted while it has sub-units, sources or published calendars. A source takes its source events and runs with it. A deleted user's decisions and audit entries stay without a name.
-- `User`, `Session`, `Account` and `Verification` have the names and columns Better Auth expects.
+- `User`, `Session`, `Account` and `Verification` have the names and columns Better Auth expects. It insists on an e-mail address, so `User.email` holds one that cannot exist; never show or use it.
 
 Identifiers are UUIDs. An `Event` keeps its ID when its members change, as long as one of them remains, because that ID is the `UID` subscribers see.
 
@@ -324,13 +324,15 @@ flowchart LR
   A --> F[Service function] -->|"authorize()"| W[(Write and<br/>audit log)]
 ```
 
-**Login.** `apps/web/src/server/auth.ts` sets up Better Auth with one OpenID Connect provider; the settings are in the [README](../README.md#setting-up-the-login). Only its callback is open, at `/api/auth/callback/oidc`. Login and logout are forms that post to `/login/start` and `/logout`.
+**Login.** People log in with user name and password; the settings are in the [README](../README.md#setting-up-the-login). Better Auth checks the password and keeps the sessions (`apps/web/src/server/auth.ts`). None of its own addresses is open. calmeleon's repositories write users and passwords, in one transaction with the audit log. The forms are in `apps/web/src/login/`.
 
-- The provider must sign its ID tokens; signature, issuer, audience and nonce are checked, and the login uses PKCE.
-- A session ends after 12 hours without being extended, so that somebody who was removed at the provider is out within that time. Logging out ends the session here, not at the provider.
-- Name and address are taken over at every login. The provider's tokens, IP addresses and browser names are not stored.
-- A person is recognised by the provider's ID, not by the address. A second person with the same address is refused.
-- An address in `ADMIN_EMAILS` counts only if it is verified.
+- **First login.** While no admin has a password and is not locked, `/login` asks for the setup code and sets the password of `admin` (`setup.ts`). The code keeps strangers from taking over an installation that is already reachable.
+- **Links.** A new user, or one whose password was reset, sets the password with a link. It works once and for 7 days, and a newer link replaces it. Its secret comes after the `#` of the address, which browsers do not send, so it appears in no server log. The database has only its hash.
+- **Passwords** have 12 to 128 characters and are stored as scrypt hashes. A change ends all other sessions of the user, a reset ends all.
+- **Locks.** A locked user loses all sessions at once and cannot use API tokens. Admins cannot lock themselves or reset their own password.
+- **Limits.** Within 15 minutes, 30 wrong passwords, links or setup codes are allowed per address and 100 wrong passwords per user (`login-limits.ts`). Each web process counts on its own, so with two replicas up to twice as many get through.
+- A session ends after 12 hours without being extended. IP addresses and browser names are not stored.
+- These functions run before anybody is logged in, so they cannot call `authorize`: `logIn`, `setUpAdmin` and `setPasswordByLink`.
 
 **Rights.** `packages/core/src/access/access.ts` holds all rules from the [concept](concept.md#roles-and-rights), built on CASL:
 
@@ -340,7 +342,7 @@ flowchart LR
 
 **Pages.** Each page of the administration is made with `areaPage`, which asks for a login first. The layout cannot do that, because Next.js does not render it again when the page changes. Server actions call `requireSession` themselves.
 
-**API tokens** are sent as `Authorization: Bearer calmeleon_…`. A token is 32 random bytes, stored as a SHA-256 hash and shown once. It acts as its owner with the rights the owner has at that moment. Everybody creates tokens only for themselves; admins see and revoke all. A token stays valid when its owner can no longer log in, until an admin revokes it.
+**API tokens** are sent as `Authorization: Bearer calmeleon_…`. A token is 32 random bytes, stored as a SHA-256 hash and shown once. It acts as its owner with the rights the owner has at that moment. Everybody creates tokens only for themselves; admins see and revoke all. A token does not work while its owner is locked. A new password does not end it.
 
 ## Deployment on Kubernetes
 
@@ -355,7 +357,7 @@ One image is built in CI and published to GitHub Container Registry. A Helm char
 | Job `migrate` | One per release: waits for the database, then runs `prisma db migrate`. New `web` and `worker` pods wait until the schema is current |
 | Service and `HTTPRoute` or `Ingress` | Selectable; the chart assumes no specific controller, since [ingress-nginx was retired in March 2026](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/) |
 | ConfigMap, Secret | Secrets can come from an existing Secret |
-| NetworkPolicy | Only the worker may reach the internet; web additionally reaches the identity provider. Only calmeleon's own pods reach the database |
+| NetworkPolicy | Only the worker may reach the internet. Only calmeleon's own pods reach the database |
 
 - Containers run as non-root with a read-only file system.
 - `migrate` is a normal Job and not a `pre-install` hook, because such a hook would run before the chart has created the database.
@@ -364,5 +366,5 @@ One image is built in CI and published to GitHub Container Registry. A Helm char
 - The bundled database can be switched off in favour of an external one.
 - Migrations must work with the previous application version, because both run during an upgrade. Removing a column takes two releases.
 - Several web replicas need the same `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` and a `deploymentId` ([Next.js self-hosting](https://nextjs.org/docs/app/guides/self-hosting)). Calendar pages and feeds are rendered per request, so no shared cache is needed in version 1.
-- The web process needs the [settings of the login](../README.md#setting-up-the-login); `AUTH_SECRET` and `OIDC_CLIENT_SECRET` belong in the Secret.
+- The web process needs the [settings of the login](../README.md#setting-up-the-login); `AUTH_SECRET` and `SETUP_CODE` belong in the Secret.
 - Structured JSON logs, Prometheus metrics, and alerts for sources that keep failing or have not been synchronised for a day.

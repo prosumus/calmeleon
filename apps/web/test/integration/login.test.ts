@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
 
 import messages from "../../messages/de.json";
@@ -5,20 +7,26 @@ import { adminAreaPath, adminGroups, isAreaOpen } from "../../src/admin/areas.ts
 import {
   ADMIN,
   type LoginEnvironment,
+  PASSWORD,
+  SETUP_CODE,
   startLoginEnvironment,
 } from "../support/login-environment.ts";
 import { Visitor } from "../support/visitor.ts";
 import { freePort, startWebServer, type WebServer } from "../support/web-server.ts";
 
-// The built web process together with a real database and a local identity provider.
+// The built web process together with a real database.
 let environment: LoginEnvironment;
 let server: WebServer;
 let visitor: Visitor;
+
+const { errors } = messages.login;
+const newPassword = "another password";
 
 beforeAll(async () => {
   const port = await freePort();
   environment = await startLoginEnvironment(`http://127.0.0.1:${port}`);
   server = await startWebServer(port, environment.env);
+  await environment.addUser("grace", { name: "Grace Hopper" });
 });
 afterAll(async () => {
   await server?.stop();
@@ -28,64 +36,21 @@ beforeEach(() => {
   visitor = new Visitor(server.url);
 });
 
-const userNamed = async (login: string) => {
-  const users = await environment.database.users.list();
-  return users.find(({ email }) => email === `${login}@example.org`);
-};
-/** What a page shows, without the scripts, which contain all texts. */
-const pageText = async (path: string) =>
-  (await (await visitor.request(path)).text()).replaceAll(/<script.*?<\/script>/gs, "");
+const idOf = async (username: string) =>
+  (await environment.database.users.getByUsername(username))?.id ?? "";
+/** What people see, without the scripts, which contain all texts. */
+const visible = (html: string) => html.replaceAll(/<script.*?<\/script>/gs, "");
+const textOf = async (response: Response) => visible(await response.text());
+const pageText = async (path: string) => textOf(await visitor.request(path));
 const areas = adminGroups.flatMap((group) => group.areas);
 
 describe("the login", () => {
-  test("creates the user and returns to the requested page", async () => {
-    environment.identityProvider.people.set("grace", {
-      name: "Grace Hopper",
-      email: "Grace@example.org",
-      email_verified: true,
-    });
-
-    const end = await visitor.logIn("grace", "/admin/sources");
+  test("returns to the requested page", async () => {
+    const end = await visitor.logIn("Grace", "/admin/sources");
 
     expect(end.pathname).toBe("/admin/sources");
     expect(await pageText("/admin/sources")).toContain("Angemeldet als Grace Hopper");
-    expect(await userNamed("grace")).toMatchObject({ name: "Grace Hopper", role: "user" });
     expect((await visitor.request("/login")).headers.get("location")).toBe("/admin");
-  });
-
-  test("keeps the user and takes over a new name and address", async () => {
-    const { people } = environment.identityProvider;
-    people.set("lin", { name: "Lin", email: "lin@example.org", email_verified: true });
-    await visitor.logIn("lin");
-    const before = await userNamed("lin");
-
-    people.set("lin", { name: "Lin Lanying", email: "lanying@example.org", email_verified: true });
-    await new Visitor(server.url).logIn("lin");
-
-    expect(await userNamed("lanying")).toMatchObject({ id: before?.id, name: "Lin Lanying" });
-  });
-
-  test("gives nobody the account of another person with the same address", async () => {
-    await visitor.logIn("first");
-    environment.identityProvider.people.set("second", {
-      name: "Second",
-      email: "first@example.org",
-      email_verified: true,
-    });
-
-    const end = await new Visitor(server.url).logIn("second");
-
-    expect(end.pathname + end.search).toBe("/login?error=account_not_linked");
-    expect(await userNamed("first")).toMatchObject({ name: "first" });
-  });
-
-  test("needs an address", async () => {
-    environment.identityProvider.people.set("nobody", { name: "Nobody" });
-
-    const end = await visitor.logIn("nobody");
-
-    expect(end.search).toBe("?error=email_not_found");
-    expect(await pageText(end.href)).toContain(messages.login.errors.email);
   });
 
   test("never leads to another website", async () => {
@@ -94,11 +59,37 @@ describe("the login", () => {
     expect(end.href).toBe(`${server.url}/admin`);
   });
 
-  test("is refused when it was not started here", async () => {
-    const response = await visitor.request("/api/auth/callback/oidc?code=stolen&state=made-up");
+  test.each([
+    ["grace", "wrong password"],
+    ["nobody", PASSWORD],
+    ["not a name", PASSWORD],
+  ])("is refused for %s with %s, always with the same message", async (username, password) => {
+    const response = await visitor.submit("/login", { username, password });
 
-    expect(response.headers.get("location")).toMatch(/\/login\?error=/);
+    expect(response.status).toBe(200);
+    const text = await textOf(response);
+    expect(text).toContain(errors.wrongLogin);
+    expect(text).not.toContain(password);
     expect((await visitor.request("/admin")).status).toBe(307);
+  });
+
+  test("is refused when another website sends the form", async () => {
+    const other = new Visitor(server.url, { origin: "https://example.com" });
+
+    const response = await other.submit("/login", { username: "grace", password: PASSWORD });
+
+    expect(response.status).toBe(500);
+    expect(other.cookie).toBe("");
+  });
+
+  test("is closed to an address after too many failures", async () => {
+    const attacker = new Visitor(server.url, { "x-forwarded-for": "192.0.2.1" });
+    const guess = async (password: string) =>
+      textOf(await attacker.submit("/login", { username: "grace", password }));
+    await Promise.all(Array.from({ length: 30 }, () => guess("wrong password")));
+
+    expect(await guess(PASSWORD)).toContain(errors.tooMany);
+    expect((await visitor.logIn("grace")).pathname).toBe("/admin");
   });
 
   test("ends with the logout, also for a copied cookie", async () => {
@@ -114,35 +105,89 @@ describe("the login", () => {
     expect((await visitor.request("/admin")).status).toBe(307);
     expect((await adminWith(cookie)).status).toBe(307);
   });
+
+  test("opens no address of Better Auth", async () => {
+    for (const path of ["sign-up/email", "sign-in/username", "reset-password"]) {
+      const response = await visitor.request(`/api/auth/${path}`, { method: "POST" });
+      expect(response.status).toBe(404);
+    }
+  });
 });
 
-describe("admins from the settings", () => {
-  test("get their role when they log in", async () => {
-    await visitor.logIn(ADMIN);
+describe("the own password", () => {
+  const change = (who: Visitor, current: string) =>
+    who.submit("/admin/password", { current, password: newPassword, repeat: newPassword });
 
-    const admin = await userNamed(ADMIN);
-    expect(admin?.role).toBe("admin");
-    expect(await environment.database.auditLog.listByTarget("User", admin?.id ?? "")).toEqual([
-      expect.objectContaining({ action: "user.role-changed", actorId: null }),
-    ]);
+  test("is changed with the current one, and logs out everywhere else", async () => {
+    const username = `p${randomUUID().slice(0, 8)}`;
+    await environment.addUser(username);
+    const elsewhere = new Visitor(server.url);
+    await Promise.all([visitor.logIn(username), elsewhere.logIn(username)]);
+
+    expect(await textOf(await change(visitor, "wrong password"))).toContain(errors.wrongPassword);
+    expect((await elsewhere.request("/admin")).status).toBe(200);
+
+    expect(await textOf(await change(visitor, PASSWORD))).toContain(messages.login.change.done);
+    expect((await visitor.request("/admin")).status).toBe(200);
+    expect((await elsewhere.request("/admin")).status).toBe(307);
+    expect((await elsewhere.logIn(username)).pathname).toBe("/login");
+    expect((await elsewhere.logIn(username, "/admin", newPassword)).pathname).toBe("/admin");
   });
 
-  test("need a verified address", async () => {
-    const port = await freePort();
-    const other = await startLoginEnvironment(`http://127.0.0.1:${port}`);
-    const otherServer = await startWebServer(port, other.env);
-    try {
-      other.identityProvider.people.set(ADMIN, {
-        name: "Impostor",
-        email: `${ADMIN}@example.org`,
-        email_verified: false,
-      });
-      await new Visitor(otherServer.url).logIn(ADMIN);
+  test("needs a login", async () => {
+    const response = await visitor.request("/admin/password");
+    expect(response.headers.get("location")).toBe("/login?next=%2Fadmin%2Fpassword");
+  });
+});
 
-      expect(await other.database.users.list()).toMatchObject([{ name: "Impostor", role: "user" }]);
+describe("a new installation", () => {
+  async function install(env: Record<string, string>) {
+    const port = await freePort();
+    const fresh = await startLoginEnvironment(`http://127.0.0.1:${port}`, { isSetUp: false });
+    const web = await startWebServer(port, { ...fresh.env, ...env });
+    return {
+      url: web.url,
+      database: fresh.database,
+      stop: async () => {
+        await web.stop();
+        await fresh.stop();
+      },
+    };
+  }
+
+  test("gets its first admin from whoever knows the setup code", async () => {
+    const { url, database, stop } = await install({});
+    try {
+      const installer = new Visitor(url);
+      const setUp = (code: string) =>
+        installer.submit("/login", { code, password: newPassword, repeat: newPassword });
+
+      expect(await textOf(await setUp("a wrong setup code"))).toContain(errors.wrongCode);
+      expect(await database.users.list()).toEqual([]);
+
+      const response = await setUp(SETUP_CODE);
+      expect(new URL(response.headers.get("location") ?? "", url).pathname).toBe("/admin");
+      expect(await textOf(await installer.request("/admin/users"))).toContain(
+        "Angemeldet als admin",
+      );
+      expect(await database.users.list()).toMatchObject([{ username: ADMIN, role: "admin" }]);
+
+      const next = new Visitor(url);
+      expect(await textOf(await next.request("/login"))).not.toContain(messages.login.setup.code);
+      expect((await next.logIn(ADMIN, "/admin", newPassword)).pathname).toBe("/admin");
     } finally {
-      await otherServer.stop();
-      await other.stop();
+      await stop();
+    }
+  });
+
+  test("stays closed without a setup code", async () => {
+    const { url, stop } = await install({ SETUP_CODE: "" });
+    try {
+      const html = await textOf(await new Visitor(url).request("/login"));
+      expect(html).toContain(messages.login.setup.noCode);
+      expect(html).not.toContain("<form");
+    } finally {
+      await stop();
     }
   });
 });
@@ -174,8 +219,7 @@ describe("the administration", () => {
         !isOpen,
       );
     }
-    const admin = await userNamed(ADMIN);
-    expect(await pageText(`/admin/users/${admin?.id}`)).toContain(messages.admin.forbidden);
+    expect(await pageText(`/admin/users/${await idOf(ADMIN)}`)).toContain(messages.admin.forbidden);
   });
 
   test("answers 404 for a user who does not exist", async () => {

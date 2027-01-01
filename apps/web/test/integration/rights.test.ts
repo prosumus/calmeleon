@@ -6,9 +6,8 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { createApiToken, listApiTokens, revokeApiToken } from "../../src/server/api-tokens.ts";
 import { type Auth, createAuth } from "../../src/server/auth.ts";
 import { readAuthSettings } from "../../src/server/auth-settings.ts";
-import { NotFoundError, OwnRoleError } from "../../src/server/errors.ts";
+import { NotFoundError, OwnAccountError } from "../../src/server/errors.ts";
 import { identify, identityOf } from "../../src/server/identity.ts";
-import { startLogin } from "../../src/server/login.ts";
 import {
   changeRole,
   getUserWithRights,
@@ -94,11 +93,19 @@ describe("rights on units", () => {
     const { unit } = await createTree();
     await grantRight(db, admin, { userId, unitId: unit.id });
 
-    const expected = { user: await db.users.get(userId), unitIds: [unit.id] };
+    const expected = {
+      user: await db.users.get(userId),
+      hasPassword: false,
+      unitIds: [unit.id],
+    };
     expect(await getUserWithRights(db, admin, userId)).toEqual(expected);
     const users = await listUsersWithRights(db, admin);
     expect(users).toContainEqual(expected);
-    expect(users).toContainEqual({ user: await db.users.get(admin.userId), unitIds: [] });
+    expect(users).toContainEqual({
+      user: await db.users.get(admin.userId),
+      hasPassword: false,
+      unitIds: [],
+    });
     expect(await getUserWithRights(db, admin, randomUUID())).toBeNull();
   });
 
@@ -162,7 +169,7 @@ test("an admin cannot give up the own role", async () => {
   const admin = await createAdmin();
 
   await expect(changeRole(db, admin, { userId: admin.userId, role: "user" })).rejects.toThrow(
-    OwnRoleError,
+    OwnAccountError,
   );
   expect((await accessOf(admin.userId)).isAdmin).toBe(true);
 });
@@ -242,18 +249,6 @@ describe("API tokens", () => {
 test("nobody is logged in without a cookie, and a deleted user has no rights", async () => {
   expect(await identify({ database: db, auth }, new Headers(), now)).toBeNull();
   expect(await identityOf(db, randomUUID())).toBeNull();
-});
-
-test("the login says when the identity provider cannot be reached", async () => {
-  const settings = { ...readAuthSettings(environment.env)!, issuer: "http://127.0.0.1:9" };
-  const response = await startLogin(
-    { settings, auth: createAuth(db, settings) },
-    new Headers(),
-    "/admin",
-  );
-
-  expect(response.status).toBe(303);
-  expect(response.headers.get("location")).toBe(`${appUrl}/login?error=unavailable`);
 });
 
 test("only one copy of Better Auth's core is installed, or its checks would not run", async () => {

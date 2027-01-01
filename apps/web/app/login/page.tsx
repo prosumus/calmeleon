@@ -1,4 +1,3 @@
-import { Button } from "@heroui/react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -6,10 +5,12 @@ import { getTranslations } from "next-intl/server";
 import { Main } from "../../src/components/main.tsx";
 import { Notice } from "../../src/components/notice.tsx";
 import { PageHeader } from "../../src/components/page-header.tsx";
+import { LoginForm, SetupForm } from "../../src/login/login-form.tsx";
 import { findSession } from "../../src/server/current-user.ts";
-import { loginErrorKey } from "../../src/server/login-error.ts";
 import { pathAfterLogin } from "../../src/server/login-path.ts";
 import { getRuntime } from "../../src/server/runtime.ts";
+import { isSetupOpen } from "../../src/server/setup.ts";
+import { ADMIN_USERNAME } from "../../src/server/username.ts";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("login");
@@ -21,28 +22,27 @@ interface LoginPageProps {
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const { next, error } = await searchParams;
-  const path = pathAfterLogin(next);
-  if (await findSession()) redirect(path);
+  const next = pathAfterLogin((await searchParams)["next"]);
+  if (await findSession()) redirect(next);
 
   const t = await getTranslations("login");
-  const errorKey = loginErrorKey(error);
+  const runtime = getRuntime();
+  if (runtime && (await isSetupOpen(runtime.database))) {
+    return (
+      <Main>
+        <PageHeader title={t("setup.title")} description={t("setup.description")} />
+        {runtime.settings.setupCode === null ? (
+          <Notice>{t("setup.noCode")}</Notice>
+        ) : (
+          <SetupForm username={ADMIN_USERNAME} next={next} />
+        )}
+      </Main>
+    );
+  }
   return (
     <Main>
       <PageHeader title={t("title")} description={t("description")} />
-      {getRuntime() ? (
-        <form method="post" action="/login/start" className="flex flex-col items-start gap-4">
-          {errorKey && (
-            <p role="alert" className="text-danger">
-              {t(`errors.${errorKey}`)}
-            </p>
-          )}
-          <input type="hidden" name="next" value={path} />
-          <Button type="submit">{t("submit")}</Button>
-        </form>
-      ) : (
-        <Notice>{t("notConfigured")}</Notice>
-      )}
+      {runtime ? <LoginForm next={next} /> : <Notice>{t("notConfigured")}</Notice>}
     </Main>
   );
 }

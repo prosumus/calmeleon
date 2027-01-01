@@ -386,11 +386,16 @@ enum UserRole {
 
 model User {
   id                 Uuid              @id @onCreate(uuid())
+  /// What people log in with, in lower case. Only users from before the local login have none.
+  username           String?           @unique
   name               String
+  /// Better Auth needs an address. calmeleon has none and fills in one that cannot exist.
   email              String            @unique
   emailVerified      Boolean           @default(false)
   image              String?
   role               UserRole          @default(User)
+  /// A locked user can neither log in nor use API tokens.
+  lockedAt           DateTime?
   +Timestamps
 
   sessions           Session[]
@@ -430,8 +435,8 @@ model Session {
   +Timestamps
 }
 
-/// The identity of a user at the identity provider. Nothing calls the provider on behalf of a
-/// user, so its tokens are never stored and these columns stay empty.
+/// The password of a user, as a hash. `providerId` is "credential" and `accountId` the user's ID;
+/// the columns for other ways to log in belong to Better Auth and stay empty.
 model Account {
   id                    Uuid      @id @onCreate(uuid())
   accountId             String
@@ -450,7 +455,8 @@ model Account {
   @@unique([providerId, accountId])
 }
 
-/// A login that has started but not finished.
+/// A link with which a user sets a password. `value` is the user's ID, `identifier` has the hash of
+/// the link.
 model Verification {
   id         Uuid     @id @onCreate(uuid())
   identifier String

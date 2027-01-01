@@ -3181,6 +3181,16 @@
                   "kind": "scalar"
                 }
               },
+              "lockedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "name": {
                 "nullable": false,
                 "type": {
@@ -3209,6 +3219,13 @@
                   "typeParams": {
                     "precision": 3
                   }
+                }
+              },
+              "username": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
                 }
               }
             },
@@ -3381,6 +3398,9 @@
                 "image": {
                   "column": "image"
                 },
+                "lockedAt": {
+                  "column": "lockedAt"
+                },
                 "name": {
                   "column": "name"
                 },
@@ -3389,6 +3409,9 @@
                 },
                 "updatedAt": {
                   "column": "updatedAt"
+                },
+                "username": {
+                  "column": "username"
                 }
               },
               "namespaceId": "public",
@@ -5918,6 +5941,14 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "lockedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "name": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -5945,6 +5976,11 @@
                   "typeParams": {
                     "precision": 3
                   }
+                },
+                "username": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 }
               },
               "foreignKeys": [],
@@ -5958,6 +5994,11 @@
                 {
                   "columns": [
                     "email"
+                  ]
+                },
+                {
+                  "columns": [
+                    "username"
                   ]
                 }
               ]
@@ -6103,7 +6144,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "011df751c0f88fdc428a92f79786f4a4e69f40e3dbcb9ac896ad3d02ed3252b3"
+    "storageHash": "cb259172c5e6058ed8896013a9f6910f5337c9a96bb5c337738238718002bccc"
   },
   "execution": {
     "executionHash": "b72b53f6e04f969f03b900aa332e85e3264ab719caa73d9b2343cb907e37511a",
