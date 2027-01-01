@@ -49,7 +49,7 @@ Comparisons ignore case. Several fields in one condition must all apply.
 
 ## Assigning organisers
 
-Rules are tried from top to bottom and the first match wins. If none matches, the source's default unit applies. Without one the event stays unassigned and appears in a list for editors.
+Rules are tried from top to bottom and the first match wins. If none matches, the source's default unit applies. Without one the event stays unassigned and appears in a list for admins.
 
 Rules can look at more than `ORGANIZER` because many feeds leave it out or fill in the person who created the entry.
 

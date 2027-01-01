@@ -1,6 +1,6 @@
 # Development concept
 
-calmeleon takes events from many ICS feeds, assigns each one to an organisation and sub-unit, merges duplicates, and publishes the result. Rules that editors can change drive every one of these steps. No existing open source tool was found that covers all of them, which is why this is a new development.
+calmeleon takes events from many ICS feeds, assigns each one to an organisation and sub-unit, merges duplicates, and publishes the result. Rules that can be changed in the UI drive every one of these steps. No existing open source tool was found that covers all of them, which is why this is a new development.
 
 Related: [architecture](architecture.md) · [rules](rules.md) · [testing](testing.md) · [decisions](decisions.md)
 
