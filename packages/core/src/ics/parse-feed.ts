@@ -1,6 +1,6 @@
 import ICAL from "ical.js";
 
-import { DEFAULT_TIME_ZONE } from "../time-zone.ts";
+import { DEFAULT_TIME_ZONE, ianaName } from "../time-zone.ts";
 import { splitCalendars, type Block, type CalendarBlocks } from "./content-lines.ts";
 import { parseEvent, type ParsedEvent } from "./parse-event.ts";
 import {
@@ -9,7 +9,7 @@ import {
   type FeedProblemCode,
   type ParsedFeed,
 } from "./parsed-feed.ts";
-import { createZoneResolver, ianaName } from "./zones.ts";
+import { createZoneResolver } from "./zones.ts";
 
 export interface ParseFeedOptions {
   /** IANA name of the time zone for times without one. */

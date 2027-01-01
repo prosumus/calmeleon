@@ -2,7 +2,9 @@ import { createServer } from "node:http";
 
 import { startLoginEnvironment } from "../support/login-environment.ts";
 import { addPossibleDuplicates } from "../support/possible-duplicates.ts";
+import { addCorrectableEvent } from "../support/correctable-event.ts";
 import { startWebServer } from "../support/web-server.ts";
+import { startTestWorker } from "../support/worker.ts";
 
 // Started by playwright.config.ts with the port as argument; ends with SIGTERM.
 const port = Number(process.argv[2]);
@@ -18,6 +20,9 @@ const school = await orgUnits.create({
 
 await addPossibleDuplicates(environment.database, { city: city.id, school: school.id });
 
+await addCorrectableEvent(environment.database, school.id);
+
+const worker = await startTestWorker(environment.databaseServer.url);
 const server = await startWebServer(port, environment.env);
 
 // `logIn` adds its users here, because the tests run in other processes.
@@ -27,5 +32,5 @@ const users = createServer((request, response) => {
 
 process.once("SIGTERM", () => {
   users.close();
-  void server.stop().then(() => environment.stop());
+  void Promise.all([server.stop(), worker.stop()]).then(() => environment.stop());
 });

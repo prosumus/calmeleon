@@ -267,7 +267,9 @@ async function correctedFields(
       correction,
     ]),
   );
-  const editorIds = [...new Set([...stored.values()].flatMap(({ editedById }) => editedById ?? []))];
+  const editorIds = [
+    ...new Set([...stored.values()].flatMap(({ editedById }) => editedById ?? [])),
+  ];
   const editors = new Map(
     (await Promise.all(editorIds.map((id) => users.get(id)))).flatMap((user) =>
       user ? [[user.id, user.name]] : [],

@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Checkbox, Form, Label } from "@heroui/react";
+import { Button, Checkbox, Form } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -50,13 +50,7 @@ export function EventForm({ eventId, values, ...fields }: EventFormProps) {
   );
 }
 
-function Fields({
-  values,
-  hasTime,
-  units,
-  allowNoUnit,
-  limits,
-}: Omit<EventFormProps, "eventId">) {
+function Fields({ values, hasTime, units, allowNoUnit, limits }: Omit<EventFormProps, "eventId">) {
   const t = useTranslations("admin.areas.events");
   const unitOptions = [
     ...(allowNoUnit ? [{ id: NO_UNIT, label: t("noUnit") }] : []),
@@ -131,6 +125,8 @@ function Fields({
   );
 }
 
+const SIDES = ["start", "end"] as const;
+
 function TimeFields({ values }: { values: EventFormValues }) {
   const t = useTranslations("admin.areas.events.form");
   const [isAllDay, setIsAllDay] = useState(values.allDay === YES);
@@ -139,14 +135,14 @@ function TimeFields({ values }: { values: EventFormValues }) {
       <legend className="mb-2 font-medium">{t("time")}</legend>
       <input type="hidden" name="timeZone" value={values.timeZone} />
       <Checkbox name="allDay" value={YES} isSelected={isAllDay} onChange={setIsAllDay}>
-        <Checkbox.Control>
-          <Checkbox.Indicator />
-        </Checkbox.Control>
         <Checkbox.Content>
-          <Label>{t("allDay")}</Label>
+          <Checkbox.Control>
+            <Checkbox.Indicator />
+          </Checkbox.Control>
+          {t("allDay")}
         </Checkbox.Content>
       </Checkbox>
-      {(["start", "end"] as const).map((side) => (
+      {SIDES.map((side) => (
         <div key={side} className="grid gap-3 sm:max-w-md sm:grid-cols-2">
           <TextInput
             label={t(`${side}Date`)}

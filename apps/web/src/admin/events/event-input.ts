@@ -85,7 +85,8 @@ export function readChanges(form: Record<string, unknown>): CorrectionValues {
     ),
   );
   const seen = formTexts.parse(parseJson(sent["seen"]));
-  const isChanged = (name: string) => (sent[name] ?? "") !== (seen[name] ?? "").replaceAll("\r\n", "\n");
+  const isChanged = (name: string) =>
+    (sent[name] ?? "") !== (seen[name] ?? "").replaceAll("\r\n", "\n");
 
   const values: Record<string, unknown> = {};
   for (const [field, convert] of Object.entries(conversions)) {
@@ -93,7 +94,8 @@ export function readChanges(form: Record<string, unknown>): CorrectionValues {
     if (text !== undefined && isChanged(field)) values[field] = convert(text);
   }
   // The form of a series has no dates. An empty checkbox is not sent at all.
-  if (sent["startDate"] !== undefined && timeFields.some(isChanged)) values["time"] = readTime(sent);
+  if (sent["startDate"] !== undefined && timeFields.some(isChanged))
+    values["time"] = readTime(sent);
 
   const result = correctionValues.safeParse(values);
   if (result.success) return result.data;

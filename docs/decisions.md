@@ -82,3 +82,6 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 74 | 2027-01-01 | Passwords need 12 characters, and nothing else | Proposed | Length protects better than required kinds of characters, which people meet with predictable patterns |
 | 75 | 2027-01-01 | Users are locked, not deleted | Proposed | Their decisions and the audit log keep a name |
 | 76 | 2027-01-01 | Limits for failed logins with `rate-limiter-flexible` in memory | Proposed | Better Auth's own limits work only for its HTTP addresses, which are closed; a shared counter is not worth a write per attempt with two replicas |
+| 77 | 2027-01-01 | The website only sends jobs; fetching, also to test a link, happens in the worker | Proposed | Only one process needs access to foreign servers, with one set of protections |
+| 78 | 2027-01-01 | Units that the active rules name cannot be renamed, moved or deleted in a way that breaks the rules | Proposed | The rules would otherwise fail at the next run, far from the cause |
+| 79 | 2027-01-01 | Every object shows its own changes to its editors; the log of everything is for admins | Proposed | The log also contains units and people that an editor has no rights on |

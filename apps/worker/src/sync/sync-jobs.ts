@@ -1,4 +1,4 @@
-import type { Database } from "@calmeleon/db";
+import { type Database, queueSync, SYNC_QUEUE, type SyncJob } from "@calmeleon/db";
 import type { Logger } from "pino";
 import type { PgBoss } from "pg-boss";
 
@@ -7,19 +7,6 @@ import type { SyncSource } from "./sync-source.ts";
 
 /** Looks for sources that are due and queues them. */
 const PLAN_QUEUE = "plan-syncs";
-/** Synchronises one source. */
-export const SYNC_QUEUE = "sync-source";
-
-export interface SyncJob {
-  sourceId: string;
-  /** See `SyncOptions`. */
-  acceptedRemovals?: number;
-}
-
-/** Queues a sync, unless one is already waiting or running; then it returns `false`. */
-export async function queueSync(boss: PgBoss, job: SyncJob): Promise<boolean> {
-  return (await boss.send(SYNC_QUEUE, job, { singletonKey: job.sourceId })) !== null;
-}
 
 export interface SyncJobDependencies {
   boss: PgBoss;

@@ -33,10 +33,14 @@ for (const path of ["/", "/login", "/login/password", "/nirgendwo"]) {
 
 for (const path of [
   "/admin",
+  "/admin/events",
   "/admin/duplicates",
   "/admin/sources",
+  "/admin/sources/new",
+  "/admin/units",
   "/admin/users",
   "/admin/api-tokens",
+  "/admin/audit-log",
   "/admin/password",
 ]) {
   test(`${path} is accessible and fits on a phone`, async ({ page }) => {

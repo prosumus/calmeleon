@@ -18,9 +18,7 @@ test.each([
 test.each(["", "example.org/a.ics", "ftp://example.org/a.ics", "file:///etc/passwd", "https://"])(
   "refuses %j",
   (input) => {
-    expect(() => normaliseFeedUrl(input)).toThrow(
-      expect.objectContaining({ name: "FeedError", code: "invalid-url" }),
-    );
+    expect(normaliseFeedUrl(input)).toBeNull();
   },
 );
 

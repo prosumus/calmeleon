@@ -227,3 +227,13 @@ test("the audit log keeps what happened to an object", async () => {
     ]),
   );
 });
+
+test("the latest entries of the audit log come first", async () => {
+  for (const action of ["unit.created", "unit.deleted"]) {
+    await db.auditLog.record({ actorId: null, action, targetType: "OrgUnit", targetId: "1" });
+  }
+
+  const actions = (await db.auditLog.listLatest(2)).map(({ action }) => action);
+  expect(actions).toEqual(["unit.deleted", "unit.created"]);
+  expect(await db.auditLog.listLatest(1)).toHaveLength(1);
+});

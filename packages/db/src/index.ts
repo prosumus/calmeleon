@@ -12,6 +12,22 @@ export type {
 } from "./events.ts";
 export type { MatchDecision, MatchDecisionInput } from "./match-decisions.ts";
 export { toTime, type RepeatingEvent } from "./event-occurrences.ts";
+export { isStillInUse, isTaken } from "./errors.ts";
+export { maskFeedUrl, normaliseFeedUrl } from "./feed-url.ts";
+export {
+  FEED_TEST_QUEUE,
+  JobQueueUnavailableError,
+  openJobQueue,
+  PUBLISH_QUEUE,
+  queuePublish,
+  queueSync,
+  SYNC_QUEUE,
+  type FeedTestJob,
+  type FeedTestResult,
+  type JobQueue,
+  type JobQueueOptions,
+  type SyncJob,
+} from "./job-queue.ts";
 export { OrgUnitCycleError, type OrgUnit, type OrgUnitInput } from "./org-units.ts";
 export type { StoredPossibleDuplicate } from "./possible-duplicates.ts";
 export type { StoredRuleSet } from "./rule-sets.ts";
