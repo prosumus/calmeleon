@@ -66,6 +66,7 @@ All settings with their defaults are in [`values.yaml`](../deploy/helm/values.ya
 | `web.replicas` | Website pods, 2 by default |
 | `nodeSelector`, `tolerations`, `affinity` | Where the pods run, including the database. A volume of the class `local-path` stays on the node where the database started first |
 | `suggestions.enabled` | Whether the [language model](machine-learning.md) in the image reads the published events. It needs up to 420 MB more memory in the worker pod while it works, and nothing leaves the cluster |
+| `geocoding.existingSecret`, `geocoding.keepCoordinates` | Let editors [look up addresses at Google](#looking-up-addresses) |
 | `networkPolicy.webFrom` | Who may reach the website pods directly, such as only the namespace of the Ingress controller |
 
 Check that the website does not answer over `http://`, because passwords would be readable on the way. Traefik, for example, serves an Ingress on both ports until you name one: `ingress.annotations` with `traefik.ingress.kubernetes.io/router.entrypoints: websecure`.
@@ -83,6 +84,26 @@ The chart generates all secrets at the first installation and keeps them in the 
 | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | `openssl rand -base64 32` |
 | `DATABASE_PASSWORD`, `POSTGRES_PASSWORD` | For the database of the chart: passwords of the application and of the superuser. Only letters and digits. Changing them here does not change them in an existing database |
 | `DATABASE_URL` | For an external database, instead of the two passwords |
+
+### Looking up addresses
+
+Editors can type the address and the coordinates of a place or an organisation by hand. With a key for Google, they can also look them up.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/google/maps-apis), create a project with billing, switch on the *Geocoding API* and create an API key. Restrict the key to this API and, if your cluster has a fixed one, to its outgoing IP address. Set a daily quota, so that a mistake cannot become expensive.
+2. Store the key and name the Secret in the values:
+
+   ```sh
+   kubectl --namespace calmeleon create secret generic calmeleon-google-maps --from-literal=api-key=<key>
+   ```
+
+   ```yaml
+   geocoding:
+     existingSecret: calmeleon-google-maps
+   ```
+
+Only the worker gets the key. Restart it after the key changes. Google gets a query only when somebody presses the button, with the address in the field or the name, and with the town; never for an event. What it costs is in Google's [price list](https://developers.google.com/maps/billing-and-pricing/pricing).
+
+**Coordinates.** Google's [terms](https://developers.google.com/maps/documentation/geocoding/policies) allow storing the ID of a place without a limit, but coordinates for 30 days only, and restrict other content such as the address. By default calmeleon therefore keeps only the ID and a link to Google Maps; enter the coordinates by hand if you need them. `geocoding.keepCoordinates: true` stores the address and the coordinates for good and publishes them. That goes beyond these terms, and whoever runs the installation is responsible for it. The columns `coordinatesFromGoogle` of `Place` and `OrgUnit` show which coordinates are concerned. Switching the setting off later does not delete them.
 
 ### An external database
 

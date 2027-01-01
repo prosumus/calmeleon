@@ -17,7 +17,8 @@
     "onnxruntime-node": "catalog:",
     "pg-boss": "catalog:",
     "pino": "^10.4.0",
-    "request-filtering-agent": "^3.3.2"
+    "request-filtering-agent": "^3.3.2",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@calmeleon/core": "workspace:*",

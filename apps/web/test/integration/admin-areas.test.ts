@@ -58,6 +58,7 @@ const queue = {
   requestPublish: vi.fn<JobQueue["requestPublish"]>(),
   requestSuggestions: vi.fn<JobQueue["requestSuggestions"]>(),
   testFeed: vi.fn<JobQueue["testFeed"]>(),
+  lookUpAddress: vi.fn<JobQueue["lookUpAddress"]>(),
   close: vi.fn<JobQueue["close"]>(),
 } satisfies JobQueue;
 

@@ -1,6 +1,8 @@
+import { withOrigin } from "./address-lookup.ts";
 import {
   type Access,
   type Address,
+  type AddressOrigin,
   authorize,
   isAllowed,
   parseRuleSet,
@@ -125,7 +127,9 @@ export async function createUnit(
 }
 
 /** What can be changed about a unit. */
-export type UnitChanges = Partial<Pick<OrgUnit, "name" | "slug" | "parentId"> & Address>;
+export type UnitChanges = Partial<
+  Pick<OrgUnit, "name" | "slug" | "parentId"> & Address & AddressOrigin
+>;
 
 /**
  * Changes what is given: the name, the short name, which is part of the unit's path in rules, the
@@ -149,11 +153,13 @@ export async function updateUnit(
       }
       const { name = unit.name, slug = unit.slug, ...givenAddress } = fields;
       const wanted = { name, slug };
-      const address = Object.fromEntries(
-        Object.entries(givenAddress).filter(
-          ([field, value]) => value !== unit[field as keyof Address],
-        ),
-      ) as Partial<Address>;
+      const address = withOrigin(
+        Object.fromEntries(
+          Object.entries(givenAddress).filter(
+            ([field, value]) => value !== unit[field as keyof (Address & AddressOrigin)],
+          ),
+        ) as Partial<Address & AddressOrigin>,
+      );
       const hasNewAddress = Object.keys(address).length > 0;
       const isRenamed = wanted.name !== unit.name || wanted.slug !== unit.slug;
       const isMoved = parentId !== undefined && parentId !== unit.parentId;

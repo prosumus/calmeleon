@@ -30,6 +30,14 @@ spec:
             {{- if .Values.suggestions.enabled }}
             - { name: MODEL_DIR, value: /app/model }
             {{- end }}
+          {{- with .Values.geocoding }}
+            {{- if .existingSecret }}
+            - name: GOOGLE_MAPS_API_KEY
+              valueFrom:
+                secretKeyRef: { name: {{ .existingSecret }}, key: api-key }
+            - { name: KEEP_GOOGLE_COORDINATES, value: {{ .keepCoordinates | quote }} }
+            {{- end }}
+          {{- end }}
           {{- include "calmeleon.containerSecurity" . | nindent 10 }}
           ports:
             - { name: health, containerPort: 8080 }

@@ -60,6 +60,7 @@ describe("the page of a unit", () => {
       <UnitPage
         unit={music}
         units={all}
+        canLookUp={false}
         rights={{ extend: false, delete: false, moveTo: [] }}
         changes={[]}
         {...props}

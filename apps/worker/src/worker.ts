@@ -5,6 +5,8 @@ import type { Logger } from "pino";
 
 import { type ModelLocation, startEmbeddingJobs } from "./embeddings/embedding-jobs.ts";
 import { createFeedFetcher, type FetchFeed } from "./feed/fetch-feed.ts";
+import { startGeocodeJobs } from "./geocoding/geocode-jobs.ts";
+import { createGeocoder, type GeocoderOptions } from "./geocoding/geocoder.ts";
 import { createMetrics, type Metrics } from "./metrics.ts";
 import { startOccurrenceJobs } from "./occurrences/occurrence-jobs.ts";
 import { startFeedTestJobs } from "./sync/feed-test-jobs.ts";
@@ -27,6 +29,8 @@ export interface WorkerOptions {
   fetchFeed?: FetchFeed;
   /** Without it, there are no suggestions, and everything else works. */
   model?: ModelLocation | undefined;
+  /** Without it, nobody can look up addresses. */
+  geocoding?: Omit<GeocoderOptions, "logger"> | undefined;
   /** How often the queue is checked for jobs. */
   pollingIntervalSeconds?: number;
 }
@@ -40,6 +44,7 @@ export async function startWorker({
   databaseUrl,
   fetchFeed = createFeedFetcher(),
   model,
+  geocoding,
   pollingIntervalSeconds,
 }: WorkerOptions): Promise<Worker> {
   const database = openDatabase({ url: databaseUrl, log: logger });
@@ -86,13 +91,20 @@ export async function startWorker({
       onChange: () => queuePublish(boss),
     });
     await startFeedTestJobs({ ...shared, fetchFeed });
+    if (geocoding) {
+      await startGeocodeJobs({ ...shared, geocode: createGeocoder({ ...geocoding, logger }) });
+    }
     await startOccurrenceJobs(shared);
   } catch (error) {
     await stop();
     throw error;
   }
   logger.info(
-    { defaultTimeZone: DEFAULT_TIME_ZONE, suggestions: Boolean(model) },
+    {
+      defaultTimeZone: DEFAULT_TIME_ZONE,
+      suggestions: Boolean(model),
+      geocoding: Boolean(geocoding),
+    },
     "worker started",
   );
   return { stop, readMetrics: () => metrics.read() };

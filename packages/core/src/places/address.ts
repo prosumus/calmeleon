@@ -8,6 +8,12 @@ export interface Address {
   mapUrl: string | null;
 }
 
+/** What came from a lookup at Google. */
+export interface AddressOrigin {
+  coordinatesFromGoogle: boolean;
+  googlePlaceId: string | null;
+}
+
 export const NO_ADDRESS: Address = {
   address: null,
   latitude: null,

@@ -44,7 +44,7 @@ for (const title of ["Workshop intern", "Internationales Winterfest"]) {
 await publishEvents(environment.database, new Date("2027-02-01T12:00:00Z"));
 
 const worker = await startTestWorker(environment.databaseServer.url);
-const server = await startWebServer(port, environment.env);
+const server = await startWebServer(port, { ...environment.env, ADDRESS_LOOKUP: "google" });
 
 // `logIn` adds its users here, because the tests run in other processes.
 const users = createServer((request, response) => {

@@ -6,6 +6,7 @@ import { startTestDatabase, type TestDatabase } from "@calmeleon/db/testing";
 import { publishEvents } from "@calmeleon/pipeline";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 
+import { lookUpAddress } from "../../src/server/address-lookup.ts";
 import { listChanges } from "../../src/server/changes.ts";
 import {
   NotFoundError,
@@ -32,6 +33,7 @@ const queue = {
   requestPublish: vi.fn<JobQueue["requestPublish"]>(),
   requestSuggestions: vi.fn<JobQueue["requestSuggestions"]>(),
   testFeed: vi.fn<JobQueue["testFeed"]>(),
+  lookUpAddress: vi.fn<JobQueue["lookUpAddress"]>(),
   close: vi.fn<JobQueue["close"]>(),
 } satisfies JobQueue;
 
@@ -134,6 +136,55 @@ test("changes are saved, logged and lead to a new run", async () => {
   expect(await actionsOn(building.id)).toEqual(["place.created", "place.updated"]);
   const latest = (await listChanges(db, admin)).find(({ entry }) => entry.targetId === building.id);
   expect(latest?.target).toMatch(/ › Town hall$/);
+});
+
+test("an address is looked up with its town, by those who may change it", async () => {
+  const { country, city, building } = await createTown();
+  const unit = await db.orgUnits.create({ slug: randomUUID(), name: "City", parentId: null });
+  const answer = { ok: true as const, found: [] };
+  queue.lookUpAddress.mockResolvedValue(answer);
+  const around = `${city.name}, ${country.name}`;
+  const queryOf = async (access: Access, owner: Parameters<typeof lookUpAddress>[3]) => {
+    expect(await lookUpAddress(db, access, queue, owner)).toBe(answer);
+    return queue.lookUpAddress.mock.lastCall?.[0].query;
+  };
+  const place = { placeId: building.id };
+  expect(await queryOf(admin, { ...place, address: "Markt 1" })).toBe(`Markt 1, ${around}`);
+  expect(await queryOf(admin, { ...place, address: null })).toBe(`${building.name}, ${around}`);
+
+  const owner = createAccess({ userId: admin.userId, isAdmin: false, unitIds: [unit.id] });
+  const stranger = createAccess({ userId: admin.userId, isAdmin: false, unitIds: [] });
+  const address = "Markt 1, Oldtown";
+  expect(await queryOf(owner, { unitId: unit.id, address })).toBe(address);
+  expect(await queryOf(owner, { unitId: unit.id, address: null })).toBe("City");
+
+  queue.lookUpAddress.mockClear();
+  for (const wanted of [
+    { ...place, address },
+    { unitId: unit.id, address },
+  ]) {
+    await expect(lookUpAddress(db, stranger, queue, wanted)).rejects.toThrow(AccessDeniedError);
+  }
+  await expect(lookUpAddress(db, admin, queue, { placeId: randomUUID(), address })).rejects.toThrow(
+    NotFoundError,
+  );
+  expect(queue.lookUpAddress).not.toHaveBeenCalled();
+});
+
+test("it is stored whether coordinates are from Google", async () => {
+  const { building } = await createTown();
+  const origin = async () => {
+    const { coordinatesFromGoogle, googlePlaceId } = (await db.places.get(building.id))!;
+    return { coordinatesFromGoogle, googlePlaceId };
+  };
+  const found = { coordinatesFromGoogle: true, googlePlaceId: "ChIJ-1" };
+  const position = { latitude: 50.5, longitude: 11 };
+  await updatePlace(db, admin, queue, building.id, { ...position, ...found });
+  expect(await origin()).toEqual(found);
+  await updatePlace(db, admin, queue, building.id, { name: "Hall" });
+  expect(await origin()).toEqual(found);
+  await updatePlace(db, admin, queue, building.id, { ...position, longitude: 12 });
+  expect(await origin()).toEqual({ coordinatesFromGoogle: false, googlePlaceId: null });
 });
 
 test("a place cannot be where its kind does not fit", async () => {

@@ -133,3 +133,6 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 125 | 2027-01-01 | The coordinates of places and a link to Google Maps are public, in the website, the REST API and the ICS links | Given | |
 | 126 | 2027-01-01 | The place replaces the text of the source where people read it, which is added if it says more | Proposed | All events at a place look the same, and hints such as "back entrance" are not lost |
 | 127 | 2027-01-01 | The link to the map is also in the description of ICS events | Proposed | Most calendar programs ignore the link that belongs to `LOCATION` |
+| 131 | 2027-01-01 | Addresses are looked up with the Google Maps API | Given | |
+| 132 | 2027-01-01 | An installation can store the coordinates of Google for good. This is a setting that is off by default, and the origin of coordinates is recorded | Given | The terms of Google limit storing them, so nobody should do it without knowing |
+| 133 | 2027-01-01 | The worker asks Google, and only when an editor looks up an address | Proposed | The website has neither internet access nor the key. Queries cost money and tell Google something |
