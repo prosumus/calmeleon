@@ -56,7 +56,8 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 | Jobs, schedules, retries | `pg-boss` | yes |
 | Language model | `@huggingface/transformers` | yes |
 | Calendar month view | `@fullcalendar/react` | no |
-| Graphical rule editor | open: `react-querybuilder` or `blockly`, see [rules](rules.md#graphical-editor) | yes, both |
+| Graphical rule editor | `react-querybuilder` preferred, `blockly` as alternative, see [rules](rules.md#graphical-editor) | yes, both |
+| Custom expressions in rules | open, see [rules](rules.md#custom-code-for-special-cases) | no |
 | Forms, filter state in the URL | `react-hook-form`, `nuqs` | no |
 | Logs, metrics | `pino`, `@prometheus-io/client` | no |
 | Import boundaries between packages | `eslint-plugin-boundaries` | no |

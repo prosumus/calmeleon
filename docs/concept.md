@@ -12,7 +12,7 @@ Related: [architecture](architecture.md) · [rules](rules.md) · [machine learni
 | Organisers | A tree of organisations and sub-units, assigned by rules | Importing the tree from a directory service |
 | Duplicates | Automatic merging, a review list for uncertain cases, manual merge and split | Merging on the word of a model alone |
 | Machine learning | [Suggestions](machine-learning.md) for organisations, categories and duplicates, confirmed by people | Decisions without a person, external AI services, text generation |
-| Rules | Graphical rule editor; versioned rule sets with validation, preview and rollback; YAML import and export | Free programming of rules |
+| Rules | Graphical rule editor; versioned rule sets with validation, preview and rollback; [custom expressions](rules.md#custom-code-for-special-cases) for special cases; YAML import and export | Programs in rules beyond single expressions |
 | Editing | Correcting published events; rights per organisation | Creating events that come from no source |
 | Publishing | Public website, REST API, and any number of ICS links, each with its own filter | Writing back to the sources, e-mail newsletters |
 | Languages | German UI, texts kept in message files | A second language, translating event content |
@@ -87,6 +87,6 @@ M7 comes last because it learns from the decisions people make in M5. M3 should 
 ## Open questions
 
 1. How many feeds are there, and can a few real links be used as test data?
-2. Which graphical rule editor is used: React Query Builder or Blockly? See [rules](rules.md#graphical-editor).
+2. Is React Query Builder, the current direction, the final choice for the [rule editor](rules.md#graphical-editor), and which language is used for [custom expressions](rules.md#custom-code-for-special-cases)?
 3. Which identity provider will be used for login?
 4. Where should database backups go, outside the cluster?

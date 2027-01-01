@@ -36,5 +36,6 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 28 | 2027-01-01 | Use libraries as much as reasonable | Given | |
 | 29 | 2027-01-01 | Hono for the REST API, CASL for permissions, fuzzball for text similarity, request-filtering-agent for blocking internal addresses | Proposed | Each replaces own code and worked in a short trial |
 | 30 | 2027-01-01 | Titles that differ in words with digits are never merged automatically | Proposed | Text similarity alone rates "A1" and "B1" courses as equal |
-| 31 | 2027-01-01 | Rules are edited graphically | Given | The library, React Query Builder or Blockly, is still open |
+| 31 | 2027-01-01 | Rules are edited graphically | Given | React Query Builder is the current direction, not final |
 | 32 | 2027-01-01 | The rule document stays independent of the editor and can be imported and exported as YAML | Proposed | The editor can be replaced; rules can be backed up and shared |
+| 33 | 2027-01-01 | Rules allow custom code for special cases, in conditions and assignments | Given | The language is still open |

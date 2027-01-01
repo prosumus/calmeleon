@@ -7,7 +7,7 @@ version: 1
 
 filter:
   - name: Drop internal meetings
-    when: { any: [{ title: { contains: "intern" } }, { categories: { equals: "Internal" } }] }
+    when: { any: [{ title: { matches: '\bintern\b' } }, { categories: { equals: "Internal" } }] }
     action: drop
 
 transform:
@@ -45,7 +45,17 @@ duplicates:
 | Operators | `equals`, `contains`, `matches` (regular expression, RE2 syntax), `exists` |
 | Combination | `all`, `any`, `not` |
 
-Comparisons ignore case. Several fields in one condition must all apply.
+Comparisons ignore case. `contains` also finds parts of words: "intern" would match "Internationales Winterfest". Use `matches` with `\b` for whole words. Several fields in one condition must all apply.
+
+## Custom code for special cases
+
+Where the operators above are not enough, a condition or an assignment can hold a small expression. **The expression language is still open.** Whatever is chosen must meet these conditions:
+
+- It can only read the event it is given: no network, files, database or current time.
+- Running time and memory are limited, so an expression cannot block a sync.
+- It is checked when the rule set is saved, and its result is validated: true or false for a condition, an existing unit for an assignment.
+- An expression that fails at run time counts as "does not apply" and is reported in the run log and the preview.
+- It is stored as text in the rule document, so YAML import and export keep working.
 
 ## Assigning organisers
 
@@ -77,7 +87,7 @@ In a merged event each field comes from the source with the highest priority tha
 
 Each rule is shown as "if these conditions apply, then do this", and rules can be put in order. The editor only reads and writes the document above. The engine, versions and preview do not depend on it, so the choice of library can change without touching existing rules.
 
-**The library is still open**, between React Query Builder and Blockly. Design proposals for both are being compared. Both were tried on 2027-01-01 in a Next.js 16.5 production build with React 19:
+**React Query Builder is the current direction**, not yet a final decision; the alternative is Blockly. Both were tried on 2027-01-01 in a Next.js 16.5 production build with React 19:
 
 | | React Query Builder 8.29 | Blockly 13.5 |
 |---|---|---|
