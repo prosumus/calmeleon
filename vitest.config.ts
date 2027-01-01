@@ -11,6 +11,7 @@ export default defineConfig({
         "**/*.test.{ts,tsx}",
         // Run as processes of their own, where coverage does not see them. Keep them to wiring.
         "apps/worker/src/main.ts",
+        "apps/worker/src/schema.ts",
         "apps/web/app/**/{layout,page,loading,error,not-found}.tsx",
         "scripts/check-licenses.ts",
       ],
@@ -29,6 +30,18 @@ export default defineConfig({
           include: integrationTests,
           testTimeout: 30_000,
           hookTimeout: 120_000,
+        },
+      },
+      // Needs Helm.
+      { extends: true, test: { name: "chart", include: ["deploy/test/chart.test.ts"] } },
+      // Needs Docker, Helm, kind and kubectl, and the image calmeleon:test.
+      {
+        extends: true,
+        test: {
+          name: "deployment",
+          include: ["deploy/test/deployment.test.ts"],
+          testTimeout: 300_000,
+          hookTimeout: 300_000,
         },
       },
     ],

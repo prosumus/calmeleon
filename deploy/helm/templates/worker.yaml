@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "calmeleon.fullname" . }}-worker
+  labels: {{- include "calmeleon.labels" (list . "worker") | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- include "calmeleon.selector" (list . "worker") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "calmeleon.selector" (list . "worker") | nindent 8 }}
+      annotations:
+        # Starts a new pod when the address of an external database changes
+        checksum/database-url: {{ .Values.externalDatabase.url | sha256sum }}
+    spec:
+      {{- include "calmeleon.podSettings" . | nindent 6 }}
+      {{- include "calmeleon.podSecurity" 1000 | nindent 6 }}
+      # The worker needs at most 20 seconds to finish its jobs.
+      terminationGracePeriodSeconds: 30
+      initContainers: {{- include "calmeleon.schemaContainer" (list . "wait") | nindent 8 }}
+      containers:
+        - name: worker
+          image: {{ include "calmeleon.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: [node, worker/dist/main.js]
+          env:
+            {{- include "calmeleon.databaseEnv" . | nindent 12 }}
+            - { name: HEALTH_PORT, value: "8080" }
+          {{- include "calmeleon.containerSecurity" . | nindent 10 }}
+          ports:
+            - { name: health, containerPort: 8080 }
+          startupProbe:
+            httpGet: { path: /health, port: health }
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /health, port: health }
+            timeoutSeconds: 5
+          # Generous, because a large calendar can keep the process busy for a while.
+          livenessProbe:
+            httpGet: { path: /health, port: health }
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
+          resources: {{- toYaml .Values.worker.resources | nindent 12 }}
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: {}

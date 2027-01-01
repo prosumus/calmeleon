@@ -12,7 +12,7 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 |---|---|
 | `pnpm install` | Install dependencies |
 | `pnpm dev` | Start web (<http://localhost:3000>) and worker, restarting on changes. The worker needs `DATABASE_URL`, the administration [three more variables](README.md#development) |
-| `pnpm check` | Everything CI checks. Run it once before you push |
+| `pnpm check` | Everything CI checks except `test:deployment`. Run it once before you push |
 | `pnpm format` | Format code; Markdown is left alone |
 | `pnpm test:unit` | Unit tests. One file: `pnpm vitest run --project unit <path>` |
 | `pnpm licenses:check` | Refuse dependencies whose licence does not fit an MIT project |
@@ -20,18 +20,21 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 | `pnpm db:check` | Check that the migration files are intact |
 | `pnpm test:integration` | Needs Docker. Build, then integration tests. Without a new build: `pnpm vitest run --project integration <path>` |
 | `pnpm test:coverage` | Build, then unit and integration tests with the coverage limits |
+| `pnpm test:chart` | Needs Helm. Render the Helm chart for the supported values |
+| `pnpm test:deployment` | Needs Docker, Helm, kind and kubectl. Build the image and install it in a new local cluster |
 | `pnpm test:e2e` | Needs Docker. Build, then Playwright. Once: `pnpm playwright install chromium`, or set `PLAYWRIGHT_CHROMIUM_PATH` to an installed Chromium |
 
 ## Conventions in the code
 
 - Unit tests stand next to the code as `*.test.ts`. Integration tests are in `<package>/test/integration/` and run against the built processes. End-to-end tests are in `apps/web/test/e2e/*.spec.ts`. All are found by path; `vitest.config.ts` needs no entry for a new package.
 - Web tests that need a login use `startLoginEnvironment` and `Visitor` from `apps/web/test/support`, or `logIn` in end-to-end tests. Only `admin` exists from the start; add others with `environment.addUser(name)`. `logIn` does that itself. End-to-end tests share one database, so use `newName()`.
-- Packages in `packages/` export their TypeScript source and have no build step. Next.js and tsdown compile them into the apps. Import them by name (`@calmeleon/core`) after adding `"@calmeleon/core": "workspace:*"` to `dependencies`.
+- Packages in `packages/` export their TypeScript source and have no build step. Next.js and tsdown compile them into the apps. Import them by name (`@calmeleon/core`) after adding `"@calmeleon/core": "workspace:*"` to `dependencies`; in `apps/worker` to `devDependencies`, because they are bundled and would otherwise end up in the image twice.
 - Relative imports carry the file extension (`./time-zone.ts`), and only erasable TypeScript is allowed (no `enum`, no parameter properties), because Node.js runs the sources directly during development.
 - `packages/core` may import only the libraries in `pureLibraries` in `eslint.config.ts`. Extend that list only with libraries that do no I/O.
 - Calculate dates with `Temporal`, which needs no import. `SourceEvent` in `packages/core` carries them as text. Never turn the calendar dates of an all-day event into instants.
 - Dates of a series come from `expandSeries` in `packages/core/src/series/`. It limits the work a hostile rule can cause; do not use `rrule-temporal` or ical.js for it directly. Whatever changes an `Event` calls `updateOccurrences` from `@calmeleon/pipeline` in the same transaction, for a changed occurrence also with the ID of its series.
 - A version used by several packages goes into the `catalog` in `pnpm-workspace.yaml`.
+- **Chart:** a new environment variable of an app goes into `deploy/helm/templates/`, `values.yaml` and `values.schema.json` if it can be set, `deploy/test/chart.test.ts` and `docs/installation.md`. What an app writes needs a volume, because the file system is read-only, and a new connection to the outside needs a rule in `network-policy.yaml`.
 - New CI jobs go into `needs` of `all-checks` in `.github/workflows/ci.yml`; that is the one check `main` requires.
 - Keep Next.js files such as `page.tsx` and `layout.tsx` to composition and put logic into modules with unit tests. Those files and the worker's `main.ts` are not counted in the coverage.
 - Keep `main.ts` of the worker to wiring; logic goes into modules that can be tested. Background work is a pg-boss job, set up in a `start…Jobs` function that `startWorker` calls. Jobs can run twice after a crash, so they must be repeatable.
@@ -71,6 +74,7 @@ Only one open pull request may change the data model. If `main` got another migr
 |---|---|
 | start any work | the GitHub issue and [docs/concept.md](docs/concept.md) |
 | change code structure, database, API or deployment | [docs/architecture.md](docs/architecture.md) |
+| touch the image or the chart | [docs/installation.md](docs/installation.md) and [docs/architecture.md](docs/architecture.md#deployment-on-kubernetes) |
 | touch rules or duplicate matching | [docs/rules.md](docs/rules.md) |
 | touch suggestions or the language model | [docs/machine-learning.md](docs/machine-learning.md) |
 | write tests | [docs/testing.md](docs/testing.md) |

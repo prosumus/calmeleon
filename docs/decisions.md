@@ -85,7 +85,11 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 77 | 2027-01-01 | The website only sends jobs; fetching, also to test a link, happens in the worker | Proposed | Only one process needs access to foreign servers, with one set of protections |
 | 78 | 2027-01-01 | Units that the active rules name cannot be renamed, moved or deleted in a way that breaks the rules | Proposed | The rules would otherwise fail at the next run, far from the cause |
 | 79 | 2027-01-01 | Every object shows its own changes to its editors; the log of everything is for admins | Proposed | The log also contains units and people that an editor has no rights on |
-| 80 | 2027-01-01 | An event keeps what its sources say in corrected fields, next to the corrected values | Proposed | Shows a changed source without running the rules again, also for dates that follow the correction of their series |
-| 81 | 2027-01-01 | Corrections of a series also count for its changed occurrences where the sources agree | Proposed | A new title would otherwise miss on every date that was only moved |
-| 82 | 2027-01-01 | The time of a series cannot be corrected | Proposed | Its rule, cancelled dates and changed occurrences all refer to the original start |
-| 83 | 2027-01-01 | Editors can hide an event, but not publish one that its source keeps private | Proposed | Whoever runs the source decides what may become public |
+| 80 | 2027-01-01 | Publish the image publicly at ghcr.io, for every commit on `main` | Given | Clusters can load it without a password, and the code is public anyway |
+| 81 | 2027-01-01 | The image applies migrations with Prisma's control client instead of its CLI | Proposed | The CLI would add some 400 MB and hundreds of packages to the image |
+| 82 | 2027-01-01 | A schema counts as ready if the database ever had it, not only if it is the current one | Proposed | Otherwise pods of the previous version could not start during an upgrade or after a rollback |
+| 83 | 2027-01-01 | The chart generates all secrets and keeps them, together with the volume, when it is uninstalled | Proposed | Installing needs no preparation, and a volume without its password would be lost |
+| 84 | 2027-01-01 | An event keeps what its sources say in corrected fields, next to the corrected values | Proposed | Shows a changed source without running the rules again, also for dates that follow the correction of their series |
+| 85 | 2027-01-01 | Corrections of a series also count for its changed occurrences where the sources agree | Proposed | A new title would otherwise miss on every date that was only moved |
+| 86 | 2027-01-01 | The time of a series cannot be corrected | Proposed | Its rule, cancelled dates and changed occurrences all refer to the original start |
+| 87 | 2027-01-01 | Editors can hide an event, but not publish one that its source keeps private | Proposed | Whoever runs the source decides what may become public |

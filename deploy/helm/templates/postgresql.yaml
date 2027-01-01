@@ -1,0 +1,102 @@
+{{- if .Values.postgresql.enabled }}
+{{- $name := printf "%s-postgresql" (include "calmeleon.fullname" .) }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels: {{- include "calmeleon.labels" (list . "postgresql") | nindent 4 }}
+spec:
+  clusterIP: None
+  selector: {{- include "calmeleon.selector" (list . "postgresql") | nindent 4 }}
+  ports:
+    - { name: postgresql, port: 5432, targetPort: postgresql }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  labels: {{- include "calmeleon.labels" (list . "postgresql") | nindent 4 }}
+data:
+  # Runs once, when the volume is empty. calmeleon does not use the superuser.
+  create-database.sh: |
+    psql --set ON_ERROR_STOP=1 --set password="$DATABASE_PASSWORD" <<'SQL'
+    CREATE ROLE calmeleon LOGIN PASSWORD :'password';
+    CREATE DATABASE calmeleon OWNER calmeleon;
+    SQL
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels: {{- include "calmeleon.labels" (list . "postgresql") | nindent 4 }}
+spec:
+  serviceName: {{ $name }}
+  replicas: 1
+  selector:
+    matchLabels: {{- include "calmeleon.selector" (list . "postgresql") | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "calmeleon.selector" (list . "postgresql") | nindent 8 }}
+    spec:
+      {{- include "calmeleon.podSettings" . | nindent 6 }}
+      # The user "postgres" of the Debian image
+      {{- include "calmeleon.podSecurity" 999 | nindent 6 }}
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: postgresql
+          image: {{ .Values.postgresql.image }}
+          {{- include "calmeleon.containerSecurity" . | nindent 10 }}
+          env:
+            {{- range list "POSTGRES_PASSWORD" "DATABASE_PASSWORD" }}
+            - name: {{ . }}
+              valueFrom:
+                secretKeyRef: { name: {{ include "calmeleon.secretName" $ }}, key: {{ . }} }
+            {{- end }}
+          ports:
+            - { name: postgresql, containerPort: 5432 }
+          # While the database is being created, the server does not listen on this address.
+          startupProbe:
+            exec: { command: [pg_isready, --host=127.0.0.1, --username=postgres] }
+            periodSeconds: 2
+            failureThreshold: 150
+          readinessProbe:
+            exec: { command: [pg_isready, --host=127.0.0.1, --username=postgres] }
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            exec: { command: [pg_isready, --host=127.0.0.1, --username=postgres] }
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources: {{- toYaml .Values.postgresql.resources | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql }
+            - { name: init, mountPath: /docker-entrypoint-initdb.d }
+            - { name: run, mountPath: /var/run/postgresql }
+            - { name: tmp, mountPath: /tmp }
+            - { name: shared-memory, mountPath: /dev/shm }
+      volumes:
+        - name: init
+          configMap: { name: {{ $name }} }
+        - name: run
+          emptyDir: { sizeLimit: 16Mi }
+        - name: tmp
+          emptyDir: {}
+        - name: shared-memory
+          emptyDir: { medium: Memory, sizeLimit: 256Mi }
+  # Kubernetes keeps volumes made from a template when the StatefulSet is deleted.
+  persistentVolumeClaimRetentionPolicy: { whenDeleted: Retain, whenScaled: Retain }
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+        labels: {{- include "calmeleon.selector" (list . "postgresql") | nindent 10 }}
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with .Values.postgresql.storage.className }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests: { storage: {{ .Values.postgresql.storage.size }} }
+{{- end }}
