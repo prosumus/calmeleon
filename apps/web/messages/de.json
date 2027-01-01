@@ -780,7 +780,8 @@
             "start": "Beginn",
             "uid": "UID",
             "title": "Titel",
-            "location": "Ort"
+            "location": "Ortsangabe",
+            "place": "Ort"
           },
           "kinds": {
             "any": "ist egal",

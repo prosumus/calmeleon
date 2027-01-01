@@ -25,6 +25,11 @@ const nested = (levels: number) => {
   return when;
 };
 
+test("places are compared only as equal", () => {
+  expect(problems(withDuplicates({ place: "equal" }))).toEqual([]);
+  expect(problems(withDuplicates({ place: { similarity: 0.9 } }))).toHaveLength(1);
+});
+
 test("returns a valid document as it was given", () => {
   const document = {
     version: 1,

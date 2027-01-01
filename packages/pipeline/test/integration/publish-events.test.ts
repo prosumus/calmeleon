@@ -1,4 +1,4 @@
-import type { RuleSet, SourceEvent } from "@calmeleon/core";
+import { NO_ADDRESS, type RuleSet, type SourceEvent } from "@calmeleon/core";
 import { openDatabase, type Database, type Source } from "@calmeleon/db";
 import { startTestDatabase, type TestDatabase } from "@calmeleon/db/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
@@ -134,6 +134,44 @@ describe("overlapping sources", () => {
     expect(await publish()).toMatchObject({ added: [], changed: [id], withdrawn: [] });
     expect(await database.events.listAll()).toMatchObject([{ id, title: "Concert in the park" }]);
   });
+});
+
+test("a rule can merge events at one place that the sources write differently", async () => {
+  const place = { aliases: [], ...NO_ADDRESS };
+  const land = await database.places.create({
+    ...place,
+    kind: "country",
+    name: "Land",
+    parentId: null,
+  });
+  const town = await database.places.create({
+    ...place,
+    kind: "city",
+    name: "Oldtown",
+    parentId: land.id,
+  });
+  const hall = await database.places.create({
+    ...place,
+    kind: "building",
+    name: "Town hall",
+    parentId: town.id,
+    address: "Market 1",
+  });
+  await activate({
+    version: 1,
+    duplicates: [{ name: "Place", require: { place: "equal" }, verdict: "merge" }],
+  });
+  const [one, two] = [await createSource("one"), await createSource("two")];
+  const a = await store(one, "a", { title: "Jazz", location: "Town hall, Oldtown" });
+  const b = await store(two, "b", { title: "An evening with the band", location: "Market 1" });
+  const c = await store(one, "c", { title: "Market", location: "Oldtown" });
+  const d = await store(two, "d", { title: "Run", location: "Oldtown" });
+  await publish();
+
+  expect(await eventIdOf(a)).toBe(await eventIdOf(b));
+  expect((await database.events.get((await eventIdOf(a))!))?.placeId).toBe(hall.id);
+  // The same town says nothing.
+  expect(await eventIdOf(c)).not.toBe(await eventIdOf(d));
 });
 
 describe("decisions of editors", () => {

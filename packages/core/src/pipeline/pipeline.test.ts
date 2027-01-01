@@ -43,6 +43,7 @@ const run = (changes: Partial<PipelineInput>) =>
       placeId: text === null ? nearId : text === "Town hall" ? "hall" : null,
       suggestion: null,
     }),
+    venueIds: new Set(["hall"]),
     ruleSet: similar,
     decisions: [],
     window: { from: "2027-01-01T00:00:00Z", to: "2028-01-01T00:00:00Z" },

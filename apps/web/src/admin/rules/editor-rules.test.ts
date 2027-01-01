@@ -31,7 +31,11 @@ const ruleSet: RuleSet = {
     { name: "Same", require: { uid: "equal", start: "equal" }, verdict: "merge" },
     {
       name: "Similar",
-      require: { title: { similarity: 0.873, numbers: "equal" }, location: { similarity: 0.8 } },
+      require: {
+        title: { similarity: 0.873, numbers: "equal" },
+        location: { similarity: 0.8 },
+        place: "equal",
+      },
       verdict: "review",
     },
   ],

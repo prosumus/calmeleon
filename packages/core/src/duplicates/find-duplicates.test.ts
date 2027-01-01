@@ -43,6 +43,7 @@ const event = (id: string, { title = "Concert", location = null, ...changes }: C
     dates: ["2027-03-01"],
     title: comparableText(title),
     location: comparableText(location),
+    venueId: null,
     ...changes,
   } satisfies Candidate;
 };
@@ -90,6 +91,16 @@ describe("the rules", () => {
       groups: ["a", "b"],
       possible: [],
     });
+  });
+
+  test("can ask for the same place, which an unknown one never is", () => {
+    const rule = { name: "Same place", require: { place: "equal" }, verdict: "merge" } as const;
+    const at = (id: string, venueId: string | null) => ({ ...event(id), venueId });
+    const groups = (first: string | null, second: string | null) =>
+      findDuplicates([at("a", first), at("b", second)], [rule], []).groups.length;
+    expect(groups("hall", "hall")).toBe(1);
+    expect(groups("hall", "school")).toBe(2);
+    expect(groups(null, null)).toBe(2);
   });
 
   test("never apply to events that different people may see", () => {

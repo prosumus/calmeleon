@@ -14,6 +14,8 @@ type Similarity = Exclude<Comparison, "equal">;
 type Part = keyof Require;
 
 const exactParts = ["start", "uid"] as const;
+/** Shown after the texts that they complete. */
+const placeParts = ["place"] as const;
 const similarParts = ["title", "location"] as const;
 const verdicts = ["merge", "review", "distinct"] as const;
 const kinds = ["any", "equal", "similar"] as const;
@@ -54,21 +56,23 @@ export function DuplicateForm({ rule, onChange }: DuplicateFormProps) {
     onChange({ ...rule, require: withPart(require, part, comparison) });
   const label = (id: Kind) => ({ id, label: t(`kinds.${id}`) });
 
+  const exactLine = (part: (typeof exactParts | typeof placeParts)[number]) => (
+    <PartLine key={part} name={t(`parts.${part}`)}>
+      <Pick
+        label={t("compare", { part: t(`parts.${part}`) })}
+        className="w-44"
+        value={kindOf(require[part])}
+        options={[label("any"), label("equal")]}
+        onChange={(kind) => set(part, startOf(kind))}
+      />
+    </PartLine>
+  );
+
   return (
     <>
       <h3 className="font-semibold">{t("when")}</h3>
       <div className="grid gap-3 rounded-2xl border border-border p-3">
-        {exactParts.map((part) => (
-          <PartLine key={part} name={t(`parts.${part}`)}>
-            <Pick
-              label={t("compare", { part: t(`parts.${part}`) })}
-              className="w-44"
-              value={kindOf(require[part])}
-              options={[label("any"), label("equal")]}
-              onChange={(kind) => set(part, startOf(kind))}
-            />
-          </PartLine>
-        ))}
+        {exactParts.map(exactLine)}
         {similarParts.map((part) => {
           const comparison = require[part];
           const name = t(`parts.${part}`);
@@ -91,6 +95,7 @@ export function DuplicateForm({ rule, onChange }: DuplicateFormProps) {
             </PartLine>
           );
         })}
+        {placeParts.map(exactLine)}
         {problem && <p className="text-sm text-danger">{problem}</p>}
       </div>
       <h3 className="font-semibold">{t("then")}</h3>
@@ -108,7 +113,7 @@ export function DuplicateForm({ rule, onChange }: DuplicateFormProps) {
 function PartLine({ name, children }: { name: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <span className="w-16">{name}</span>
+      <span className="w-24">{name}</span>
       {children}
     </div>
   );

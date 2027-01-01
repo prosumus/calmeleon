@@ -154,6 +154,7 @@ const ruleSet = z.strictObject({
             start: equal.optional(),
             title: z.union([equal, similarity]).optional(),
             location: z.union([equal, similarity]).optional(),
+            place: equal.optional(),
           })
           .refine((fields) => Object.keys(fields).length > 0, {
             message: "At least one field must be compared",

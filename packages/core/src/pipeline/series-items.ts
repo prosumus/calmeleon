@@ -62,8 +62,12 @@ export function toItems(events: readonly RuledEvent[]): Item[] {
 const startOf = ({ time }: SourceEvent): EventDate => (time.allDay ? time.startsOn : time.startsAt);
 
 /** The form in which an item is compared with others. */
-export function toCandidate({ main, changes, droppedDates }: Item, datesOf: DatesOf): Candidate {
-  const { input, source, outcome } = main;
+export function toCandidate(
+  { main, changes, droppedDates }: Item,
+  venueIds: ReadonlySet<string>,
+  datesOf: DatesOf,
+): Candidate {
+  const { input, source, outcome, placeId } = main;
   const { event } = outcome;
   let dates = [startOf(event)];
   if (event.recurrence) {
@@ -88,6 +92,7 @@ export function toCandidate({ main, changes, droppedDates }: Item, datesOf: Date
     uid: event.uid,
     title: comparableText(event.title),
     location: comparableText(event.location),
+    venueId: placeId !== null && venueIds.has(placeId) ? placeId : null,
     dates,
   };
 }

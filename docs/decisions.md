@@ -141,3 +141,4 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 133 | 2027-01-01 | The worker asks Google, and only when an editor looks up an address | Proposed | The website has neither internet access nor the key. Queries cost money and tell Google something |
 | 134 | 2027-01-01 | A source can belong to an organisation, but does not have to | Given | |
 | 135 | 2027-01-01 | Only admins manage sources without an organisation | Proposed | Editing rights come through organisations, so nobody else could have one |
+| 136 | 2027-01-01 | Rules for duplicates can compare the managed place, but a town never counts as the same place | Proposed | Different events start at the same time in the same town every day |

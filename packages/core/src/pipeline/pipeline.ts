@@ -40,6 +40,8 @@ export interface PipelineInput {
   /** Paths of all units. */
   units: Iterable<string>;
   findPlace: PlaceFinder;
+  /** IDs of the places that `venueIds` finds precise enough to compare events by them. */
+  venueIds: ReadonlySet<string>;
   ruleSet: RuleSet;
   decisions: readonly Decision[];
   /** What the language model finds similar. It only adds to the possible duplicates. */
@@ -83,7 +85,9 @@ export function runPipeline(input: PipelineInput): PipelineResult {
 
   const items = new Map(toItems(ruled).map((item) => [item.main.input.id, item]));
   const { groups, possible } = findDuplicates(
-    Array.from(items.values(), (item) => toCandidate(item, (event) => expandSeries(event, window))),
+    Array.from(items.values(), (item) =>
+      toCandidate(item, input.venueIds, (event) => expandSeries(event, window)),
+    ),
     ruleSet.duplicates ?? [],
     decisions,
     input.similar,

@@ -115,6 +115,7 @@ export {
   placeKinds,
   type PlaceKind,
   type PlaceNode,
+  venueIds,
 } from "./places/place-tree.ts";
 export { formatRuleSetYaml, parseRuleSetYaml } from "./rules/yaml.ts";
 export {
