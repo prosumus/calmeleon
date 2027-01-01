@@ -3,13 +3,13 @@ import type { FoundEvent } from "@calmeleon/db";
 import { Button, Card, Link } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
+import { EventTime } from "../../components/event-time.tsx";
 import { Notice } from "../../components/notice.tsx";
 import { PageHeader } from "../../components/page-header.tsx";
 import { adminAreaPath } from "../areas.ts";
 import { TextInput } from "../text-input.tsx";
 import { EventChips } from "./event-chips.tsx";
 import { type EventListQuery, eventListPath, selections } from "./event-query.ts";
-import { EventTimeText } from "./event-values.tsx";
 
 interface EventListProps {
   query: EventListQuery;
@@ -73,7 +73,7 @@ export function EventList({ query, items, count, pageSize, units }: EventListPro
                   {event.title || t("noTitle")}
                 </Link>
                 <p>
-                  <EventTimeText time={toTime({ ...event, ...next })} />
+                  <EventTime time={toTime({ ...event, ...next })} />
                 </p>
                 <p className="break-words text-muted">
                   {units.get(event.unitId ?? "") ?? t("noUnit")}

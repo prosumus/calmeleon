@@ -8,7 +8,6 @@ import { eventRow, unitRow } from "../../../test/support/rows.ts";
 import type { CorrectedField, EventDetails } from "../../server/events.ts";
 import { EventList } from "./event-list.tsx";
 import { EventPage } from "./event-page.tsx";
-import { EventTimeText } from "./event-values.tsx";
 
 vi.mock("./actions.ts", () => ({
   confirmCorrectionAction: vi.fn(),
@@ -58,20 +57,6 @@ const page = (changes: Partial<EventDetails> = {}) =>
       {...changes}
     />,
   );
-
-test.each([
-  [{ allDay: true, startsOn: "2027-06-01", endsOn: "2027-06-02" }, "01.06.2027"],
-  [{ allDay: true, startsOn: "2027-06-01", endsOn: "2027-06-04" }, "01.06.2027 bis 03.06.2027"],
-  [["2027-06-01T16:00:00Z", "2027-06-01T18:00:00Z"], "01.06.2027, 18:00 bis 20:00"],
-  [["2027-06-01T16:00:00Z", "2027-06-02T18:00:00Z"], "01.06.2027, 18:00 bis 02.06.2027, 20:00"],
-  [["2027-06-01T16:00:00Z", "2027-06-01T16:00:00Z"], "01.06.2027, 18:00"],
-] as const)("shows the time %j", (time, expected) => {
-  const full =
-    "allDay" in time
-      ? time
-      : { allDay: false as const, startsAt: time[0], endsAt: time[1], timeZone: "UTC" };
-  expect(renderHtml(<EventTimeText time={full} />)).toBe(expected);
-});
 
 test("an event without corrections has the form and can be hidden", () => {
   const html = page();

@@ -30,7 +30,7 @@ test("an admin corrects an event, hides it and takes everything back", async ({ 
   const corrections = page.getByRole("listitem").filter({ hasText: "Korrektur aufheben" });
   await expect(corrections).toHaveCount(2);
   await expect(corrections.first()).toContainText("Chorabend");
-  await expect(page.getByText("10.09.2027, 18:30 bis 21:00").first()).toBeVisible();
+  await expect(page.getByText("10.09.2027, 18:30 bis 10.09.2027, 21:00").first()).toBeVisible();
   await expect(page.getByText("Geändert: Zeit, Titel")).toBeVisible();
   await expectAccessible(page);
   await page.setViewportSize(phone);

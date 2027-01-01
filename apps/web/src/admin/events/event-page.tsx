@@ -3,6 +3,7 @@ import { toTime } from "@calmeleon/db";
 import { Link } from "@heroui/react";
 import { useTranslations } from "next-intl";
 
+import { EventTime } from "../../components/event-time.tsx";
 import { PageHeader } from "../../components/page-header.tsx";
 import type { EventDetails } from "../../server/events.ts";
 import { ActionForm } from "../action-form.tsx";
@@ -15,7 +16,6 @@ import { CorrectedFields } from "./corrected-fields.tsx";
 import { EventChips } from "./event-chips.tsx";
 import { EventForm } from "./event-form.tsx";
 import { toFormValues } from "./event-input.ts";
-import { EventTimeText } from "./event-values.tsx";
 
 /** One published event, with its corrections and the form to change it. */
 export function EventPage({
@@ -37,7 +37,7 @@ export function EventPage({
     <>
       <PageHeader
         title={event.title || t("noTitle")}
-        description={<EventTimeText time={values.time} />}
+        description={<EventTime time={values.time} />}
       />
       <div className="grid gap-6">
         <div className="grid gap-2">
@@ -76,7 +76,7 @@ export function EventPage({
                     {occurrence.title || t("noTitle")}
                   </Link>
                   <span className="text-muted">
-                    <EventTimeText time={toTime(occurrence)} />
+                    <EventTime time={toTime(occurrence)} />
                   </span>
                 </li>
               ))}
