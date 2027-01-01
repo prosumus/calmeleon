@@ -18,8 +18,18 @@ export function createSyncRunRepository(db: Queries) {
   const runs = db.orm.public.SyncRun;
 
   return {
-    start: (sourceId: string, startedAt: Date): Promise<SyncRun> =>
-      runs.create({ sourceId, startedAt }),
+    /**
+     * Starts a run. Since only one runs at a time, an earlier one that never ended belongs to a
+     * worker that died, and is marked as failed.
+     */
+    async start(sourceId: string, startedAt: Date): Promise<SyncRun> {
+      await runs.where({ sourceId, outcome: "running" }).updateAndCount({
+        outcome: "failed",
+        finishedAt: startedAt,
+        error: "interrupted: The worker ended during the run",
+      });
+      return runs.create({ sourceId, startedAt });
+    },
 
     /** Ends a run. Returns `null` if it was deleted together with its source. */
     finish: (id: string, result: SyncResult, finishedAt: Date): Promise<SyncRun | null> =>

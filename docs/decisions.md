@@ -60,3 +60,5 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 52 | 2027-01-01 | `containsWord` as an additional operator for whole words | Proposed | `contains` finds "intern" in "Internationales", and `\b` in RE2 syntax does not know umlauts |
 | 53 | 2027-01-01 | Expressions may use only a list of functions, and repeat only over `categories` without nesting | Proposed | The CEL library limits the size of an expression but not its running time or memory |
 | 54 | 2027-01-01 | A failed expression makes the whole condition unknown instead of false | Proposed | With false, `not` would turn a mistake into a match and could drop events |
+| 55 | 2027-01-01 | The run history decides when a source is due; the job queue only carries out | Proposed | One place to look at, and no schedule per source that could differ from the settings |
+| 56 | 2027-01-01 | The worker creates the tables of pg-boss itself, outside Prisma's migrations | Proposed | They belong to the library, which also updates them |

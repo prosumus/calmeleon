@@ -10,6 +10,16 @@ export type Source = Scalars<Models.public_Source>;
 type Generated = "id" | "createdAt" | "updatedAt";
 type Required = "slug" | "name" | "url" | "ownerUnitId";
 
+/** What decides when a source is synchronised next. */
+export interface SourceSchedule {
+  id: string;
+  intervalMinutes: number;
+  /** `null` if there was no run yet. */
+  lastStartedAt: Date | null;
+  /** How many runs have failed since the last good one. */
+  failures: number;
+}
+
 export type SourceInput = Pick<Source, Required> & Partial<Omit<Source, Generated | Required>>;
 
 export function createSourceRepository(db: Queries) {
@@ -35,6 +45,31 @@ export function createSourceRepository(db: Queries) {
       return sources
         .where({ id })
         .updateFirst({ ...(readAgain && { etag: null, lastModified: null }), ...changes });
+    },
+
+    /** The schedules of all sources that are not paused. */
+    async listSchedules(): Promise<SourceSchedule[]> {
+      return db.query(
+        db.raw.sql`
+          SELECT source.id, source."intervalMinutes", last."startedAt" AS "lastStartedAt",
+            (SELECT count(*)::int FROM "SyncRun" run
+              WHERE run."sourceId" = source.id AND run.outcome = 'failed'
+                AND run."startedAt" > COALESCE(good."startedAt", '-infinity')) AS failures
+          FROM "Source" source
+          LEFT JOIN LATERAL (SELECT "startedAt" FROM "SyncRun"
+            WHERE "sourceId" = source.id ORDER BY "startedAt" DESC LIMIT 1) last ON true
+          LEFT JOIN LATERAL (SELECT "startedAt" FROM "SyncRun"
+            WHERE "sourceId" = source.id AND outcome NOT IN ('failed', 'running')
+            ORDER BY "startedAt" DESC LIMIT 1) good ON true
+          WHERE source.enabled`
+          .returnsRow({
+            id: "pg/uuid@1",
+            intervalMinutes: "pg/int4@1",
+            lastStartedAt: { codecId: "pg/timestamptz-date@1", nullable: true },
+            failures: "pg/int4@1",
+          })
+          .build(),
+      );
     },
 
     /**
