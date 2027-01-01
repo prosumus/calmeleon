@@ -35,6 +35,8 @@ for (const path of [
   "/admin",
   "/admin/duplicates",
   "/admin/rules",
+  "/admin/calendars",
+  "/admin/calendars/new",
   "/admin/sources",
   "/admin/sources/new",
   "/admin/units",
