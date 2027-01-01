@@ -1,3 +1,4 @@
+export { toValues } from "./event-row.ts";
 export {
   activateRuleSet,
   previewRuleSet,

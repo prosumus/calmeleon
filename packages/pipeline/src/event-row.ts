@@ -1,28 +1,73 @@
-import type { EventContent, EventTime } from "@calmeleon/core";
-import type { PublishedEventInput } from "@calmeleon/db";
+import type {
+  CorrectableValues,
+  CorrectedValues,
+  EventContent,
+  Recurrence,
+  UncorrectedEvent,
+  ZonedEventTime,
+} from "@calmeleon/core";
+import { toTime, type PublishedEvent, type PublishedEventInput } from "@calmeleon/db";
 
-/** The columns of a published event that follow from its source events. */
+/** The columns of a published event that follow from its source events and its corrections. */
 export type DerivedColumns = Omit<
   PublishedEventInput,
   "id" | "originId" | "seriesId" | "recurrenceId" | "withdrawnAt"
 >;
 
 /** @param unitIds ID of each unit, by its path */
-export function toColumns(
-  { time, unit, title, recurrence, ...content }: EventContent,
+export function toUncorrected(
+  { time, timeZone, unit, recurrence, ...content }: EventContent,
   unitIds: ReadonlyMap<string, string>,
-): DerivedColumns {
+): UncorrectedEvent {
   return {
-    ...content,
-    title: title ?? "",
-    ...toTimes(time, content.timeZone),
-    // An interface is not assignable to a JSON type, although this one holds only JSON.
-    recurrence: recurrence as unknown as DerivedColumns["recurrence"],
-    unitId: unit === null ? null : (unitIds.get(unit) ?? null),
+    values: {
+      title: content.title,
+      description: content.description,
+      location: content.location,
+      url: content.url,
+      organizerName: content.organizerName,
+      categories: content.categories,
+      time: { ...time, timeZone },
+      status: content.status,
+      visibility: content.visibility,
+      unitId: unit === null ? null : (unitIds.get(unit) ?? null),
+    },
+    recurrence,
   };
 }
 
-function toTimes(time: EventTime, timeZone: string) {
+export function toColumns(
+  { values: { time, title, ...values }, sourceValues }: CorrectedValues,
+  recurrence: Recurrence | null,
+): DerivedColumns {
+  return {
+    ...values,
+    title: title ?? "",
+    ...toTimes(time),
+    // Interfaces are not assignable to a JSON type, although these hold only JSON.
+    recurrence: recurrence as unknown as DerivedColumns["recurrence"],
+    sourceValues: sourceValues as unknown as DerivedColumns["sourceValues"],
+  };
+}
+
+/** The opposite of `toColumns`: what is published in the fields that editors can correct. */
+export function toValues(event: PublishedEvent): CorrectableValues {
+  return {
+    title: event.title || null,
+    description: event.description,
+    location: event.location,
+    url: event.url,
+    organizerName: event.organizerName,
+    categories: [...event.categories],
+    time: { ...toTime(event), timeZone: event.timeZone },
+    status: event.status,
+    visibility: event.visibility,
+    unitId: event.unitId,
+  };
+}
+
+function toTimes(time: ZonedEventTime) {
+  const { timeZone } = time;
   if (!time.allDay) {
     return {
       allDay: false,
@@ -30,6 +75,7 @@ function toTimes(time: EventTime, timeZone: string) {
       endsAt: new Date(time.endsAt),
       startsOn: null,
       endsOn: null,
+      timeZone,
     };
   }
   const midnight = (day: string) =>
@@ -40,5 +86,6 @@ function toTimes(time: EventTime, timeZone: string) {
     endsAt: midnight(time.endsOn),
     startsOn: time.startsOn,
     endsOn: time.endsOn,
+    timeZone,
   };
 }
