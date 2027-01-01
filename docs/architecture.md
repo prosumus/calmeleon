@@ -54,6 +54,7 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 | Dates of recurring events | `rrule-temporal` | yes |
 | Downloading feeds: timeouts, redirects | `got` | yes |
 | Windows names of time zones | `windows-iana` | yes |
+| Time zone definitions in ICS output | `timezones-ical-library` | yes |
 | Blocking internal addresses | `request-filtering-agent` | yes, IPv4, IPv6 and `localhost` |
 | REST routes, validation, OpenAPI document | `hono` with `@hono/zod-openapi`, mounted in a Next.js route | yes |
 | Text similarity | `fuzzball` | yes |
@@ -286,7 +287,16 @@ The filter is defined in `packages/core/src/filter`. Stored filters hold the IDs
 
 **What is public.** `publicEvents` is the only way to the events for the website, the API and the ICS links. It leaves out an event if it is withdrawn or not public, if one of its sources has no `publishPermission`, or if the series it belongs to is left out.
 
-**ICS output.** Feeds support `ETag`. The organisation path is given in `CATEGORIES` and in `X-CALMELEON-UNIT`, since ICS has no standard field for it. Events marked `PRIVATE` or `CONFIDENTIAL` are never published. Cancelled events stay in the feed as `STATUS:CANCELLED` so that subscribers are told.
+**ICS output.** `writeFeed` in `packages/core` writes the file, and `apps/web/src/api/feeds.ts` answers the links. Feeds support `ETag`. The organisation path is given in `CATEGORIES` and in `X-CALMELEON-UNIT`, since ICS has no standard field for it. Events marked `PRIVATE` or `CONFIDENTIAL` are never published. Cancelled events stay in the feed as `STATUS:CANCELLED` so that subscribers are told.
+
+- A feed has the events of the stored window, like the API. A series comes as a whole, with its rule and its changed occurrences.
+- The `UID` is the `id` of the event in the API. A changed occurrence has the `UID` of its series and a `RECURRENCE-ID`. If the filter selects only the changed occurrence, the feed has it without the series.
+- A series leaves out (`EXDATE`) the original dates of changed occurrences that are private or do not match the filter.
+- Times keep their zone, whose definition is included. An organiser has a name but never an address, written as `invalid:nomail`.
+- Rules that repeat by the minute or second are left out, and only the start remains.
+- A published calendar takes no filter parameters, and the slug `events` is reserved for the visitors' link.
+
+In a trial with 50,000 events, a feed with a thirtieth of them took 1 second and one with all of them 6 (42 MB). Nothing is cached yet.
 
 ## User interface
 

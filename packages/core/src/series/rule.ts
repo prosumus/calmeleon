@@ -23,7 +23,7 @@ export function createRule(rule: string, start: Temporal.ZonedDateTime): RRuleTe
 }
 
 /** Many programs write `UNTIL` in local time, although the standard asks for UTC. */
-function localUntilToUtc(rule: string, timeZone: string): string {
+export function localUntilToUtc(rule: string, timeZone: string): string {
   return rule.replace(/(?<=\bUNTIL=)\d{8}T\d{6}(?!Z|\d)/i, (until) =>
     Temporal.PlainDateTime.from(until)
       .toZonedDateTime(timeZone)

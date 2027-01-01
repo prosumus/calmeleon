@@ -2,7 +2,7 @@
 
 calmeleon synchronises ICS calendars, applies rules for organisers and duplicates, and publishes the result.
 
-**Status: early development.** The workspace, the UI shell with login, rights and API tokens, the data model with its first repositories and the worker exist. The worker fetches the sources on schedule and stores their events (`apps/worker/src/sync/`), and then builds the published events from them (`packages/pipeline`). In the administration, editors maintain sources and organisation units and decide about possible duplicates, and admins edit the rules. The REST API shows the published events; there is no page yet for them or for published calendars. Features follow issue by issue.
+**Status: early development.** The workspace, the UI shell with login, rights and API tokens, the data model with its first repositories and the worker exist. The worker fetches the sources on schedule and stores their events (`apps/worker/src/sync/`), and then builds the published events from them (`packages/pipeline`). In the administration, editors maintain sources and organisation units and decide about possible duplicates, and admins edit the rules. The REST API and the ICS links show the published events; there is no page yet for them or for published calendars. Features follow issue by issue.
 
 ## Commands
 
@@ -45,6 +45,7 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 - **Public events:** whatever the public sees comes from `publicEvents` in `packages/db`, which also evaluates filters. Never read `events` for it. A new filter field needs its name in `packages/core/src/filter/event-filter.ts`, its meaning in `matching` in `packages/db/src/public-events.ts`, its parameter in `apps/web/src/calendar/event-query.ts` and a line in `docs/architecture.md`.
 - **REST API:** routes are in `apps/web/src/api/api.ts` with their schemas in `schemas.ts`. Throw the errors of `src/server/errors.ts`; `problem.ts` turns them into answers. Test a route in `test/integration/api.test.ts` with `ask`, which checks the answer against the OpenAPI document.
 - **Jobs from the website:** use `queue` from `areaPage` or `requireSession`. Send after the transaction, and through `ifPossible` when the request only follows a saved change. A new queue needs its name and data type in `packages/db/src/job-queue.ts`, and the worker creates it in a `start…Jobs` function. The website itself never fetches a feed.
+- **ICS output:** only through `writeFeed` in `packages/core/src/ics/`. Every change there needs a test that reads the result back with `parseFeed`.
 - **Duplicates:** compare texts only through `comparableText` and `similarity` in `packages/core/src/duplicates/`.
 - Apps reach the database through `openDatabase()` from `@calmeleon/db` and its repositories, one file per model in `packages/db/src/`. Add methods there when a feature needs them. Writes that belong together go into `database.transaction((repositories) => …)`.
 

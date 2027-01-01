@@ -39,6 +39,7 @@ test("the API describes itself and says that there is no database", async () => 
   const events = await fetch(`${server.url}/api/v1/events`);
   expect(events.status).toBe(503);
   expect(await events.json()).toMatchObject({ code: "unavailable" });
+  expect((await fetch(`${server.url}/feeds/events.ics`)).status).toBe(503);
 });
 
 test.each(["/admin", ...adminGroups.flatMap((group) => group.areas).map(adminAreaPath)])(

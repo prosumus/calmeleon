@@ -52,7 +52,7 @@ They are in `deploy/test/`. `chart.test.ts` renders the chart and needs only Hel
 | Suggestions | Model switched off or failing, private events left out, suggestion for an event the user may not edit, quality below the limit, new model version |
 | Repetition | Running the same sync twice changes nothing; the order of the sources does not change the result |
 | Public API | Every filter field and its exclusion, pages with equal starts, unknown parameters and units, hidden events, answers match the OpenAPI document |
-| Publishing | Our own ICS output can be read back without loss; private events and e-mail addresses never appear |
+| Publishing | The same `UID` in overlapping calendars, a changed filter behind the same link, a visitor's link equals the API, hostile texts that contain ICS lines; our own ICS output can be read back without loss; private events and e-mail addresses never appear |
 
 Fixtures must not contain personal data. Anonymise real feeds before committing them.
 
