@@ -93,6 +93,14 @@ export {
   toPosition,
 } from "./places/address.ts";
 export {
+  createPlaceFinder,
+  locationKey,
+  type KnownPlace,
+  type PlaceDecision,
+  type PlaceFinder,
+  type PlaceMatch,
+} from "./places/find-place.ts";
+export {
   canBeBelow,
   hasAddress,
   kindsBelow,
@@ -109,6 +117,7 @@ export {
   withSeriesCorrections,
   type CorrectableValues,
   type CorrectedValues,
+  type CorrectionContext,
   type Correction,
   type CorrectionField,
   type UncorrectedEvent,

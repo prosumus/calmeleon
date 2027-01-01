@@ -5,6 +5,7 @@ import { Button, Form } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { useRef } from "react";
 
+import { type PlaceChoice, PlaceField } from "../../components/place-field.tsx";
 import { SelectField } from "../../components/select-field.tsx";
 import { MAX_NAME_LENGTH, SLUG_PATTERN } from "../slug.ts";
 import { TextInput } from "../text-input.tsx";
@@ -18,11 +19,12 @@ interface SourceFormProps {
   source?: Source;
   /** The units that the user may edit, as ID and name. */
   units: readonly (readonly [string, string])[];
+  places: readonly PlaceChoice[];
   defaultTimeZone: string;
 }
 
 /** All settings of a source, with a test of the link before it is saved. */
-export function SourceForm({ source, units, defaultTimeZone }: SourceFormProps) {
+export function SourceForm({ source, units, places, defaultTimeZone }: SourceFormProps) {
   const t = useTranslations("admin.areas.sources.form");
   const tTest = useTranslations("admin.areas.sources.test");
   const tForms = useTranslations("admin.forms");
@@ -95,6 +97,13 @@ export function SourceForm({ source, units, defaultTimeZone }: SourceFormProps) 
         name="defaultUnitId"
         defaultValue={source?.defaultUnitId ?? NO_UNIT}
         options={[{ id: NO_UNIT, label: t("noUnit") }, ...options]}
+      />
+      <PlaceField
+        label={t("defaultPlaceId")}
+        hint={t("defaultPlaceIdHint")}
+        name="defaultPlaceId"
+        places={places}
+        defaultValue={source?.defaultPlaceId ?? ""}
       />
       <SelectField
         label={t("intervalMinutes")}

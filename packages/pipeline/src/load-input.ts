@@ -1,4 +1,5 @@
 import {
+  createPlaceFinder,
   type SimilarPair,
   occurrenceWindow,
   unitPaths,
@@ -15,6 +16,8 @@ export interface StoredInput extends Omit<PipelineInput, "ruleSet"> {
   activeRuleSet: RuleSet;
   /** ID of each unit, by its path. */
   unitIds: ReadonlyMap<string, string>;
+  /** IDs of all places. */
+  placeIds: ReadonlySet<string>;
   /** The events behind `events`, with what is known about them. */
   stored: StoredSourceEvent[];
 }
@@ -23,6 +26,8 @@ export async function loadInput(repositories: Repositories, now: Date): Promise<
   const present = await repositories.sourceEvents.listPresent();
   const sources = await repositories.sources.list();
   const unitIds = unitPaths(await repositories.orgUnits.list());
+  const places = await repositories.places.list();
+  const placeDecisions = await repositories.placeDecisions.list();
   const decisions = await repositories.matchDecisions.list();
   const active = await repositories.ruleSets.getActive();
 
@@ -33,16 +38,21 @@ export async function loadInput(repositories: Repositories, now: Date): Promise<
   return {
     activeRuleSet: active?.document ?? NO_RULES,
     unitIds,
+    placeIds: new Set(places.map(({ id }) => id)),
+    findPlace: createPlaceFinder(places, placeDecisions),
     stored,
     // A list, because several runs read it.
     units: [...unitIds.keys()],
-    sources: sources.map(({ slug, priority, timeZone, defaultUnitId, publishPermission }) => ({
-      slug,
-      priority,
-      timeZone,
-      defaultUnit: defaultUnitId === null ? null : (paths.get(defaultUnitId) ?? null),
-      publishable: publishPermission !== null,
-    })),
+    sources: sources.map(
+      ({ slug, priority, timeZone, defaultUnitId, defaultPlaceId, publishPermission }) => ({
+        slug,
+        priority,
+        timeZone,
+        defaultUnit: defaultUnitId === null ? null : (paths.get(defaultUnitId) ?? null),
+        defaultPlace: defaultPlaceId,
+        publishable: publishPermission !== null,
+      }),
+    ),
     events: stored.map(({ id, sourceId, event }) => ({ id, source: slugs.get(sourceId)!, event })),
     decisions: decisions.map(({ firstId, secondId, verdict, updatedAt }) => ({
       firstId,

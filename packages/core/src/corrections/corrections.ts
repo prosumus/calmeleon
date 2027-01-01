@@ -21,6 +21,8 @@ export interface CorrectableValues {
   visibility: EventVisibility;
   /** An ID and not a path, because a unit can be renamed or moved. */
   unitId: string | null;
+  /** ID of the managed place. */
+  placeId: string | null;
 }
 
 export type CorrectionField = keyof CorrectableValues;
@@ -42,16 +44,25 @@ export interface CorrectedValues {
   sourceValues: Partial<CorrectableValues> | null;
 }
 
+/** What corrections can refer to. */
+export interface CorrectionContext {
+  /** IDs of all units that exist. */
+  unitIds: ReadonlySet<string>;
+  /** IDs of all places that exist. */
+  placeIds: ReadonlySet<string>;
+  findPlace: (text: string | null) => { placeId: string | null };
+}
+
 /**
  * Puts the editors' values in the place of those from the sources. A correction that cannot be
  * used has no effect, but is kept by the caller for the time when it can.
  *
- * @param unitIds IDs of all units that exist
+ * A corrected text for the place also decides the place, unless that is corrected itself.
  */
 export function applyCorrections(
   { values, recurrence }: UncorrectedEvent,
   corrections: readonly Correction[],
-  unitIds: ReadonlySet<string>,
+  { unitIds, placeIds, findPlace }: CorrectionContext,
 ): CorrectedValues {
   const effective = corrections.filter((correction) => {
     const { field, value } = correction;
@@ -61,12 +72,17 @@ export function applyCorrections(
     // Editors can hide an event, but not publish what its source keeps private.
     if (field === "visibility") return values.visibility === "public";
     if (field === "unitId") return value === null || unitIds.has(value);
+    if (field === "placeId") return value === null || placeIds.has(value);
     return true;
   });
   if (effective.length === 0) return { values, sourceValues: null };
+  const location = corrections.some(({ field }) => field === "placeId")
+    ? undefined
+    : effective.find((correction) => correction.field === "location");
   return {
     values: {
       ...values,
+      ...(location && { placeId: findPlace(location.value).placeId }),
       ...Object.fromEntries(effective.map(({ field, value }) => [field, value])),
     },
     sourceValues: Object.fromEntries(effective.map(({ field }) => [field, values[field]])),

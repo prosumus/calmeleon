@@ -9,6 +9,8 @@ import { PlacePage } from "./place-page.tsx";
 
 vi.mock("./actions.ts", () => ({
   createPlacesAction: vi.fn(),
+  decidePlaceTextAction: vi.fn(),
+  undoPlaceTextAction: vi.fn(),
   deletePlaceAction: vi.fn(),
   movePlaceAction: vi.fn(),
   updatePlaceAction: vi.fn(),
@@ -26,12 +28,38 @@ const hall = placeRow("hall", "Rathaus", "building", "city", {
 const room = placeRow("room", "Ratssaal", "room", "hall");
 const all = [country, city, hall, room];
 
+const noTexts = { open: [], openCount: 0, decisions: [] };
+
 test("the list shows the tree down to the buildings", () => {
-  const html = renderHtml(<PlaceList places={all} />);
+  const html = renderHtml(<PlaceList places={all} texts={noTexts} />);
   for (const id of ["country", "city", "hall"]) expect(html).toContain(`/admin/places/${id}"`);
   expect(html).not.toContain("/admin/places/room");
   expect(html).toContain("1 Ort darin");
-  expect(renderHtml(<PlaceList places={[]} />)).toContain(texts.empty);
+  expect(renderHtml(<PlaceList places={[]} texts={noTexts} />)).toContain(texts.empty);
+});
+
+test("the list shows open and decided texts", () => {
+  const decision = { text: "online", original: "Online", placeId: null, decidedById: null };
+  const html = renderHtml(
+    <PlaceList
+      places={all}
+      texts={{
+        open: [
+          { text: "Ratssaal, 1. OG", events: 3, placeId: null, suggestion: "room" },
+          { text: "Halle, Musterstadt", events: 1, placeId: "city", suggestion: null },
+        ],
+        openCount: 5,
+        decisions: [{ id: "1", ...decision, createdAt: new Date(0), updatedAt: new Date(0) }],
+      }}
+    />,
+  );
+  expect(html).toContain("Ratssaal, 1. OG");
+  expect(html).toContain("3 Veranstaltungen");
+  expect(html).toContain(texts.texts.suggestion);
+  expect(html).toContain("Bisher: Deutschland › Musterstadt");
+  expect(html).toContain("Die häufigsten 2 von 5");
+  expect(html).toContain("Online: Entscheidung aufheben");
+  expect(html).not.toContain(texts.texts.empty);
 });
 
 const page = (props: Partial<ComponentProps<typeof PlacePage>>) =>

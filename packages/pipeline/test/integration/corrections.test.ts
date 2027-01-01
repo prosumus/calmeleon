@@ -251,3 +251,31 @@ test("the source's unit counts again when the corrected one is deleted", async (
   await publish();
   expect(await database.events.get(id)).toMatchObject({ unitId: units.city, sourceValues: null });
 });
+
+test("a corrected text finds its place, and a corrected place stays", async () => {
+  const empty = { aliases: [], address: null, latitude: null, longitude: null, mapUrl: null };
+  const land = await database.places.create({
+    kind: "country",
+    name: "Land",
+    parentId: null,
+    ...empty,
+  });
+  const town = (name: string) =>
+    database.places.create({ kind: "city", name, parentId: land.id, ...empty });
+  const [first, second] = [await town("Oldtown"), await town("Newtown")];
+  const stored = await store(await createSource("one"), "a", { location: "Oldtown" });
+  await publish();
+  const id = await eventIdOf(stored);
+  const placeId = async () => (await database.events.get(id))!.placeId;
+  expect(await placeId()).toBe(first.id);
+
+  await correct(id, { field: "location", value: "Newtown" });
+  expect(await placeId()).toBe(second.id);
+  await correct(id, { field: "placeId", value: first.id });
+  expect(await placeId()).toBe(first.id);
+  await undo(id, "location");
+  await undo(id, "placeId");
+  expect(await placeId()).toBe(first.id);
+  await correct(id, { field: "placeId", value: null });
+  expect(await placeId()).toBeNull();
+});

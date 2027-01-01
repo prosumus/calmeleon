@@ -4,6 +4,8 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { PlaceInUseError, PlaceMisfitError, PlaceNameTakenError } from "../../server/errors.ts";
 import {
   createPlacesAction,
+  decidePlaceTextAction,
+  undoPlaceTextAction,
   deletePlaceAction,
   movePlaceAction,
   updatePlaceAction,
@@ -14,8 +16,10 @@ const services = vi.hoisted(() => ({
   deletePlace: vi.fn(),
   updatePlace: vi.fn(),
 }));
+const texts = vi.hoisted(() => ({ decidePlaceText: vi.fn(), undoPlaceText: vi.fn() }));
 const session = vi.hoisted(() => ({ requireSession: vi.fn() }));
 vi.mock("../../server/places.ts", () => services);
+vi.mock("../../server/place-texts.ts", () => texts);
 vi.mock("../../server/current-user.ts", () => session);
 vi.mock("next/navigation", () => ({
   redirect: (path: string) => {
@@ -61,6 +65,30 @@ test("checked values are passed on", async () => {
 
   await expect(deletePlaceAction({}, form({ id }))).rejects.toThrow("redirect to /admin/places");
   expect(services.deletePlace).toHaveBeenCalledExactlyOnceWith(database, access, queue, id);
+});
+
+test("decisions about texts are passed on", async () => {
+  for (const placeId of [id, ""]) {
+    await decidePlaceTextAction({}, form({ text: "Aula", placeId }));
+    expect(texts.decidePlaceText).toHaveBeenLastCalledWith(
+      database,
+      access,
+      { text: "Aula", placeId: placeId || null },
+      expect.any(Date),
+    );
+  }
+  expect(await decidePlaceTextAction({}, form({ text: "…", placeId: id }))).toMatchObject({
+    error: "invalid",
+  });
+  expect(texts.decidePlaceText).toHaveBeenCalledTimes(2);
+
+  await undoPlaceTextAction({}, form({ id }));
+  expect(texts.undoPlaceText).toHaveBeenCalledExactlyOnceWith(
+    database,
+    access,
+    id,
+    expect.any(Date),
+  );
 });
 
 test("refusals are explained", async () => {

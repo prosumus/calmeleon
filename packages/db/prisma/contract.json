@@ -44,6 +44,10 @@
       "model": "Place",
       "namespace": "public"
     },
+    "PlaceDecision": {
+      "model": "PlaceDecision",
+      "namespace": "public"
+    },
     "PossibleDuplicate": {
       "model": "PossibleDuplicate",
       "namespace": "public"
@@ -774,6 +778,13 @@
                   "kind": "scalar"
                 }
               },
+              "placeId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
               "recurrence": {
                 "nullable": true,
                 "type": {
@@ -971,6 +982,22 @@
                   "namespace": "public"
                 }
               },
+              "place": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "placeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Place",
+                  "namespace": "public"
+                }
+              },
               "series": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -1065,6 +1092,9 @@
                 },
                 "originId": {
                   "column": "originId"
+                },
+                "placeId": {
+                  "column": "placeId"
                 },
                 "recurrence": {
                   "column": "recurrence"
@@ -1937,6 +1967,51 @@
                   "namespace": "public"
                 }
               },
+              "decisions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "placeId"
+                  ]
+                },
+                "to": {
+                  "model": "PlaceDecision",
+                  "namespace": "public"
+                }
+              },
+              "defaultOfSources": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "defaultPlaceId"
+                  ]
+                },
+                "to": {
+                  "model": "Source",
+                  "namespace": "public"
+                }
+              },
+              "events": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "placeId"
+                  ]
+                },
+                "to": {
+                  "model": "Event",
+                  "namespace": "public"
+                }
+              },
               "parent": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -1992,6 +2067,126 @@
               },
               "namespaceId": "public",
               "table": "Place"
+            }
+          },
+          "PlaceDecision": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "decidedById": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "original": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "placeId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "text": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "decidedBy": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "decidedById"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              },
+              "place": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "placeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Place",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "decidedById": {
+                  "column": "decidedById"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "original": {
+                  "column": "original"
+                },
+                "placeId": {
+                  "column": "placeId"
+                },
+                "text": {
+                  "column": "text"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "PlaceDecision"
             }
           },
           "PossibleDuplicate": {
@@ -2496,6 +2691,13 @@
                   }
                 }
               },
+              "defaultPlaceId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
               "defaultUnitId": {
                 "nullable": true,
                 "type": {
@@ -2599,6 +2801,22 @@
               }
             },
             "relations": {
+              "defaultPlace": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "defaultPlaceId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Place",
+                  "namespace": "public"
+                }
+              },
               "defaultUnit": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -2666,6 +2884,9 @@
               "fields": {
                 "createdAt": {
                   "column": "createdAt"
+                },
+                "defaultPlaceId": {
+                  "column": "defaultPlaceId"
                 },
                 "defaultUnitId": {
                   "column": "defaultUnitId"
@@ -3736,6 +3957,21 @@
                   "namespace": "public"
                 }
               },
+              "placeDecisions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "decidedById"
+                  ]
+                },
+                "to": {
+                  "model": "PlaceDecision",
+                  "namespace": "public"
+                }
+              },
               "ruleSets": {
                 "cardinality": "1:N",
                 "on": {
@@ -4336,6 +4572,11 @@
                   "dataType": "pg/uuid",
                   "nullable": true
                 },
+                "placeId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
                 "recurrence": {
                   "codecId": "pg/jsonb@1",
                   "dataType": "pg/jsonb",
@@ -4459,6 +4700,26 @@
                 },
                 {
                   "index": {
+                    "name": "Event_placeId_idx_918e92e1"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "placeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Event"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Place"
+                  }
+                },
+                {
+                  "index": {
                     "name": "Event_unitId_idx_be785412"
                   },
                   "onDelete": "setNull",
@@ -4502,6 +4763,14 @@
                   ],
                   "name": "Event_originId_idx_9130075c",
                   "prefix": "Event_originId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "placeId"
+                  ],
+                  "name": "Event_placeId_idx_918e92e1",
+                  "prefix": "Event_placeId_idx",
                   "unique": false
                 },
                 {
@@ -5265,6 +5534,123 @@
                 }
               ]
             },
+            "PlaceDecision": {
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "decidedById": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "original": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "placeId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
+                "text": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "PlaceDecision_decidedById_idx_8194d55f"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "decidedById"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PlaceDecision"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "User"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "PlaceDecision_placeId_idx_918e92e1"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "placeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PlaceDecision"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Place"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "decidedById"
+                  ],
+                  "name": "PlaceDecision_decidedById_idx_8194d55f",
+                  "prefix": "PlaceDecision_decidedById_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "placeId"
+                  ],
+                  "name": "PlaceDecision_placeId_idx_918e92e1",
+                  "prefix": "PlaceDecision_placeId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "text"
+                  ]
+                }
+              ]
+            },
             "PossibleDuplicate": {
               "checks": [
                 {
@@ -5746,6 +6132,11 @@
                     "precision": 3
                   }
                 },
+                "defaultPlaceId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
                 "defaultUnitId": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
@@ -5835,6 +6226,26 @@
               "foreignKeys": [
                 {
                   "index": {
+                    "name": "Source_defaultPlaceId_idx_426fc7bb"
+                  },
+                  "onDelete": "restrict",
+                  "source": {
+                    "columns": [
+                      "defaultPlaceId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Source"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Place"
+                  }
+                },
+                {
+                  "index": {
                     "name": "Source_defaultUnitId_idx_5804a3a5"
                   },
                   "onDelete": "restrict",
@@ -5875,6 +6286,14 @@
                 }
               ],
               "indexes": [
+                {
+                  "columns": [
+                    "defaultPlaceId"
+                  ],
+                  "name": "Source_defaultPlaceId_idx_426fc7bb",
+                  "prefix": "Source_defaultPlaceId_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "defaultUnitId"
@@ -6862,10 +7281,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "84289fe80a42e34ebf2a99b3deea479165ca8872ef9aea06da6a7d1cbc5e5909"
+    "storageHash": "684a7d35276f8a348200efa6d3c465b25b2a4d1b4eb11eaa4c1d151839bb9e74"
   },
   "execution": {
-    "executionHash": "84645aad0146fd09c06dec4d27d3351ca84345c8b137afdf88c430c0898dabf0",
+    "executionHash": "6149b9710b9f46f1e5de39640d9eade1b67fd26f3978f0110ed12f3e051f8575",
     "mutations": {
       "defaults": [
         {
@@ -7268,6 +7687,52 @@
           },
           "ref": {
             "entry": "Place",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "PlaceDecision",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "PlaceDecision",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "PlaceDecision",
             "field": "updatedAt",
             "namespace": "public"
           }

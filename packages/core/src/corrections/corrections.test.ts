@@ -4,6 +4,7 @@ import type { Recurrence } from "../events/source-event.ts";
 import {
   applyCorrections,
   type CorrectableValues,
+  type CorrectionContext,
   type Correction,
   hasSourceChanged,
   isSameValue,
@@ -21,14 +22,19 @@ const values: CorrectableValues = {
   status: "confirmed",
   visibility: "public",
   unitId: "music",
+  placeId: null,
 };
 const weekly: Recurrence = { rules: ["FREQ=WEEKLY"], additional: [], excluded: [] };
-const units = new Set(["music", "city"]);
+const context: CorrectionContext = {
+  unitIds: new Set(["music", "city"]),
+  placeIds: new Set(["hall", "school"]),
+  findPlace: (text) => ({ placeId: text === "School" ? "school" : null }),
+};
 const apply = (
   corrections: Correction[],
   changes: Partial<CorrectableValues> = {},
   recurrence: Recurrence | null = null,
-) => applyCorrections({ values: { ...values, ...changes }, recurrence }, corrections, units);
+) => applyCorrections({ values: { ...values, ...changes }, recurrence }, corrections, context);
 
 describe("applying corrections", () => {
   test("replaces only corrected fields and remembers what the sources say", () => {
@@ -55,6 +61,19 @@ describe("applying corrections", () => {
     expect(apply([])).toEqual({ values, sourceValues: null });
     expect(apply([{ field: "categories", value: ["Music"] }])).toEqual({
       values,
+      sourceValues: null,
+    });
+  });
+
+  test("finds the place of a corrected text, unless the place is corrected too", () => {
+    const location: Correction = { field: "location", value: "School" };
+    expect(apply([location], { placeId: "hall" }).values.placeId).toBe("school");
+    for (const placeId of ["hall", null]) {
+      const both = apply([location, { field: "placeId", value: placeId }]);
+      expect(both.values).toMatchObject({ location: "School", placeId });
+    }
+    expect(apply([{ field: "placeId", value: "gone" }], { placeId: "hall" })).toEqual({
+      values: { ...values, placeId: "hall" },
       sourceValues: null,
     });
   });

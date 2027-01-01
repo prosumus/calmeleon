@@ -40,6 +40,7 @@ async function add(
       recurrenceId: null,
       seriesId: null,
       unitId: null,
+      placeId: null,
       withdrawnAt: null,
       sourceValues: null,
       originId: null,
@@ -148,4 +149,33 @@ test("finds corrected events, and those whose source has changed since", async (
   expect(await titles({ selection: "source-changed" })).toEqual(["Series"]);
   await database.eventCorrections.set({ ...correction, field: "location", sourceValue: null });
   expect(await titles({ selection: "source-changed" })).toEqual([]);
+});
+
+test("finds events without a place, and counts the texts of upcoming ones", async () => {
+  const country = { kind: "country", name: "Land", parentId: null, aliases: [] } as const;
+  const empty = { address: null, latitude: null, longitude: null, mapUrl: null };
+  const place = await database.places.create({ ...country, ...empty });
+  const date = ["2027-03-05"];
+  await add("Placed", date, { location: "Hall", placeId: place.id });
+  await add("Lost", date, { location: "Hall" });
+  await add("Lost too", date, { location: "Hall" });
+  await add("Hidden", date, { visibility: "private" });
+  await add("Corrected", date, { location: "Elsewhere" });
+  await database.eventCorrections.set({
+    eventId: ids["Corrected"]!,
+    field: "placeId",
+    value: null,
+    sourceValue: null,
+    editedById: null,
+  });
+
+  const without = await titles({ selection: "without-place" });
+  expect(without).toEqual(expect.arrayContaining(["Lost", "Lost too", "Corrected"]));
+  expect(without).not.toContain("Placed");
+  expect(without).not.toContain("Hidden");
+  const texts = await database.events.listLocations(now);
+  expect(texts.filter(({ text }) => text !== "Große Straße")).toEqual([
+    { text: "Hall", placeId: null, events: 2 },
+    { text: "Hall", placeId: place.id, events: 1 },
+  ]);
 });

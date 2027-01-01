@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { AccessDeniedError, type Access, createAccess } from "@calmeleon/core";
 import { type Database, type JobQueue, openDatabase } from "@calmeleon/db";
 import { startTestDatabase, type TestDatabase } from "@calmeleon/db/testing";
+import { publishEvents } from "@calmeleon/pipeline";
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
 
 import { listChanges } from "../../src/server/changes.ts";
@@ -12,10 +13,12 @@ import {
   PlaceMisfitError,
   PlaceNameTakenError,
 } from "../../src/server/errors.ts";
+import { decidePlaceText, listPlaceTexts, undoPlaceText } from "../../src/server/place-texts.ts";
 import {
   createPlaces,
   deletePlace,
   getPlaceDetails,
+  listPlaceChoices,
   listPlaces,
   updatePlace,
 } from "../../src/server/places.ts";
@@ -44,6 +47,8 @@ afterAll(async () => {
 });
 beforeEach(() => void vi.clearAllMocks());
 
+const now = new Date("2027-03-01T12:00:00Z");
+
 const add = async (
   kind: "country" | "city" | "area" | "building" | "floor" | "room",
   parentId: string | null,
@@ -60,13 +65,14 @@ async function createTown() {
 const actionsOn = async (id: string) =>
   (await db.auditLog.listByTarget("Place", id)).map(({ action }) => action);
 
-test("only admins see and change the places", async () => {
+test("only admins change the places", async () => {
   const { city, building } = await createTown();
   const unit = await db.orgUnits.create({ slug: "unit", name: "Unit", parentId: null });
   const editor = createAccess({ userId: randomUUID(), isAdmin: false, unitIds: [unit.id] });
   for (const attempt of [
-    () => listPlaces(db, editor),
-    () => getPlaceDetails(db, editor, city.id),
+    () => listPlaceTexts(db, editor, now, 10),
+    () => decidePlaceText(db, editor, { text: "Hall", placeId: city.id }, now),
+    () => undoPlaceText(db, editor, city.id, now),
     () => createPlaces(db, editor, queue, [{ kind: "building", parentId: city.id, name: "X" }]),
     () => updatePlace(db, editor, queue, building.id, { name: "X" }),
     () => deletePlace(db, editor, queue, building.id),
@@ -161,4 +167,100 @@ test("only an empty place is deleted", async () => {
   expect(await actionsOn(city.id)).toEqual(["place.created", "place.deleted"]);
   const latest = (await listChanges(db, admin)).find(({ entry }) => entry.targetId === city.id);
   expect(latest?.target).toBe(city.name);
+});
+
+test("one decision about a text counts for all events with it, until it is undone", async () => {
+  const { city, building } = await createTown();
+  const room = await add("room", building.id, "Blue room");
+  const unit = await db.orgUnits.create({ slug: "texts", name: "Unit", parentId: null });
+  const source = await db.sources.create({
+    slug: "texts",
+    name: "Texts",
+    url: "https://example.org/feed.ics",
+    ownerUnitId: unit.id,
+    defaultUnitId: unit.id,
+    publishPermission: "Yes",
+    defaultPlaceId: building.id,
+  });
+  const store = async (uid: string, location: string | null) =>
+    db.sourceEvents.upsert({
+      sourceId: source.id,
+      contentHash: "1",
+      event: {
+        uid,
+        recurrenceId: null,
+        title: uid,
+        description: null,
+        location,
+        organizer: null,
+        contact: null,
+        categories: [],
+        url: null,
+        status: "confirmed",
+        visibility: "public",
+        time: { allDay: true, startsOn: "2027-04-01", endsOn: "2027-04-02" },
+        recurrence: null,
+        raw: "",
+      },
+    });
+  await store("certain", `${building.name}, Blue Room, ${city.name}`);
+  await store("town", `Unknown, ${city.name}`);
+  await store("vague", "Blue room, left");
+  await store("same", "BLUE ROOM left");
+  await store("silent", null);
+
+  await publishEvents(db, now);
+  const placesOfEvents = async () => {
+    const events = (await db.events.listAll()).filter(({ unitId }) => unitId === unit.id);
+    return Object.fromEntries(events.map(({ title, placeId }) => [title, placeId]));
+  };
+  const openTexts = async () => listPlaceTexts(db, admin, now, 10);
+
+  const before = {
+    certain: room.id,
+    town: city.id,
+    vague: null,
+    same: null,
+    silent: building.id,
+  };
+  expect(await placesOfEvents()).toEqual(before);
+  const { open, openCount } = await openTexts();
+  expect(openCount).toBe(2);
+  // Either of the two spellings is shown.
+  expect(open[0]?.text).toMatch(/^blue room/i);
+  expect(open).toMatchObject([
+    { events: 2, placeId: null, suggestion: room.id },
+    { text: `Unknown, ${city.name}`, events: 1, placeId: city.id, suggestion: null },
+  ]);
+  expect((await listPlaceTexts(db, admin, now, 1)).open).toHaveLength(1);
+
+  await decidePlaceText(db, admin, { text: "Blue room, left", placeId: room.id }, now);
+  await decidePlaceText(db, admin, { text: `Unknown, ${city.name}`, placeId: null }, now);
+  expect(await placesOfEvents()).toEqual({ ...before, town: null, vague: room.id, same: room.id });
+  const decided = await openTexts();
+  expect(decided).toMatchObject({ open: [], openCount: 0 });
+  expect(decided.decisions).toHaveLength(2);
+
+  const decision = decided.decisions.find(({ placeId }) => placeId === room.id)!;
+  await undoPlaceText(db, admin, decision.id, now);
+  await expect(undoPlaceText(db, admin, decision.id, now)).rejects.toThrow(NotFoundError);
+  expect(await placesOfEvents()).toEqual({ ...before, town: null });
+  const actions = (await db.auditLog.listByTarget("PlaceDecision", decision.id)).map(
+    ({ action }) => action,
+  );
+  expect(actions).toEqual(["place-text.decided", "place-text.undone"]);
+
+  await expect(
+    decidePlaceText(db, admin, { text: "Hall", placeId: randomUUID() }, now),
+  ).rejects.toThrow(NotFoundError);
+  // The source stands for this place.
+  await deletePlace(db, admin, queue, room.id);
+  await expect(deletePlace(db, admin, queue, building.id)).rejects.toThrow(PlaceInUseError);
+});
+
+test("editors can choose among all places", async () => {
+  const { country, city } = await createTown();
+  const editor = createAccess({ userId: randomUUID(), isAdmin: false, unitIds: [] });
+  const choices = new Map(await listPlaceChoices(db, editor));
+  expect(choices.get(city.id)).toBe(`${country.name} › ${city.name}`);
 });

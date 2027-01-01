@@ -117,6 +117,15 @@ flowchart LR
 
 `runPipeline` in `packages/core` does steps 4 to 6 as a pure function. `publishEvents` in `packages/pipeline` loads its input, gives the results their IDs and saves what differs from the last time, in one transaction. Before saving it puts the editors' corrections in the place of the derived values (`applyCorrections` in `packages/core`).
 
+**Places.** After the rules, `createPlaceFinder` in `packages/core/src/places/find-place.ts` looks for a managed place in the text that an event has as its `location`:
+
+- It knows the names, further names and addresses of all places, and compares whole words without regard to case and punctuation.
+- A place is assigned only if it is certain: its town is named as well, or no word is left over that could mean another one. A room needs its building. If only the town or the building is certain, the event gets that.
+- An event without a text gets the place of its source (`defaultPlaceId`), if there is one. It is never the address of an organisation.
+- Everything else waits under "Orte" in the administration, with a suggestion. An admin decides what a text means, or that it means no place. The decision (`PlaceDecision`) counts for all events with this text, also later ones, and can be undone. Texts for which only the town is known are listed too.
+- In a merged event, the place that a source names counts more than the one a source stands for.
+- Editors can correct the place of an event. If they correct only the text, the place is looked up again.
+
 Steps 4 to 6 read only stored data. A rule change therefore re-runs them without fetching anything, and a preview runs the same code without saving.
 
 `previewRuleSet` and `activateRuleSet` in `packages/pipeline` do this for a version of the rules. A decision about a possible duplicate also builds the events again in its own transaction (`apps/web/src/server/duplicates.ts`).
@@ -139,10 +148,11 @@ After every run, a separate job computes the vectors and renews the [suggestions
 
 | Field | What can be corrected |
 |---|---|
-| Title, description, place, link, organiser's name, categories, status | Everything; the title cannot be emptied |
+| Title, description, text for the place, link, organiser's name, categories, status | Everything; the title cannot be emptied |
 | Time | Start, end and whether it lasts all day. Not for a series, because its rule and the dates of its exceptions count from its start |
 | Visibility | A public event can be hidden. An event its source keeps private cannot be published |
 | Unit | Any unit, with rights on the old and the new one. Undoing it needs both as well |
+| Place | Any managed place, or none |
 
 - A correction that cannot be used has no effect but is kept, for example if its unit was deleted or the event has become a series.
 - A correction of a series also counts for its changed occurrences, unless their source says something else in this field or they have a correction of their own.
@@ -216,10 +226,11 @@ Feeds often break the standard. What happens then:
 |---|---|---|
 | `OrgUnit` | Organisation or sub-unit | `slug`, `name`, `parentId`, `address`, `latitude`, `longitude`, `mapUrl` |
 | `Place` | Country, city, building or a part of one | `kind`, `name`, `parentId` (unique together with the name), `aliases`, `address`, `latitude`, `longitude`, `mapUrl` |
-| `Source` | One ICS link | `slug`, `ownerUnitId`, `url`, `enabled`, `intervalMinutes`, `priority`, `defaultUnitId`, `timeZone`, `etag`, `lastModified`, `publishPermission` |
+| `PlaceDecision` | What an admin decided about a text for the place | `text` (unique, as `locationKey` makes it), `original`, `placeId` (empty: no place), `decidedBy` |
+| `Source` | One ICS link | `slug`, `ownerUnitId`, `url`, `enabled`, `intervalMinutes`, `priority`, `defaultUnitId`, `defaultPlaceId`, `timeZone`, `etag`, `lastModified`, `publishPermission` |
 | `SyncRun` | Log of one sync | `sourceId`, `outcome`, counts, `error` |
 | `SourceEvent` | Event as delivered | `sourceId` + `uid` + `recurrenceId` (unique), `raw`, `data`, `contentHash`, `removedAt`, `eventId` |
-| `Event` | Published event | `title`, `startsAt`, `endsAt`, `allDay`, `startsOn`, `endsOn`, `timeZone`, `location`, `categories`, `unitId`, `status`, `visibility`, `recurrence`, `seriesId` + `recurrenceId` (unique), `withdrawnAt`, `originId`, `sourceValues` |
+| `Event` | Published event | `title`, `startsAt`, `endsAt`, `allDay`, `startsOn`, `endsOn`, `timeZone`, `location`, `categories`, `unitId`, `placeId`, `status`, `visibility`, `recurrence`, `seriesId` + `recurrenceId` (unique), `withdrawnAt`, `originId`, `sourceValues` |
 | `EventCorrection` | Editor's value for one field of an event | `eventId` + `field` (unique), `value`, `sourceValue`, `editedBy` |
 | `EventOccurrence` | Expanded date of an event | `eventId` + `startsAt` (unique), `endsAt`, `startsOn`, `endsOn` |
 | `PossibleDuplicate` | Pair of source events that waits for an editor | `firstId` + `secondId` (unique), `reason`, `rule`, `similarity` |

@@ -29,6 +29,9 @@ const sourceFields = {
   }),
   ownerUnitId: unitId("Unit that is responsible for the source"),
   defaultUnitId: unitId("Unit of events that no rule assigns").nullable(),
+  defaultPlaceId: z.uuid().nullable().meta({
+    description: "Place of events that name none",
+  }),
   intervalMinutes: z.int().min(5).max(10_080),
   priority: z.int().min(-MAX_PRIORITY).max(MAX_PRIORITY).meta({
     description: "In a merged event, the source with the higher number wins",
@@ -46,6 +49,7 @@ export const NewSourceSchema = z
   .strictObject({
     ...sourceFields,
     defaultUnitId: sourceFields.defaultUnitId.default(null),
+    defaultPlaceId: sourceFields.defaultPlaceId.default(null),
     intervalMinutes: sourceFields.intervalMinutes.default(60),
     priority: sourceFields.priority.default(0),
     timeZone: sourceFields.timeZone.default("Europe/Berlin"),
@@ -87,6 +91,7 @@ export const SourceSchema = z
     url: z.string(),
     ownerUnitId: z.uuid(),
     defaultUnitId: z.uuid().nullable(),
+    defaultPlaceId: z.uuid().nullable(),
     intervalMinutes: z.int(),
     priority: z.int(),
     timeZone: z.string(),

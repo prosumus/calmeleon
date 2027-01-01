@@ -7,6 +7,7 @@ import {
   runPipeline,
   withSeriesCorrections,
   type Correction,
+  type CorrectionContext,
   type PipelineResult,
   type RuleFailure,
 } from "@calmeleon/core";
@@ -118,7 +119,7 @@ function planEvents(
   existing: PublishedEvent[],
   storedLinks: EventLink[],
   corrections: ReadonlyMap<string, readonly Correction[]>,
-  { stored, unitIds }: StoredInput,
+  { stored, unitIds, placeIds, findPlace }: StoredInput,
   { events }: PipelineResult,
 ): { wanted: PublishedEventInput[]; links: EventLink[] } {
   const linked = new Map<string, string[]>();
@@ -145,7 +146,11 @@ function planEvents(
     ),
   );
 
-  const existingUnits = new Set(unitIds.values());
+  const context: CorrectionContext = {
+    unitIds: new Set(unitIds.values()),
+    placeIds,
+    findPlace: (text) => findPlace(text, null),
+  };
   const wanted: PublishedEventInput[] = [];
   const wantedLinks = new Map<string, string>();
   const add = (event: PublishedEventInput, sourceEventIds: string[]) => {
@@ -158,7 +163,7 @@ function planEvents(
     const ofSeries = { values: main.values, corrections: corrections.get(id) ?? [] };
     add(
       {
-        ...toColumns(applyCorrections(main, ofSeries.corrections, existingUnits), main.recurrence),
+        ...toColumns(applyCorrections(main, ofSeries.corrections, context), main.recurrence),
         id,
         originId: origins.get(id) ?? sourceEventIds[0] ?? null,
         seriesId: null,
@@ -174,7 +179,7 @@ function planEvents(
       add(
         {
           ...toColumns(
-            applyCorrections(changed, withSeriesCorrections(own, ofSeries), existingUnits),
+            applyCorrections(changed, withSeriesCorrections(own, ofSeries), context),
             changed.recurrence,
           ),
           id: changeId,

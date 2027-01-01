@@ -25,6 +25,8 @@ export interface EventContent {
   recurrence: Recurrence | null;
   /** Path of the unit, or `null` if the event is unassigned. */
   unit: string | null;
+  /** ID of the managed place. */
+  placeId: string | null;
 }
 
 /** An event to publish, without the ID it will have. */
@@ -125,9 +127,19 @@ function mergeContent(ranked: RuledEvent[], lead: RuledEvent): EventContent {
     status: events[0]!.status,
     visibility: event.visibility,
     recurrence: event.recurrence,
+    placeId: placeOf(ranked),
     unit: ranked.find(({ outcome }) => outcome.unit !== null)?.outcome.unit ?? null,
   };
 }
+
+/** What a source says about the place counts more than the place that the source stands for. */
+const placeOf = (ranked: readonly RuledEvent[]): string | null =>
+  (
+    ranked.find(({ outcome, placeId }) => outcome.event.location !== null && placeId !== null) ??
+    (ranked.every(({ outcome }) => outcome.event.location === null)
+      ? ranked.find(({ placeId }) => placeId !== null)
+      : undefined)
+  )?.placeId ?? null;
 
 const hasDuration = (time: EventTime) => time.allDay || time.startsAt !== time.endsAt;
 const sameStart = (a: EventTime, b: EventTime) =>

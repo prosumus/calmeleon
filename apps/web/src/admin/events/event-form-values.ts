@@ -16,6 +16,7 @@ export type EventFormValues = Record<
   | "categories"
   | "status"
   | "unitId"
+  | "placeId"
   | "timeZone"
   | "allDay"
   | "startDate"

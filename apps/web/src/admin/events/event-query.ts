@@ -8,6 +8,7 @@ export const selections = [
   "upcoming",
   "corrected",
   "source-changed",
+  "without-place",
   "all",
 ] as const satisfies EventSelection[];
 

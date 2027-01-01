@@ -33,6 +33,8 @@ export {
   type SyncJob,
 } from "./job-queue.ts";
 export { OrgUnitCycleError, type OrgUnit, type OrgUnitInput } from "./org-units.ts";
+export type { StoredPlaceDecision } from "./place-decisions.ts";
+export type { LocationText } from "./events.ts";
 export type { Place, PlaceInput } from "./places.ts";
 export type { StoredPossibleDuplicate } from "./possible-duplicates.ts";
 export type {

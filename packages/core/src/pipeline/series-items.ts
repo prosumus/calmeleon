@@ -9,6 +9,8 @@ export interface RuledEvent {
   input: PipelineEvent;
   source: PipelineSource;
   outcome: RuleOutcome;
+  /** ID of the place, as far as it is certain. */
+  placeId: string | null;
 }
 
 /** What is published as one: a single event, or a series with its changed occurrences. */

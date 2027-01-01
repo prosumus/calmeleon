@@ -356,6 +356,7 @@ const toSource = (source: Source): z.infer<typeof SourceSchema> => ({
   url: source.url,
   ownerUnitId: source.ownerUnitId,
   defaultUnitId: source.defaultUnitId,
+  defaultPlaceId: source.defaultPlaceId,
   intervalMinutes: source.intervalMinutes,
   priority: source.priority,
   timeZone: source.timeZone,

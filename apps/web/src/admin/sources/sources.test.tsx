@@ -199,6 +199,7 @@ describe("the form of a source", () => {
       <SourceForm
         source={sourceRow({ intervalMinutes: 45, priority: 7 })}
         units={choices}
+        places={[["hall", "Musterstadt › Rathaus"]]}
         defaultTimeZone="UTC"
       />,
     );
@@ -211,12 +212,12 @@ describe("the form of a source", () => {
   });
 
   test("starts with the only possible unit and the usual time zone", () => {
-    const html = renderHtml(<SourceForm units={[choices[0]]} defaultTimeZone="UTC" />);
+    const html = renderHtml(<SourceForm units={[choices[0]]} places={[]} defaultTimeZone="UTC" />);
 
     expect(html).not.toContain('name="sourceId"');
     expect(html).toContain('value="UTC"');
     expect(html).not.toContain(texts.form.choose);
-    expect(renderHtml(<SourceForm units={choices} defaultTimeZone="UTC" />)).toContain(
+    expect(renderHtml(<SourceForm units={choices} places={[]} defaultTimeZone="UTC" />)).toContain(
       texts.form.choose,
     );
   });
