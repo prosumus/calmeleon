@@ -4,12 +4,20 @@ import { useTranslations } from "next-intl";
 
 import { PageHeader } from "../../components/page-header.tsx";
 import { adminAreaPath } from "../areas.ts";
+import type { PlaceTexts } from "../../server/place-texts.ts";
 import { Section } from "../section.tsx";
+import { treeLabels } from "../unit-labels.ts";
 import { NewPlacesForm } from "./new-places-form.tsx";
 import { TOP } from "./place-options.ts";
+import { PlaceTextSections } from "./place-texts.tsx";
 
-/** All places down to the buildings. What is inside of a building is on its own page. */
-export function PlaceList({ places }: { places: readonly Place[] }) {
+interface PlaceListProps {
+  places: readonly Place[];
+  texts: PlaceTexts;
+}
+
+/** All places down to the buildings, and the texts of events that no place was found for. */
+export function PlaceList({ places, texts }: PlaceListProps) {
   const t = useTranslations("admin.areas.places");
   const children = Map.groupBy(places, ({ parentId }) => parentId);
   const countries = children.get(null) ?? [];
@@ -25,6 +33,7 @@ export function PlaceList({ places }: { places: readonly Place[] }) {
             <Level places={countries} childrenOf={children} />
           )}
         </Card>
+        <PlaceTextSections {...texts} places={[...treeLabels(places)]} />
         <Section title={t("create.countryTitle")}>
           <NewPlacesForm parentId={TOP} kinds={["country"]} />
         </Section>

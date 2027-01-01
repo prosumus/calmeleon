@@ -71,7 +71,7 @@ describe("an editor", () => {
 
     ["the rules", { type: "RuleSet" }, []],
     ["the settings of suggestions", { type: "SuggestionSetting" }, []],
-    ["a place", { type: "Place" }, []],
+    ["a place", { type: "Place" }, ["read"]],
     ["users and rights", { type: "User" }, []],
     ["the list of all changes", { type: "AuditLog" }, []],
     ["an own token", { type: "ApiToken", userId: "editor" }, actions],
@@ -99,8 +99,9 @@ test.each(everyObject)("an admin may do everything with %s", (_name, object) => 
   expect(allowed(admin, object)).toEqual(actions);
 });
 
-test.each(everyObject)("a user without rights may do nothing with %s", (_name, object) => {
-  expect(allowed(nobody, object)).toEqual([]);
+test.each(everyObject)("a user without rights may change nothing about %s", (_name, object) => {
+  // The names of places are no secret.
+  expect(allowed(nobody, object)).toEqual(object.type === "Place" ? ["read"] : []);
 });
 
 test("an admin may end the token of somebody else, but not create one in their name", () => {

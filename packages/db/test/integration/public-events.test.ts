@@ -70,6 +70,7 @@ async function publish({ from = ["open"], dates, ...changes }: Setup = {}): Prom
     recurrenceId: null,
     seriesId: null,
     unitId: null,
+    placeId: null,
     withdrawnAt: null,
     sourceValues: null,
     originId: null,

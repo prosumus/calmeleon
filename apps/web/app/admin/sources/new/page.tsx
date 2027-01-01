@@ -6,14 +6,16 @@ import { areaMetadata } from "../../../../src/admin/area-page.tsx";
 import { SourceForm } from "../../../../src/admin/sources/source-form.tsx";
 import { Notice } from "../../../../src/components/notice.tsx";
 import { PageHeader } from "../../../../src/components/page-header.tsx";
+import { listPlaceChoices } from "../../../../src/server/places.ts";
 import { listUnitChoices } from "../../../../src/server/units.ts";
 
 export const generateMetadata = areaMetadata("sources");
 
 export default areaPage("sources", async ({ database, access }) => {
-  const [t, units] = await Promise.all([
+  const [t, units, places] = await Promise.all([
     getTranslations("admin.areas.sources"),
     listUnitChoices(database, access),
+    listPlaceChoices(database, access),
   ]);
   return (
     <>
@@ -21,7 +23,7 @@ export default areaPage("sources", async ({ database, access }) => {
       {units.length === 0 ? (
         <Notice>{t("noUnits")}</Notice>
       ) : (
-        <SourceForm units={units} defaultTimeZone={DEFAULT_TIME_ZONE} />
+        <SourceForm units={units} places={places} defaultTimeZone={DEFAULT_TIME_ZONE} />
       )}
     </>
   );

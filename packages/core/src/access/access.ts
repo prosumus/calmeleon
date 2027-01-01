@@ -63,6 +63,8 @@ export function createAccess(actor: Actor): Access {
     can(["read", "update"], "Duplicate", { firstUnitId: covered, secondUnitId: covered });
     can("manage", "ApiToken", { userId: actor.userId });
   }
+  // Places have nothing to hide, and editors choose among them.
+  can("read", "Place");
   can("update", "Password", { userId: actor.userId });
 
   return { ...actor, ability: build({ detectSubjectType: (object) => object.type }) };

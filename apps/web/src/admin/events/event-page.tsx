@@ -10,7 +10,7 @@ import { ActionForm } from "../action-form.tsx";
 import { adminAreaPath } from "../areas.ts";
 import { ChangeSection } from "../changes/change-section.tsx";
 import { Section } from "../section.tsx";
-import { unitLabels } from "../unit-labels.ts";
+import { treeLabels, unitLabels } from "../unit-labels.ts";
 import { hideEventAction } from "./actions.ts";
 import { CorrectedFields } from "./corrected-fields.tsx";
 import { EventChips } from "./event-chips.tsx";
@@ -26,11 +26,13 @@ export function EventPage({
   series,
   occurrences,
   units,
+  places,
   moveTo,
   changes,
 }: EventDetails) {
   const t = useTranslations("admin.areas.events");
   const labels = unitLabels(units);
+  const placeLabels = treeLabels(places);
   const hidden = corrected.find(({ field }) => field === "visibility");
   const pathOf = (id: string) => `${adminAreaPath("events")}/${id}`;
   return (
@@ -54,7 +56,12 @@ export function EventPage({
         </div>
         <Section title={t("corrections.title")}>
           <p className="text-muted">{t("corrections.description")}</p>
-          <CorrectedFields eventId={event.id} corrected={corrected} units={labels} />
+          <CorrectedFields
+            eventId={event.id}
+            corrected={corrected}
+            units={labels}
+            places={placeLabels}
+          />
         </Section>
         <Section title={t("form.title")}>
           {event.recurrence !== null && <p className="text-muted">{t("form.series")}</p>}
@@ -64,6 +71,7 @@ export function EventPage({
             hasTime={event.recurrence === null}
             units={[...labels].filter(([id]) => moveTo.includes(id))}
             allowNoUnit={moveTo.includes(null)}
+            places={[...placeLabels]}
             limits={CORRECTION_LIMITS}
           />
         </Section>

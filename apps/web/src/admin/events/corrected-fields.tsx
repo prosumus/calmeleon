@@ -11,17 +11,21 @@ interface CorrectedFieldsProps {
   corrected: readonly CorrectedField[];
   /** Names of the units by ID. */
   units: ReadonlyMap<string, string>;
+  /** Names of the places by ID. */
+  places: ReadonlyMap<string, string>;
 }
 
 /** What editors changed about an event, next to what its sources say. */
-export function CorrectedFields({ eventId, corrected, units }: CorrectedFieldsProps) {
+export function CorrectedFields({ eventId, corrected, units, places }: CorrectedFieldsProps) {
   const t = useTranslations("admin.areas.events");
   if (corrected.length === 0) return <p>{t("corrections.empty")}</p>;
   return (
     <ul className="grid gap-5">
       {corrected.map(({ field, source, own }) => {
         const name = t(`fields.${field}`);
-        const show = (value: unknown) => <FieldValue field={field} value={value} units={units} />;
+        const show = (value: unknown) => (
+          <FieldValue field={field} value={value} units={units} places={places} />
+        );
         const rows: [string, unknown][] = [
           ...(own ? ([[t("corrections.value"), own.value]] as [string, unknown][]) : []),
           ...(own?.isSourceChanged

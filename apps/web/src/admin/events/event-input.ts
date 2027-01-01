@@ -19,6 +19,7 @@ export function toFormValues(values: CorrectableValues): EventFormValues {
     categories: values.categories.join("\n"),
     status: values.status,
     unitId: values.unitId ?? NO_UNIT,
+    placeId: values.placeId ?? "",
     timeZone: values.time.timeZone,
     ...toTimeFields(values.time),
   };
@@ -61,6 +62,7 @@ const conversions = {
   categories: (text: string) => text.split("\n").filter((line) => line.trim() !== ""),
   status: (text: string) => text,
   unitId: (text: string) => (text === NO_UNIT ? null : text),
+  placeId: orNull,
 } satisfies Partial<Record<keyof CorrectionValues, (text: string) => unknown>>;
 
 const timeFields = ["allDay", "startDate", "startTime", "endDate", "endTime"] as const;

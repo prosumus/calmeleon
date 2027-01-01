@@ -11,6 +11,7 @@ const source = (slug: string, changes: Partial<PipelineSource> = {}): PipelineSo
   priority: 0,
   timeZone: "Europe/Berlin",
   defaultUnit: null,
+  defaultPlace: null,
   publishable: true,
   ...changes,
 });
@@ -38,6 +39,10 @@ const run = (changes: Partial<PipelineInput>) =>
     sources: [source("low"), source("high", { priority: 1 })],
     events: [],
     units: ["org", "org/music"],
+    findPlace: (text, nearId) => ({
+      placeId: text === null ? nearId : text === "Town hall" ? "hall" : null,
+      suggestion: null,
+    }),
     ruleSet: similar,
     decisions: [],
     window: { from: "2027-01-01T00:00:00Z", to: "2028-01-01T00:00:00Z" },
@@ -86,6 +91,7 @@ describe("merging", () => {
         visibility: "public",
         recurrence: null,
         unit: null,
+        placeId: "hall",
         sourceEventIds: ["high-1", "low-1"],
         changes: [],
       },
@@ -109,6 +115,19 @@ describe("merging", () => {
       events: [event("low-1"), event("high-1")],
     });
     expect(events).toMatchObject([{ unit: "org/music" }]);
+  });
+
+  test("takes the place from a text rather than from the source", () => {
+    const sources = [source("low"), source("high", { priority: 1, defaultPlace: "office" })];
+    const placeWith = (low: string | null, high: string | null) =>
+      run({
+        sources,
+        events: [event("low-1", { location: low }), event("high-1", { location: high })],
+      }).events.map(({ placeId }) => placeId);
+    expect(placeWith(null, null)).toEqual(["office"]);
+    expect(placeWith("Town hall", null)).toEqual(["hall"]);
+    expect(placeWith("Somewhere", null)).toEqual([null]);
+    expect(placeWith("Town hall", "Somewhere")).toEqual(["hall"]);
   });
 
   test("leaves apart what may not be published or is private", () => {

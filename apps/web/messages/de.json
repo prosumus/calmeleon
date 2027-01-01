@@ -127,7 +127,7 @@
       "unitInUse": "Die Organisation hat noch Untereinheiten, Quellen oder Kalender. Löschen oder verschieben Sie diese zuerst.",
       "unitInRules": "Die aktiven Regeln verwenden diese Organisation oder eine ihrer Untereinheiten. Ein Admin muss zuerst die Regeln anpassen.",
       "placeNameTaken": "Einen Ort mit diesem Namen gibt es hier schon.",
-      "placeInUse": "Zu diesem Ort gehören noch andere. Löschen oder verschieben Sie diese zuerst.",
+      "placeInUse": "In diesem Ort gibt es noch andere, oder eine Quelle verwendet ihn. Ändern Sie das zuerst.",
       "placeMisfit": "Ein Ort dieser Art passt dort nicht hin.",
       "syncBusy": "Die Quelle wird gerade schon abgerufen. Versuchen Sie es gleich noch einmal.",
       "notHeld": "Hier ist keine Bestätigung mehr nötig. Laden Sie die Seite neu.",
@@ -146,6 +146,7 @@
         "description": "Veröffentlichte Veranstaltungen ansehen und korrigieren",
         "noTitle": "Ohne Titel",
         "noUnit": "Nicht zugeordnet",
+        "noPlace": "Kein Ort zugeordnet",
         "nothing": "Keine Angabe",
         "status": {
           "confirmed": "Findet statt",
@@ -166,7 +167,8 @@
         "fields": {
           "title": "Titel",
           "description": "Beschreibung",
-          "location": "Ort",
+          "location": "Ortsangabe",
+          "placeId": "Ort",
           "url": "Link",
           "organizerName": "Veranstalter",
           "categories": "Kategorien",
@@ -183,6 +185,7 @@
             "upcoming": "Kommende",
             "corrected": "Korrigierte",
             "source-changed": "Quelle geändert",
+            "without-place": "Ohne Ort",
             "all": "Alle"
           },
           "empty": "Hier gibt es keine Veranstaltungen, die Sie bearbeiten dürfen.",
@@ -228,6 +231,8 @@
           "endDate": "Ende",
           "endTime": "Uhrzeit des Endes",
           "timeZone": "Uhrzeiten in der Zeitzone {timeZone}",
+          "locationHint": "So nennt die Quelle den Ort.",
+          "placeIdHint": "Zum Suchen tippen. Leer lassen, wenn die Veranstaltung keinen Ort hat.",
           "urlHint": "Beginnt mit https:// oder http://",
           "organizerNameHint": "Nur ein Name, keine E-Mail-Adresse",
           "categoriesHint": "Eine Kategorie pro Zeile",
@@ -417,6 +422,8 @@
           "defaultUnitId": "Organisation ohne passende Regel",
           "defaultUnitIdHint": "Gilt für Veranstaltungen, die keine Regel einer Organisation zuordnet.",
           "noUnit": "Keine",
+          "defaultPlaceId": "Ort ohne Angabe",
+          "defaultPlaceIdHint": "Gilt für Veranstaltungen, bei denen die Quelle keinen Ort nennt, zum Beispiel für den Kalender eines Hauses. Leer lassen, wenn es keinen festen Ort gibt.",
           "intervalMinutes": "Abruf",
           "interval": "{minutes, select, 15 {Alle 15 Minuten} 30 {Alle 30 Minuten} 60 {Stündlich} 180 {Alle 3 Stunden} 720 {Alle 12 Stunden} 1440 {Täglich} other {Alle {minutes} Minuten}}",
           "priority": "Vorrang",
@@ -561,6 +568,22 @@
         "edit": {
           "title": "Angaben"
         },
+        "texts": {
+          "open": "Ungeklärte Ortsangaben",
+          "description": "Bei diesen Angaben ist der Ort nicht sicher. Ihre Entscheidung gilt für alle Veranstaltungen mit derselben Angabe, auch für künftige. Fehlt ein Ort, legen Sie ihn zuerst an.",
+          "empty": "Alle Ortsangaben kommender Veranstaltungen sind geklärt.",
+          "more": "Die häufigsten {shown, number, integer} von {count, number, integer}",
+          "events": "{count, plural, one {# Veranstaltung} other {# Veranstaltungen}}",
+          "current": "Bisher: {place}",
+          "place": "Ort",
+          "suggestion": "Ort (Vorschlag)",
+          "assign": "Zuordnen",
+          "noPlace": "Kein Ort",
+          "noPlaceLabel": "{text}: Kein Ort",
+          "decided": "Entschiedene Ortsangaben",
+          "undo": "Aufheben",
+          "undoLabel": "{text}: Entscheidung aufheben"
+        },
         "below": {
           "title": "Orte darin",
           "empty": "Hier gibt es noch keine weiteren Orte."
@@ -580,7 +603,7 @@
         },
         "delete": {
           "title": "Ort löschen",
-          "description": "Das geht nur, wenn keine anderen Orte mehr darin sind. Es lässt sich nicht rückgängig machen.",
+          "description": "Das geht nur, wenn keine anderen Orte mehr darin sind und keine Quelle ihn verwendet. Veranstaltungen verlieren diesen Ort. Es lässt sich nicht rückgängig machen.",
           "submit": "Ort löschen",
           "confirm": "Endgültig löschen"
         }
@@ -805,7 +828,8 @@
           "fields": {
             "title": "Titel",
             "description": "Beschreibung",
-            "location": "Ort",
+            "location": "Ortsangabe",
+            "placeId": "Ort",
             "url": "Link",
             "organizerName": "Veranstalter",
             "categories": "Kategorien",
@@ -965,6 +989,10 @@
           "created": "Ort angelegt",
           "updated": "Ort bearbeitet",
           "deleted": "Ort gelöscht"
+        },
+        "place-text": {
+          "decided": "Ortsangabe zugeordnet",
+          "undone": "Zuordnung einer Ortsangabe aufgehoben"
         },
         "user": {
           "right-granted": "Recht gegeben",

@@ -97,6 +97,7 @@ const settings = (ownerUnitId: string, changes: Partial<SourceSettings> = {}): S
   url: "https://example.org/secret-token.ics",
   ownerUnitId,
   defaultUnitId: null,
+  defaultPlaceId: null,
   intervalMinutes: 60,
   priority: 0,
   timeZone: "Europe/Berlin",
@@ -230,6 +231,9 @@ describe("sources", () => {
     await expect(createSource(db, admin, settings(randomUUID()))).rejects.toThrow(NotFoundError);
     await expect(
       updateSource(db, admin, queue, first.id, settings(unit.id, { defaultUnitId: randomUUID() })),
+    ).rejects.toThrow(NotFoundError);
+    await expect(
+      updateSource(db, admin, queue, first.id, { defaultPlaceId: randomUUID() }),
     ).rejects.toThrow(NotFoundError);
   });
 
