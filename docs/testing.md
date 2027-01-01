@@ -24,7 +24,7 @@ UI texts are covered by `test/ui-texts.test.ts`: it proves that lint refuses har
 - A bug fix starts with a test that fails because of the bug.
 - Each integration test creates its own data and can run alone.
 - Time is passed in as a parameter, so that tests do not depend on today's date.
-- Suggestion logic is tested with a fake model that returns fixed vectors. A few integration tests run the real model from a local file and check rankings, not exact scores.
+- Suggestion logic is tested with a fake model that returns fixed vectors. A few integration tests run the real model and check rankings, not exact scores. Download it once with `pnpm model:fetch`; without it they fail.
 - Never skip, disable or loosen a test to get a green build.
 - Coverage must be at least 90 % of lines and branches in `packages/core` and 80 % elsewhere. It shows gaps; it does not prove that the tests are good.
 

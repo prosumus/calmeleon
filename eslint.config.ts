@@ -125,6 +125,17 @@ export default defineConfig(
     },
   },
   {
+    // A static import would load it before its reports to Microsoft are switched off.
+    name: "calmeleon/no-telemetry",
+    files: ["**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { name: "onnxruntime-node", message: "Use openEmbedder from @calmeleon/ml/embedder." },
+      ],
+    },
+  },
+  {
     name: "calmeleon/core-is-pure",
     files: ["packages/core/**/*.ts"],
     ignores: tests,

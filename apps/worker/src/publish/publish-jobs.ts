@@ -8,6 +8,8 @@ export interface PublishJobDependencies {
   database: Database;
   logger: Logger;
   now?: () => Date;
+  /** Called after each run, also after one that changed nothing. */
+  onPublished?: () => Promise<void>;
   pollingIntervalSeconds?: number;
 }
 
@@ -17,6 +19,7 @@ export async function startPublishJobs({
   database,
   logger,
   now = () => new Date(),
+  onPublished,
   pollingIntervalSeconds = 2,
 }: PublishJobDependencies): Promise<void> {
   // "stately" allows one waiting and one running job.
@@ -41,6 +44,7 @@ export async function startPublishJobs({
       },
       "events published",
     );
+    await onPublished?.();
   });
   // Also without a change now and then: a worker can die between storing events and queueing this.
   await boss.schedule(PUBLISH_QUEUE, "0 * * * *");

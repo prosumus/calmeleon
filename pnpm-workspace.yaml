@@ -5,6 +5,7 @@ packages:
 # Versions used by more than one package. Reference them as "catalog:".
 catalog:
   "@types/node": ^26.6.12
+  onnxruntime-node: ^1.31.1
   pg-boss: ^12.44.0
   typescript: ~6.0.3
 
@@ -14,5 +15,7 @@ allowBuilds:
   "@swc/core": false
   cpu-features: false
   esbuild: false
+  # Would download files for graphics cards.
+  onnxruntime-node: false
   protobufjs: false
   ssh2: false

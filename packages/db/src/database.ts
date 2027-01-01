@@ -7,6 +7,10 @@ import {
   createEventCorrectionRepository,
   type EventCorrectionRepository,
 } from "./event-corrections.ts";
+import {
+  createEventEmbeddingRepository,
+  type EventEmbeddingRepository,
+} from "./event-embeddings.ts";
 import { createEventRepository, type EventRepository } from "./events.ts";
 import { createMatchDecisionRepository, type MatchDecisionRepository } from "./match-decisions.ts";
 import {
@@ -41,6 +45,7 @@ export interface Repositories {
   sources: SourceRepository;
   sourceEvents: SourceEventRepository;
   events: EventRepository;
+  eventEmbeddings: EventEmbeddingRepository;
   eventCorrections: EventCorrectionRepository;
   matchDecisions: MatchDecisionRepository;
   possibleDuplicates: PossibleDuplicateRepository;
@@ -73,6 +78,7 @@ function createRepositories(db: Queries): Repositories {
     sources: createSourceRepository(db),
     sourceEvents: createSourceEventRepository(db),
     events: createEventRepository(db),
+    eventEmbeddings: createEventEmbeddingRepository(db),
     eventCorrections: createEventCorrectionRepository(db),
     matchDecisions: createMatchDecisionRepository(db),
     possibleDuplicates: createPossibleDuplicateRepository(db),

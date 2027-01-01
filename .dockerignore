@@ -10,3 +10,4 @@
 deploy
 docs
 Dockerfile
+packages/ml/model

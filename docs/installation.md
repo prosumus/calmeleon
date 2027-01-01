@@ -62,6 +62,7 @@ All settings with their defaults are in [`values.yaml`](../deploy/helm/values.ya
 | `postgresql.storage.size`, `postgresql.storage.className` | Volume of the database. Most classes cannot make it smaller, some not larger; Helm cannot change either afterwards |
 | `web.replicas` | Website pods, 2 by default |
 | `nodeSelector`, `tolerations`, `affinity` | Where the pods run, including the database. A volume of the class `local-path` stays on the node where the database started first |
+| `suggestions.enabled` | Whether the [language model](machine-learning.md) in the image reads the published events. It needs up to 420 MB more memory in the worker pod while it works, and nothing leaves the cluster |
 | `networkPolicy.webFrom` | Who may reach the website pods directly, such as only the namespace of the Ingress controller |
 
 The Ingress controller or the Gateway must set `X-Forwarded-For` or append the address of the visitor to it, because failed logins are counted per address. It must also pass on the host name.

@@ -1,8 +1,9 @@
 import { DEFAULT_TIME_ZONE } from "@calmeleon/core";
-import { openDatabase, queuePublish } from "@calmeleon/db";
+import { openDatabase, queueEmbedding, queuePublish } from "@calmeleon/db";
 import { PgBoss } from "pg-boss";
 import type { Logger } from "pino";
 
+import { type ModelLocation, startEmbeddingJobs } from "./embeddings/embedding-jobs.ts";
 import { createFeedFetcher, type FetchFeed } from "./feed/fetch-feed.ts";
 import { startOccurrenceJobs } from "./occurrences/occurrence-jobs.ts";
 import { startFeedTestJobs } from "./sync/feed-test-jobs.ts";
@@ -22,6 +23,8 @@ export interface WorkerOptions {
   logger: Logger;
   databaseUrl: string;
   fetchFeed?: FetchFeed;
+  /** Without it, there are no suggestions, and everything else works. */
+  model?: ModelLocation | undefined;
   /** How often the queue is checked for jobs. */
   pollingIntervalSeconds?: number;
 }
@@ -34,6 +37,7 @@ export async function startWorker({
   logger,
   databaseUrl,
   fetchFeed = createFeedFetcher(),
+  model,
   pollingIntervalSeconds,
 }: WorkerOptions): Promise<Worker> {
   const database = openDatabase({ url: databaseUrl, log: logger });
@@ -62,7 +66,11 @@ export async function startWorker({
       signal: stopping.signal,
       ...(pollingIntervalSeconds !== undefined && { pollingIntervalSeconds }),
     };
-    await startPublishJobs(shared);
+    if (model) await startEmbeddingJobs({ ...shared, model });
+    await startPublishJobs({
+      ...shared,
+      ...(model && { onPublished: () => queueEmbedding(boss) }),
+    });
     await startSyncJobs({
       ...shared,
       syncSource: createSourceSync({ database, fetchFeed, logger }),
@@ -74,6 +82,9 @@ export async function startWorker({
     await stop();
     throw error;
   }
-  logger.info({ defaultTimeZone: DEFAULT_TIME_ZONE }, "worker started");
+  logger.info(
+    { defaultTimeZone: DEFAULT_TIME_ZONE, suggestions: Boolean(model) },
+    "worker started",
+  );
   return { stop };
 }

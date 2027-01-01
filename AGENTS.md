@@ -18,8 +18,9 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 | `pnpm licenses:check` | Refuse dependencies whose licence does not fit an MIT project |
 | `pnpm db <command>` | Prisma CLI for `packages/db`, see [below](#changing-the-data-model) |
 | `pnpm db:check` | Check that the migration files are intact |
-| `pnpm test:integration` | Needs Docker. Build, then integration tests. Without a new build: `pnpm vitest run --project integration <path>` |
-| `pnpm test:coverage` | Build, then unit and integration tests with the coverage limits |
+| `pnpm model:fetch` | Download the language model, once. Integration tests need it |
+| `pnpm test:integration` | Needs Docker and the language model. Build, then integration tests. Without a new build: `pnpm vitest run --project integration <path>` |
+| `pnpm test:coverage` | Needs the same. Build, then unit and integration tests with the coverage limits |
 | `pnpm test:chart` | Needs Helm. Render the Helm chart for the supported values |
 | `pnpm test:deployment` | Needs Docker, Helm, kind and kubectl. Build the image and install it in a new local cluster |
 | `pnpm test:e2e` | Needs Docker. Build, then Playwright. Once: `pnpm playwright install chromium`, or set `PLAYWRIGHT_CHROMIUM_PATH` to an installed Chromium |
@@ -46,6 +47,7 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 - **Public events:** whatever the public sees comes from `publicEvents` in `packages/db`, which also evaluates filters. Never read `events` for it. A new filter field needs its name in `packages/core/src/filter/event-filter.ts`, its meaning in `matching` in `packages/db/src/public-events.ts`, its parameter in `apps/web/src/calendar/event-query.ts` and `view-state.ts`, its field in `filter-bar.tsx` and a line in `docs/architecture.md`.
 - **REST API:** routes are in `apps/web/src/api/api.ts` with their schemas in `schemas.ts`. Throw the errors of `src/server/errors.ts`; `problem.ts` turns them into answers. Test a route in `test/integration/api.test.ts` with `ask`, which checks the answer against the OpenAPI document. What needs a login goes into `editor-routes.ts` with `common`, calls the service function of the administration, and is tested in `api-editors.test.ts`, also without the right and without a token.
 - **Jobs from the website:** use `queue` from `areaPage` or `requireSession`. Send after the transaction, and through `ifPossible` when the request only follows a saved change. A new queue needs its name and data type in `packages/db/src/job-queue.ts`, and the worker creates it in a `start…Jobs` function. The website itself never fetches a feed.
+- **Language model:** open it only with `openEmbedder` from `@calmeleon/ml/embedder`, which switches off the reports of ONNX Runtime to Microsoft, and in the worker only in its own process (`startEmbedProcess`). `@calmeleon/ml` itself does not load it. What the model reads comes from `eventText`.
 - **ICS output:** only through `writeFeed` in `packages/core/src/ics/`. Every change there needs a test that reads the result back with `parseFeed`.
 - **Duplicates:** compare texts only through `comparableText` and `similarity` in `packages/core/src/duplicates/`.
 - Apps reach the database through `openDatabase()` from `@calmeleon/db` and its repositories, one file per model in `packages/db/src/`. Add methods there when a feature needs them. Writes that belong together go into `database.transaction((repositories) => …)`.

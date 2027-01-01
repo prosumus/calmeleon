@@ -12,3 +12,5 @@ packages/db/prisma/contract.*
 next-env.d.ts
 .devcontainer/
 .github/dependabot.yml
+# The language model, downloaded by "pnpm model:fetch"
+packages/ml/model
