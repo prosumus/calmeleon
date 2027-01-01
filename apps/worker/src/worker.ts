@@ -4,6 +4,7 @@ import { PgBoss } from "pg-boss";
 import type { Logger } from "pino";
 
 import { createFeedFetcher, type FetchFeed } from "./feed/fetch-feed.ts";
+import { startOccurrenceJobs } from "./occurrences/occurrence-jobs.ts";
 import { queuePublish, startPublishJobs } from "./publish/publish-jobs.ts";
 import { startSyncJobs } from "./sync/sync-jobs.ts";
 import { createSourceSync } from "./sync/sync-source.ts";
@@ -53,17 +54,20 @@ export async function startWorker({
 
   try {
     await boss.start();
-    const polling = pollingIntervalSeconds === undefined ? {} : { pollingIntervalSeconds };
-    await startPublishJobs({ boss, database, logger, ...polling });
-    await startSyncJobs({
+    const shared = {
       boss,
       database,
-      syncSource: createSourceSync({ database, fetchFeed, logger }),
       logger,
-      onChange: () => queuePublish(boss),
       signal: stopping.signal,
-      ...polling,
+      ...(pollingIntervalSeconds !== undefined && { pollingIntervalSeconds }),
+    };
+    await startPublishJobs(shared);
+    await startSyncJobs({
+      ...shared,
+      syncSource: createSourceSync({ database, fetchFeed, logger }),
+      onChange: () => queuePublish(boss),
     });
+    await startOccurrenceJobs(shared);
   } catch (error) {
     await stop();
     throw error;

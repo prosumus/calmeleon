@@ -21,7 +21,19 @@ export interface TestDatabase {
   url: string;
   /** Adds a user without a login and returns the ID. Outside tests only the login adds users. */
   addUser(user?: { name?: string; role?: "user" | "admin" }): Promise<string>;
+  /** Runs SQL, for data that only another part of the application writes. */
+  execute(sql: string, values?: unknown[]): Promise<void>;
   stop(): Promise<void>;
+}
+
+async function execute(url: string, sql: string, values: unknown[] = []): Promise<void> {
+  const client = new Client({ connectionString: url });
+  await client.connect();
+  try {
+    await client.query(sql, values);
+  } finally {
+    await client.end();
+  }
 }
 
 async function addUser(
@@ -29,17 +41,12 @@ async function addUser(
   { name = "Somebody", role = "user" }: { name?: string; role?: "user" | "admin" } = {},
 ): Promise<string> {
   const id = randomUUID();
-  const client = new Client({ connectionString: url });
-  await client.connect();
-  try {
-    await client.query(
-      `INSERT INTO "User" (id, name, email, role, "createdAt", "updatedAt")
-       VALUES ($1, $2, $3, $4, now(), now())`,
-      [id, name, `${id}@example.org`, role],
-    );
-  } finally {
-    await client.end();
-  }
+  await execute(
+    url,
+    `INSERT INTO "User" (id, name, email, role, "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, $4, now(), now())`,
+    [id, name, `${id}@example.org`, role],
+  );
   return id;
 }
 
@@ -56,5 +63,10 @@ export async function startTestDatabase(): Promise<TestDatabase> {
     await stop();
     throw error;
   }
-  return { url, addUser: (user) => addUser(url, user), stop };
+  return {
+    url,
+    addUser: (user) => addUser(url, user),
+    execute: (sql, values) => execute(url, sql, values),
+    stop,
+  };
 }

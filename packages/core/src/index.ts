@@ -29,7 +29,7 @@ export {
   type KnownEvent,
   type ReceivedEvent,
 } from "./import/plan-import.ts";
-export { rollingWindow } from "./series/rolling-window.ts";
+export { listOccurrences, occurrenceWindow, type Occurrence } from "./series/event-occurrences.ts";
 export { expandSeries, type SeriesWindow } from "./series/expand-series.ts";
 export type { Repeating } from "./series/series.ts";
 export { DEFAULT_TIME_ZONE } from "./time-zone.ts";
@@ -41,6 +41,16 @@ export {
   type FeedProblemCode,
   type ParsedFeed,
 } from "./ics/parsed-feed.ts";
+export {
+  AccessDeniedError,
+  authorize,
+  createAccess,
+  isAllowed,
+  type Access,
+  type Action,
+  type Actor,
+  type ProtectedObject,
+} from "./access/access.ts";
 export type { RuleInput } from "./rules/event-fields.ts";
 export {
   createRuleEngine,

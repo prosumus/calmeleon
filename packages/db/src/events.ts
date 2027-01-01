@@ -1,6 +1,7 @@
 import type { Scalars } from "@prisma/orm-postgres/components/runtime";
 
 import type { Models } from "../prisma/contract.d.ts";
+import { chunks } from "./chunks.ts";
 import type { Queries } from "./client.ts";
 
 /**
@@ -13,9 +14,6 @@ type Generated = "createdAt" | "updatedAt";
 
 /** Everything except the times of the row itself. The caller chooses the ID. */
 export type PublishedEventInput = Omit<PublishedEvent, Generated>;
-
-/** Rows per statement, which limits its size. */
-const BATCH = 500;
 
 export function createEventRepository(db: Queries) {
   const events = db.orm.public.Event;
@@ -46,9 +44,7 @@ export function createEventRepository(db: Queries) {
 
     /** Stores new events. A series must come before its changed occurrences. */
     async createAll(inputs: readonly PublishedEventInput[]): Promise<void> {
-      for (let at = 0; at < inputs.length; at += BATCH) {
-        await events.createAndCount(inputs.slice(at, at + BATCH));
-      }
+      for (const rows of chunks(inputs)) await events.createAndCount(rows);
     },
 
     update: (
@@ -58,11 +54,14 @@ export function createEventRepository(db: Queries) {
 
     /** Takes events back. They keep their ID and their corrections for the case that they return. */
     async withdraw(ids: string[], withdrawnAt: Date): Promise<number> {
-      if (ids.length === 0) return 0;
-      return events
-        .where((event) => event.id.in(ids))
-        .where({ withdrawnAt: null })
-        .updateAndCount({ withdrawnAt });
+      let count = 0;
+      for (const some of chunks(ids)) {
+        count += await events
+          .where((event) => event.id.in(some))
+          .where({ withdrawnAt: null })
+          .updateAndCount({ withdrawnAt });
+      }
+      return count;
     },
 
     /** Deletes withdrawn events that cannot return, because their source events were deleted. */

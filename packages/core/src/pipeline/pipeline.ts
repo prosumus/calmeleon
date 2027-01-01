@@ -37,7 +37,7 @@ export interface PipelineInput {
   units: Iterable<string>;
   ruleSet: RuleSet;
   decisions: readonly Decision[];
-  /** Within it, series are compared date by date. See `rollingWindow`. */
+  /** Within it, series are compared date by date. See `occurrenceWindow`. */
   window: SeriesWindow;
 }
 

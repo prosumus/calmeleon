@@ -230,9 +230,16 @@ test("changed occurrences are events of their series and keep their IDs", async 
   expect(await database.events.get(seriesId!)).toMatchObject({ recurrence, seriesId: null });
   expect(await database.events.get(id!)).toMatchObject({ ...change, seriesId, recurrence: null });
 
+  const days = async (eventId: string | null) =>
+    (await database.eventOccurrences.listByEvent(eventId!)).map(({ startsOn }) => startsOn);
+  expect(await days(seriesId)).toEqual(["2027-04-01", "2027-04-15"]);
+  expect(await days(id)).toEqual(["2027-04-01"]);
+
   expect(await publish()).toMatchObject({ added: [], changed: [], withdrawn: [] });
   await database.sourceEvents.markRemoved([changed.id], now);
   expect(await publish()).toMatchObject({ added: [], changed: [], withdrawn: [id] });
+  expect(await days(seriesId)).toEqual(["2027-04-01", "2027-04-08", "2027-04-15"]);
+  expect(await days(id)).toEqual([]);
   await store(source, "a", change);
   expect(await publish()).toMatchObject({ added: [id], changed: [] });
 });

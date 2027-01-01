@@ -9,15 +9,16 @@ Everything that is built is covered by unit **and** integration tests. A change 
 | End-to-end | The main paths through the UI, plus accessibility checks | Playwright | Every pull request, small set |
 | Deployment | Chart installs, migrations run, health checks pass | `helm lint`, kind | Changes to `deploy/` and releases |
 
-Unit tests stand next to the code as `*.test.ts`, integration tests in `<package>/test/integration/`. Integration tests of `apps/` start the built process, so `pnpm test:integration` builds first. The import boundaries have their own test in `test/boundaries.test.ts`.
+Unit tests stand next to the code as `*.test.ts`, integration tests in `<package>/test/integration/`. Most integration tests of `apps/` start the built process, so `pnpm test:integration` builds first. The import boundaries have their own test in `test/boundaries.test.ts`.
 
 UI texts are covered by `test/ui-texts.test.ts`: it proves that lint refuses hard-coded texts, and that the message file has exactly the keys in use.
 
 ## Rules
 
 - Integration tests use a real PostgreSQL. The database and Prisma are not mocked.
-- `startTestDatabase()` from `@calmeleon/db/testing` starts an empty PostgreSQL 18 in Docker with all migrations applied. Call it once per test file and stop it at the end.
+- `startTestDatabase()` from `@calmeleon/db/testing` starts an empty PostgreSQL 18 in Docker with all migrations applied. Call it once per test file and stop it at the end. Its `execute` runs SQL for data that has no repository method.
 - Tests never call the internet. Feeds come from files in `packages/core/test/fixtures`. `startFeedServer` in `apps/worker/test/feed-server.ts` serves them, or any other answer, on a local port.
+- Logins run against a real OpenID Connect provider on a local port. `startLoginEnvironment` in `apps/web/test/support` starts it together with a database, `Visitor` logs in over HTTP, and `logIn` does so in the end-to-end tests. Nothing about the login is mocked.
 - A bug fix starts with a test that fails because of the bug.
 - Each integration test creates its own data and can run alone.
 - Time is passed in as a parameter, so that tests do not depend on today's date.

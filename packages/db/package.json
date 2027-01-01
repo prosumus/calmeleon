@@ -12,7 +12,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@better-auth/core": "~1.7.32",
     "@calmeleon/core": "workspace:*",
+    "@prisma/orm-better-auth": "~8.0.1",
     "@prisma/orm-family-sql": "~8.0.1",
     "@prisma/orm-framework": "~8.0.1",
     "@prisma/orm-postgres": "~8.0.1",

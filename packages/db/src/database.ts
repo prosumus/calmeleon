@@ -1,8 +1,14 @@
+import { prismaAdapter } from "@prisma/orm-better-auth";
+
 import { createApiTokenRepository, type ApiTokenRepository } from "./api-tokens.ts";
 import { createAuditLogRepository, type AuditLogRepository } from "./audit-log.ts";
 import { createClient, type ClientOptions, type Queries } from "./client.ts";
 import { createEventRepository, type EventRepository } from "./events.ts";
 import { createMatchDecisionRepository, type MatchDecisionRepository } from "./match-decisions.ts";
+import {
+  createEventOccurrenceRepository,
+  type EventOccurrenceRepository,
+} from "./event-occurrences.ts";
 import { createOrgUnitRepository, type OrgUnitRepository } from "./org-units.ts";
 import {
   createPossibleDuplicateRepository,
@@ -27,6 +33,7 @@ export interface Repositories {
   possibleDuplicates: PossibleDuplicateRepository;
   ruleSets: RuleSetRepository;
   syncRuns: SyncRunRepository;
+  eventOccurrences: EventOccurrenceRepository;
   users: UserRepository;
   unitMemberships: UnitMembershipRepository;
   apiTokens: ApiTokenRepository;
@@ -34,6 +41,8 @@ export interface Repositories {
 }
 
 export interface Database extends Repositories {
+  /** Where Better Auth stores users, sessions and logins. Only the login in apps/web uses it. */
+  authAdapter: ReturnType<typeof prismaAdapter>;
   /** Runs all writes of `work` or none. Use the repositories passed in, not the outer ones. */
   transaction<T>(work: (repositories: Repositories) => Promise<T>): Promise<T>;
   /** Waits for running queries and closes all connections. */
@@ -50,6 +59,7 @@ function createRepositories(db: Queries): Repositories {
     possibleDuplicates: createPossibleDuplicateRepository(db),
     ruleSets: createRuleSetRepository(db),
     syncRuns: createSyncRunRepository(db),
+    eventOccurrences: createEventOccurrenceRepository(db),
     users: createUserRepository(db),
     unitMemberships: createUnitMembershipRepository(db),
     apiTokens: createApiTokenRepository(db),
@@ -62,6 +72,7 @@ export function openDatabase(options: ClientOptions): Database {
   const client = createClient(options);
   return {
     ...createRepositories(client),
+    authAdapter: prismaAdapter(client),
     transaction: (work) => client.transaction((tx) => work(createRepositories(tx))),
     close: () => client.close(),
   };

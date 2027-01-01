@@ -1,7 +1,6 @@
-import { AreaPlaceholder, areaMetadata } from "../../../src/admin/area-page.tsx";
+import { areaPage } from "../../../src/admin/area-access.tsx";
+import { areaMetadata, AreaPlaceholder } from "../../../src/admin/area-page.tsx";
 
 export const generateMetadata = areaMetadata("suggestions");
 
-export default function SuggestionsPage() {
-  return <AreaPlaceholder area="suggestions" />;
-}
+export default areaPage("suggestions", () => <AreaPlaceholder area="suggestions" />);

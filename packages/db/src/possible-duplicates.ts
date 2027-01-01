@@ -2,12 +2,11 @@ import type { PossibleDuplicate } from "@calmeleon/core";
 import type { Scalars } from "@prisma/orm-postgres/components/runtime";
 
 import type { Models } from "../prisma/contract.d.ts";
+import { chunks } from "./chunks.ts";
 import type { Queries } from "./client.ts";
 
 /** Two source events that may be the same and wait for an editor. */
 export type StoredPossibleDuplicate = Scalars<Models.public_PossibleDuplicate>;
-
-const BATCH = 500;
 
 const keyOf = ({ firstId, secondId }: PossibleDuplicate) => `${firstId} ${secondId}`;
 
@@ -37,11 +36,10 @@ export function createPossibleDuplicateRepository(db: Queries) {
           await pairs.where({ id }).updateAndCount({ reason, rule, similarity });
         }
       }
-      if (gone.length > 0) await pairs.where((pair) => pair.id.in(gone)).deleteAndCount();
-      const added = [...missing.values()];
-      for (let at = 0; at < added.length; at += BATCH) {
-        await pairs.createAndCount(added.slice(at, at + BATCH));
+      for (const ids of chunks(gone)) {
+        await pairs.where((pair) => pair.id.in(ids)).deleteAndCount();
       }
+      for (const rows of chunks([...missing.values()])) await pairs.createAndCount(rows);
     },
   };
 }

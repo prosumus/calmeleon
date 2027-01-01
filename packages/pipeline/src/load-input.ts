@@ -1,4 +1,4 @@
-import { rollingWindow, unitPaths, type PipelineInput, type RuleSet } from "@calmeleon/core";
+import { occurrenceWindow, unitPaths, type PipelineInput, type RuleSet } from "@calmeleon/core";
 import type { Repositories, StoredSourceEvent } from "@calmeleon/db";
 
 /** What an installation without an active rule set uses: every event is published as it is. */
@@ -43,6 +43,6 @@ export async function loadInput(repositories: Repositories, now: Date): Promise<
       verdict,
       decidedAt: updatedAt.toISOString(),
     })),
-    window: rollingWindow(now.toISOString()),
+    window: occurrenceWindow(now.toISOString()),
   };
 }

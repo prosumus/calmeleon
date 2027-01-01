@@ -4,6 +4,7 @@ export { readDatabaseUrl } from "./database-url.ts";
 export { openDatabase, type Database, type Repositories } from "./database.ts";
 export type { PublishedEvent, PublishedEventInput } from "./events.ts";
 export type { MatchDecision, MatchDecisionInput } from "./match-decisions.ts";
+export type { RepeatingEvent } from "./event-occurrences.ts";
 export { OrgUnitCycleError, type OrgUnit, type OrgUnitInput } from "./org-units.ts";
 export type { StoredPossibleDuplicate } from "./possible-duplicates.ts";
 export type { StoredRuleSet } from "./rule-sets.ts";

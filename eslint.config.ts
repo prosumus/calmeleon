@@ -9,6 +9,7 @@ import tseslint from "typescript-eslint";
 
 /** npm packages that packages/core may use. All of them only compute: no I/O, no clock. */
 const pureLibraries = [
+  "@casl/ability",
   "@marcbachmann/cel-js",
   "fuzzball",
   "ical.js",

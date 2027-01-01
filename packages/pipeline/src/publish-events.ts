@@ -17,6 +17,10 @@ import type {
 
 import { toColumns } from "./event-row.ts";
 import { loadInput, type StoredInput } from "./load-input.ts";
+import { updateOccurrences } from "./update-occurrences.ts";
+
+/** Events whose occurrences are written at once. */
+const OCCURRENCE_BATCH = 500;
 
 export interface PublishSummary {
   /** IDs of events that are new or were withdrawn before. Changed occurrences count as events. */
@@ -63,7 +67,8 @@ export async function publishWithin(
     possibleDuplicates: result.possibleDuplicates.length,
     failures: countFailures(result.failures),
   };
-  for (const event of wanted) {
+  // In the order of their IDs, like everybody who locks several events.
+  for (const event of wanted.toSorted((a, b) => (a.id < b.id ? -1 : 1))) {
     const before = existing.get(event.id);
     if (!before) {
       created.push(event);
@@ -76,7 +81,10 @@ export async function publishWithin(
     await repositories.events.update(event.id, changes);
     (before.withdrawnAt ? summary.added : summary.changed).push(event.id);
   }
-  await repositories.events.createAll(created);
+  // A series has to exist before its changed occurrences.
+  await repositories.events.createAll(
+    created.toSorted((a, b) => Number(a.seriesId !== null) - Number(b.seriesId !== null)),
+  );
 
   for (const { id, withdrawnAt } of existing.values()) {
     if (!withdrawnAt) summary.withdrawn.push(id);
@@ -85,6 +93,16 @@ export async function publishWithin(
   await repositories.sourceEvents.assign(links);
   await repositories.possibleDuplicates.replaceAll(result.possibleDuplicates);
   await repositories.events.deleteForgotten();
+
+  const affected = new Set([...summary.added, ...summary.changed, ...summary.withdrawn]);
+  // A series leaves out the dates of its changed occurrences.
+  for (const { id, seriesId } of [...wanted, ...all]) {
+    if (seriesId && affected.has(id)) affected.add(seriesId);
+  }
+  const ids = [...affected].toSorted();
+  for (let at = 0; at < ids.length; at += OCCURRENCE_BATCH) {
+    await updateOccurrences(repositories, ids.slice(at, at + OCCURRENCE_BATCH), now);
+  }
   return summary;
 }
 

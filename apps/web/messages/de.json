@@ -29,6 +29,18 @@
     "description": "Wählen Sie einen Bereich.",
     "navigation": "Bereiche der Verwaltung",
     "notAvailable": "Dieser Bereich ist noch nicht verfügbar.",
+    "forbidden": "Dieser Bereich ist Admins vorbehalten.",
+    "noRights": "Ihnen ist noch keine Organisation zugeteilt. Ein Admin kann das unter „Benutzer und Rechte“ ändern.",
+    "session": {
+      "title": "Ihre Anmeldung",
+      "user": "Angemeldet als {name}",
+      "logout": "Abmelden"
+    },
+    "actionErrors": {
+      "forbidden": "Dazu fehlt Ihnen das Recht.",
+      "notFound": "Der Eintrag ist nicht mehr vorhanden. Laden Sie die Seite neu.",
+      "invalid": "Bitte prüfen Sie Ihre Eingaben."
+    },
     "groups": {
       "content": "Inhalte",
       "setup": "Einrichtung",
@@ -65,12 +77,74 @@
       },
       "users": {
         "title": "Benutzer und Rechte",
-        "description": "Festlegen, wer welche Organisation bearbeiten darf"
+        "description": "Festlegen, wer welche Organisation bearbeiten darf",
+        "admin": "Admin",
+        "noRights": "Keine Rechte",
+        "rights": {
+          "title": "Organisationen",
+          "description": "Das Recht gilt auch für alle Untereinheiten.",
+          "adminDescription": "Admins dürfen alle Organisationen bearbeiten. Die Zuteilung zählt erst, wenn die Person kein Admin mehr ist.",
+          "empty": "Es ist keine Organisation zugeteilt.",
+          "withdraw": "Entziehen",
+          "withdrawLabel": "{unit} entziehen",
+          "unit": "Organisation",
+          "choose": "Bitte wählen",
+          "grant": "Recht geben",
+          "noUnits": "Es gibt keine weitere Organisation, die Sie zuteilen können."
+        },
+        "role": {
+          "title": "Adminrechte",
+          "description": "Admins dürfen alles bearbeiten, auch Regeln, Benutzer und Rechte.",
+          "own": "Ihre eigenen Adminrechte kann nur ein anderer Admin ändern.",
+          "promote": "Zum Admin machen",
+          "demote": "Adminrechte entziehen"
+        }
       },
       "api-tokens": {
         "title": "API-Schlüssel",
-        "description": "Zugänge für andere Programme verwalten"
+        "description": "Zugänge für andere Programme verwalten",
+        "create": {
+          "title": "Neuer API-Schlüssel",
+          "description": "Ein Schlüssel hat dieselben Rechte wie Sie. Ändern sich Ihre Rechte, ändern sich auch seine.",
+          "name": "Name",
+          "nameHint": "Zum Beispiel das Programm, das ihn verwendet",
+          "validity": "Gültigkeit",
+          "days": "{days, plural, one {# Tag} other {# Tage}}",
+          "unlimited": "Unbegrenzt",
+          "submit": "Erstellen"
+        },
+        "created": {
+          "title": "Ihr neuer API-Schlüssel",
+          "description": "Kopieren Sie ihn jetzt. Er wird nicht noch einmal angezeigt.",
+          "label": "API-Schlüssel"
+        },
+        "list": {
+          "title": "Vorhandene API-Schlüssel",
+          "empty": "Es gibt noch keine API-Schlüssel.",
+          "owner": "Gehört {name}",
+          "createdAt": "Erstellt am {date, date, date}",
+          "expiresAt": "Gültig bis {date, date, date}",
+          "neverExpires": "Unbegrenzt gültig",
+          "lastUsedAt": "Zuletzt verwendet am {date, date, date}",
+          "neverUsed": "Noch nie verwendet",
+          "revoked": "Widerrufen",
+          "expired": "Abgelaufen",
+          "revoke": "Widerrufen",
+          "revokeLabel": "{name} widerrufen"
+        }
       }
+    }
+  },
+  "login": {
+    "title": "Anmelden",
+    "description": "Die Verwaltung ist nur mit Anmeldung zugänglich.",
+    "submit": "Anmelden",
+    "notConfigured": "Die Anmeldung ist auf diesem Server nicht eingerichtet.",
+    "errors": {
+      "failed": "Die Anmeldung hat nicht geklappt. Versuchen Sie es noch einmal.",
+      "unavailable": "Der Anmeldedienst ist gerade nicht erreichbar. Versuchen Sie es später noch einmal.",
+      "email": "Der Anmeldedienst hat keine E-Mail-Adresse übermittelt. Bitte wenden Sie sich an Ihre Administration.",
+      "account": "Zu Ihrer E-Mail-Adresse gibt es schon ein anderes Benutzerkonto. Bitte wenden Sie sich an Ihre Administration."
     }
   }
 }

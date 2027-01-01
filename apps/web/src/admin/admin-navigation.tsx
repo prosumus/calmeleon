@@ -5,9 +5,10 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 
-import { adminAreaPath, adminGroups, isInAdminArea } from "./areas.ts";
+import { adminAreaPath, adminGroups, isAreaOpen, isInAdminArea } from "./areas.ts";
 
-export function AdminNavigation() {
+/** The areas that are open to the user. */
+export function AdminNavigation({ isAdmin }: { isAdmin: boolean }) {
   const t = useTranslations("admin");
   const pathname = usePathname();
   const navigation = useRef<HTMLElement>(null);
@@ -34,17 +35,19 @@ export function AdminNavigation() {
             {t(`groups.${group.id}`)}
           </h2>
           <ul className="flex gap-1 lg:flex-col">
-            {group.areas.map((area) => (
-              <li key={area}>
-                <Link
-                  href={adminAreaPath(area)}
-                  aria-current={isInAdminArea(pathname, area) ? "page" : undefined}
-                  className="flex min-h-11 w-full items-center rounded-xl px-3 whitespace-nowrap no-underline hover:bg-default aria-[current=page]:bg-surface aria-[current=page]:font-semibold aria-[current=page]:shadow-surface"
-                >
-                  {t(`areas.${area}.title`)}
-                </Link>
-              </li>
-            ))}
+            {group.areas
+              .filter((area) => isAreaOpen(area, { isAdmin }))
+              .map((area) => (
+                <li key={area}>
+                  <Link
+                    href={adminAreaPath(area)}
+                    aria-current={isInAdminArea(pathname, area) ? "page" : undefined}
+                    className="flex min-h-11 w-full items-center rounded-xl px-3 whitespace-nowrap no-underline hover:bg-default aria-[current=page]:bg-surface aria-[current=page]:font-semibold aria-[current=page]:shadow-surface"
+                  >
+                    {t(`areas.${area}.title`)}
+                  </Link>
+                </li>
+              ))}
           </ul>
         </section>
       ))}
