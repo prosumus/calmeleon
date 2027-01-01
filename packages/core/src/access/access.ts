@@ -21,7 +21,9 @@ export type ProtectedObject =
   | { type: "User" }
   /** The password itself, which everybody chooses alone. */
   | { type: "Password"; userId: string }
-  | { type: "ApiToken"; userId: string };
+  | { type: "ApiToken"; userId: string }
+  /** The list of all changes. Those of one object are open to everybody who may read it. */
+  | { type: "AuditLog" };
 
 export type Action = "read" | "create" | "update" | "move" | "delete";
 

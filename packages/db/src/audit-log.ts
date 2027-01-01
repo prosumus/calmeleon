@@ -25,6 +25,13 @@ export function createAuditLogRepository(db: Queries) {
       await entries.create(input);
     },
 
+    /** The latest changes to anything, newest first. */
+    listLatest: async (limit: number): Promise<AuditEntry[]> =>
+      await entries
+        .orderBy((entry) => entry.createdAt.desc())
+        .limit(limit)
+        .all(),
+
     /** What happened to one object, oldest first. */
     listByTarget: async (targetType: string, targetId: string): Promise<AuditEntry[]> =>
       await entries

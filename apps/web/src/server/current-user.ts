@@ -8,6 +8,7 @@ import { getRuntime, type Runtime } from "./runtime.ts";
 
 export interface Session extends Identity {
   database: Runtime["database"];
+  queue: Runtime["queue"];
   /** Origin under which people reach the website. */
   appUrl: string;
 }
@@ -21,6 +22,7 @@ export const findSession = cache(async (): Promise<Session | null> => {
     identity && {
       ...identity,
       database: runtime.database,
+      queue: runtime.queue,
       appUrl: runtime.settings.appUrl,
     }
   );

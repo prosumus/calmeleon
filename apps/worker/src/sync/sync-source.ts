@@ -1,9 +1,14 @@
 import { FeedFormatError, parseFeed, planImport } from "@calmeleon/core";
-import type { Database, Source, SyncResult, SyncRun } from "@calmeleon/db";
+import {
+  type Database,
+  maskFeedUrl,
+  type Source,
+  type SyncResult,
+  type SyncRun,
+} from "@calmeleon/db";
 import type { Logger } from "pino";
 
 import { FeedError } from "../feed/feed-error.ts";
-import { maskFeedUrl } from "../feed/feed-url.ts";
 import type { FeedDownload, FetchFeed } from "../feed/fetch-feed.ts";
 import { contentHash } from "./content-hash.ts";
 
@@ -56,7 +61,7 @@ export function createSourceSync({
     } catch (error) {
       run = await database.syncRuns.finish(
         runId,
-        { outcome: "failed", error: describe(error, log) },
+        { outcome: "failed", error: describeError(error, log) },
         now(),
       );
     }
@@ -120,7 +125,7 @@ export function createSourceSync({
 }
 
 /** Text for the run history: a stable code, and a message that never contains the URL. */
-function describe(error: unknown, log: Logger): string {
+export function describeError(error: unknown, log: Logger): string {
   if (error instanceof FeedError || error instanceof FeedFormatError) {
     return `${error.code}: ${error.message}`;
   }
