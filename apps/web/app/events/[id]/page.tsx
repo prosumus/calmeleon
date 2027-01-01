@@ -1,13 +1,17 @@
 import { Link } from "@heroui/react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import type { SearchParams } from "nuqs/server";
 
 import { EventDetails } from "../../../src/calendar/event-details.tsx";
 import { findEvent } from "../../../src/calendar/find-event.ts";
 import { Main } from "../../../src/components/main.tsx";
 import { PageHeader } from "../../../src/components/page-header.tsx";
 
-type Props = PageProps<"/events/[id]">;
+interface Props {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<SearchParams>;
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getTranslations("calendar");
