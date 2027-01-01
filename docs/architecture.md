@@ -50,7 +50,7 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 | Task | Library | Tried |
 |---|---|---|
 | ICS parsing, recurrence, writing | `ical.js` | yes |
-| Downloading feeds: timeouts, redirects | `got` | no |
+| Downloading feeds: timeouts, redirects | `got` | yes |
 | Blocking internal addresses | `request-filtering-agent` | yes, IPv4, IPv6 and `localhost` |
 | REST routes, validation, OpenAPI document | `hono` with `@hono/zod-openapi`, mounted in a Next.js route | yes, outside Next.js |
 | Text similarity | `fuzzball` | yes |
@@ -99,7 +99,7 @@ flowchart LR
   D -->|uncertain| Q[Review list]
 ```
 
-1. **Fetch.** Conditional request (`ETag`, `Last-Modified`) with a timeout and size limit. Unchanged content ends the run.
+1. **Fetch.** Conditional request (`ETag`, `Last-Modified`) with a timeout and size limit. Unchanged content ends the run. Both values are stored only after the run has succeeded; otherwise the next run would skip a file that was never processed. A feed that is not valid UTF-8 is read in the encoding the server names, otherwise as Windows-1252.
 2. **Parse.** ical.js reads the file. A faulty event is logged and skipped; a faulty file fails the run and changes nothing.
 3. **Store.** Each event is saved as delivered, keyed by source, `UID` and `RECURRENCE-ID`, with a content hash. This layer is never edited, except that attendees are dropped.
 4. **Apply rules.** The active rule set filters, normalises and assigns the organiser.
@@ -224,9 +224,9 @@ All ICS links are views of the same cleaned and merged events. Each link has its
 
 ## Security
 
-- **Fetching.** Only `http` and `https`. Private, loopback and link-local addresses are refused after DNS resolution and again on each redirect, on the address actually connected to. Limits: 3 redirects, 30 seconds, 20 MB.
+- **Fetching.** Only `http` and `https`; `webcal` links are fetched over `https`. Private, loopback and link-local addresses are refused after DNS resolution and again on each redirect, on the address actually connected to. Limits: 3 redirects, 30 seconds for everything together, 20 MiB after decompression. All of this is in `createFeedFetcher` in `apps/worker/src/feed/`, and nothing else may fetch a feed.
 - **Event content is untrusted.** Descriptions are shown as text; only `http(s)` links become clickable.
-- **Secrets in URLs.** Some ICS links contain a private token. Source URLs are visible only to people who may edit the source, are masked in logs, and never appear in public output.
+- **Secrets in URLs.** Some ICS links contain a private token. Source URLs are visible only to people who may edit the source, are masked in logs down to the server name (`maskFeedUrl`), are not part of `FeedError` messages, and never appear in public output.
 - **Access.** Rights are checked in the service functions, by one shared permission function built on CASL, not only in the UI. They are read on every request, so a withdrawn right ends at once. An API token has its owner's rights and never more. API tokens are stored as hashes. Changes by editors are written to the audit log.
 
 ## Deployment on Kubernetes

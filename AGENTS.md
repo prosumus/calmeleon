@@ -69,7 +69,7 @@ These are checked by lint where possible; `test/boundaries.test.ts` proves it.
 - Stored source events are never modified after import. Published events are always derived from them plus the editors' corrections, which are stored separately.
 - Editing rights depend on the organisation unit. Every write goes through the shared permission function in the service layer; see [Roles and rights](docs/concept.md#roles-and-rights).
 - Machine learning only suggests. It never merges, assigns or publishes, and no event data goes to an external service.
-- Event content and feed URLs are untrusted input. Fetch feeds only through the guarded fetcher.
+- Event content and feed URLs are untrusted input. Fetch feeds only through `createFeedFetcher` in `apps/worker/src/feed/`, and log their URLs only through `maskFeedUrl`.
 - No personal data, private feed URLs, or host names and values of a real installation in fixtures, logs, issues or commits. This repository is public.
 
 ## Where your training data is probably wrong
