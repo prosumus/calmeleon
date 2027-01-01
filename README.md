@@ -7,7 +7,7 @@ calmeleon collects calendars from ICS links, cleans them up with configurable ru
 - **Merge duplicates**: the same event from several sources is published once.
 - **Publish** the result through any number of ICS links, each with its own filter.
 
-> **Status: early development.** The website shows its German layout and navigation, and the worker starts, but neither has features yet. Downloading ICS files and storing their events is implemented, but not scheduled yet. Progress is tracked in the [issues](https://github.com/prosumus/calmeleon/issues), grouped by [epics](https://github.com/prosumus/calmeleon/issues?q=is%3Aissue%20type%3AEpic).
+> **Status: early development.** The website shows its German layout and navigation without features. The worker downloads the sources on schedule and stores their events, but there is no page yet to add sources or see events. Progress is tracked in the [issues](https://github.com/prosumus/calmeleon/issues), grouped by [epics](https://github.com/prosumus/calmeleon/issues?q=is%3Aissue%20type%3AEpic).
 
 ## Documentation
 
@@ -27,7 +27,7 @@ You need Node.js 26 and [pnpm](https://pnpm.io/installation) 12. The dev contain
 
 ```sh
 pnpm install
-pnpm dev      # website on http://localhost:3000, and the worker
+pnpm dev      # website on http://localhost:3000, and the worker, which needs the database below
 pnpm check    # everything CI checks
 ```
 
@@ -39,7 +39,7 @@ export DATABASE_URL=postgresql://postgres:dev@localhost:5432/postgres
 pnpm db db migrate   # creates or updates the tables
 ```
 
-Web process and worker do not use the database yet. `pnpm db` runs the [Prisma CLI](https://www.prisma.io/docs/cli) for `packages/db`; how to change the data model is described in [AGENTS.md](AGENTS.md#changing-the-data-model).
+The worker reads `DATABASE_URL` when it starts and adds the tables of its job queue. The website does not use the database yet. `pnpm db` runs the [Prisma CLI](https://www.prisma.io/docs/cli) for `packages/db`; how to change the data model is described in [AGENTS.md](AGENTS.md#changing-the-data-model).
 
 The end-to-end tests need a browser once: `pnpm playwright install chromium`.
 

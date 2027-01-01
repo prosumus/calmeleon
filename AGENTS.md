@@ -2,7 +2,7 @@
 
 calmeleon synchronises ICS calendars, applies rules for organisers and duplicates, and publishes the result.
 
-**Status: early development.** The workspace, the UI shell with an empty administration, the data model with its first repositories and an empty worker exist. `createSourceSync` in `apps/worker/src/sync/` fetches one source and stores its events, but nothing calls it yet. Features follow issue by issue.
+**Status: early development.** The workspace, the UI shell with an empty administration, the data model with its first repositories and the worker exist. The worker fetches the sources on schedule and stores their events (`apps/worker/src/sync/`); nothing is made of them yet. Features follow issue by issue.
 
 ## Commands
 
@@ -11,7 +11,7 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 | Command | Does |
 |---|---|
 | `pnpm install` | Install dependencies |
-| `pnpm dev` | Start web (<http://localhost:3000>) and worker, restarting on changes |
+| `pnpm dev` | Start web (<http://localhost:3000>) and worker, restarting on changes. The worker needs `DATABASE_URL` |
 | `pnpm check` | Everything CI checks. Run it once before you push |
 | `pnpm format` | Format code; Markdown is left alone |
 | `pnpm test:unit` | Unit tests. One file: `pnpm vitest run --project unit <path>` |
@@ -33,7 +33,7 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 - A version used by several packages goes into the `catalog` in `pnpm-workspace.yaml`.
 - New CI jobs go into `needs` of `all-checks` in `.github/workflows/ci.yml`; that is the one check `main` requires.
 - Keep Next.js files such as `page.tsx` and `layout.tsx` to composition and put logic into modules with unit tests. Those files and the worker's `main.ts` are not counted in the coverage.
-- Keep `main.ts` of the worker to wiring; logic goes into modules that can be tested.
+- Keep `main.ts` of the worker to wiring; logic goes into modules that can be tested. Background work is a pg-boss job, set up in a `start…Jobs` function that `startWorker` calls. Jobs can run twice after a crash, so they must be repeatable.
 - Apps reach the database through `openDatabase()` from `@calmeleon/db` and its repositories, one file per model in `packages/db/src/`. Add methods there when a feature needs them. Writes that belong together go into `database.transaction((repositories) => …)`.
 
 ## Changing the data model

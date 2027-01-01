@@ -57,3 +57,5 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 49 | 2027-01-01 | Accept `postgres` and `tweetnacl` (Unlicense) | Proposed | The licence puts them in the public domain without conditions; only the Prisma CLI and the tests use them |
 | 50 | 2027-01-01 | `rrule-temporal` for the dates of recurring events | Proposed | With a rule that never matches, such as 30 February, ical.js runs forever and would block the worker; `rrule-temporal` stops, and it calculates with `Temporal` and time zones |
 | 51 | 2027-01-01 | A held run stores nothing, and a confirmation is only valid up to the number of removals the editor saw | Proposed | Storing only the new events would show them twice when a server renames all of them |
+| 52 | 2027-01-01 | The run history decides when a source is due; the job queue only carries out | Proposed | One place to look at, and no schedule per source that could differ from the settings |
+| 53 | 2027-01-01 | The worker creates the tables of pg-boss itself, outside Prisma's migrations | Proposed | They belong to the library, which also updates them |
