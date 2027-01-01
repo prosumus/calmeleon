@@ -83,6 +83,24 @@ export {
 export { unitPaths, type UnitNode } from "./rules/unit-paths.ts";
 export { formatRuleSetYaml, parseRuleSetYaml } from "./rules/yaml.ts";
 export {
+  applyCorrections,
+  hasSourceChanged,
+  isSameValue,
+  withSeriesCorrections,
+  type CorrectableValues,
+  type CorrectedValues,
+  type Correction,
+  type CorrectionField,
+  type UncorrectedEvent,
+  type ZonedEventTime,
+} from "./corrections/corrections.ts";
+export {
+  CORRECTION_LIMITS,
+  correctionField,
+  correctionValues,
+  type CorrectionValues,
+} from "./corrections/correction-values.ts";
+export {
   eventFilterSchema,
   filterClauses,
   filterFields,

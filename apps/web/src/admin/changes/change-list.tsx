@@ -11,19 +11,24 @@ interface ChangeListProps {
 /** Who changed what, as the audit log has it. */
 export function ChangeList({ changes, showTarget = false }: ChangeListProps) {
   const t = useTranslations("admin.changes");
-  const tFields = useTranslations("admin.areas.sources.form");
+  const tSource = useTranslations("admin.areas.sources.form");
+  const tEvent = useTranslations("admin.areas.events.fields");
 
   // The log can have actions and fields that this version does not know (any more).
   const action = (name: string) => {
     const key = `actions.${name}` as "actions.source.created";
     return t.has(key) ? t(key) : name;
   };
-  const fields = ({ entry }: Change) =>
-    entry.action === "source.updated"
-      ? Object.keys((entry.details ?? {}) as object).map((name) =>
-          tFields.has(name as "name") ? tFields(name as "name") : name,
-        )
-      : [];
+  const fields = ({ entry }: Change) => {
+    const names = Object.keys((entry.details ?? {}) as object);
+    if (entry.action === "source.updated") {
+      return names.map((name) => (tSource.has(name as "name") ? tSource(name as "name") : name));
+    }
+    if (entry.targetType === "Event") {
+      return names.map((name) => (tEvent.has(name as "title") ? tEvent(name as "title") : name));
+    }
+    return [];
+  };
 
   if (changes.length === 0) return <p>{t("empty")}</p>;
   return (

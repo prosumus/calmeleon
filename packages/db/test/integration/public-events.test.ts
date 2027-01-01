@@ -71,6 +71,7 @@ async function publish({ from = ["open"], dates, ...changes }: Setup = {}): Prom
     seriesId: null,
     unitId: null,
     withdrawnAt: null,
+    sourceValues: null,
     originId: null,
     ...changes,
   };
