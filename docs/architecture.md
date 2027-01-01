@@ -34,7 +34,8 @@ Versions were checked on 2027-01-01. "Tried" means the packages were installed a
 | `@huggingface/transformers` | 4.4 | yes | Language model for suggestions, on the CPU |
 | Better Auth | 1.7 | no | Login; see the note below |
 | Vitest | 5.1 | yes | See [testing](testing.md) |
-| Testcontainers, Playwright | 12.2, 1.66 | no | See [testing](testing.md) |
+| Playwright | 1.66 | yes | With `@axe-core/playwright` for accessibility |
+| Testcontainers | 12.2 | no | See [testing](testing.md) |
 | ESLint | 10 | yes | With `typescript-eslint` and the Next.js and React Hooks plugins; `eslint-config-next` does not support ESLint 10 |
 | tsdown | 0.23 | yes | Bundles the worker |
 

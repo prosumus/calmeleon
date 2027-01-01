@@ -28,10 +28,12 @@ You need Node.js 26 and [pnpm](https://pnpm.io/installation) 12. The dev contain
 ```sh
 pnpm install
 pnpm dev      # website on http://localhost:3000, and the worker
-pnpm check    # format, lint, types, build, unit and integration tests
+pnpm check    # everything CI checks
 ```
 
-`pnpm test:unit` and `pnpm test:integration` run the tests alone, `pnpm format` formats the code. After `pnpm build`, `pnpm --filter @calmeleon/web start` and `pnpm --filter @calmeleon/worker start` run the production build. `GET /api/health` answers `{"status":"ok"}` while the web process is alive.
+The end-to-end tests need a browser once: `pnpm playwright install chromium`.
+
+`pnpm test:unit`, `pnpm test:integration` and `pnpm test:e2e` run one kind of test, `pnpm format` formats the code. After `pnpm build`, `pnpm --filter @calmeleon/web start` and `pnpm --filter @calmeleon/worker start` run the production build. `GET /api/health` answers `{"status":"ok"}` while the web process is alive.
 
 ## Stack
 
