@@ -332,7 +332,8 @@ model PublishedCalendar {
   @@check(expression: sql`slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'`, name: "PublishedCalendar_slug_format")
 }
 
-// Access. User and Session have the columns Better Auth expects.
+// Access. Better Auth reads and writes User, Session, Account and Verification; their names and
+// columns are the ones it expects.
 enum UserRole {
   @@type("pg/text@1")
   /// Edits only within the units of their memberships.
@@ -350,6 +351,7 @@ model User {
   +Timestamps
 
   sessions           Session[]
+  accounts           Account[]
   apiTokens          ApiToken[]
   memberships        UnitMembership[]  @relation("Member")
   grantedMemberships UnitMembership[]  @relation("Granter")
@@ -383,6 +385,37 @@ model Session {
   ipAddress String?
   userAgent String?
   +Timestamps
+}
+
+/// The identity of a user at the identity provider. Nothing calls the provider on behalf of a
+/// user, so its tokens are never stored and these columns stay empty.
+model Account {
+  id                    Uuid      @id @onCreate(uuid())
+  accountId             String
+  providerId            String
+  userId                Uuid
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  +Timestamps
+
+  @@unique([providerId, accountId])
+}
+
+/// A login that has started but not finished.
+model Verification {
+  id         Uuid     @id @onCreate(uuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  +Timestamps
+
+  @@index([identifier])
 }
 
 /// Only the hash of a token is stored.

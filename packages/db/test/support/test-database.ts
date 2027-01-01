@@ -1,8 +1,10 @@
 import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 import { PostgreSqlContainer } from "@testcontainers/postgresql";
+import { Client } from "pg";
 
 const packageRoot = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -17,7 +19,28 @@ export async function prisma(...args: string[]): Promise<string> {
 
 export interface TestDatabase {
   url: string;
+  /** Adds a user without a login and returns the ID. Outside tests only the login adds users. */
+  addUser(user?: { name?: string; role?: "user" | "admin" }): Promise<string>;
   stop(): Promise<void>;
+}
+
+async function addUser(
+  url: string,
+  { name = "Somebody", role = "user" }: { name?: string; role?: "user" | "admin" } = {},
+): Promise<string> {
+  const id = randomUUID();
+  const client = new Client({ connectionString: url });
+  await client.connect();
+  try {
+    await client.query(
+      `INSERT INTO "User" (id, name, email, role, "createdAt", "updatedAt")
+       VALUES ($1, $2, $3, $4, now(), now())`,
+      [id, name, `${id}@example.org`, role],
+    );
+  } finally {
+    await client.end();
+  }
+  return id;
 }
 
 /** Starts an empty PostgreSQL in Docker and applies all migrations. Stop it after the tests. */
@@ -33,5 +56,5 @@ export async function startTestDatabase(): Promise<TestDatabase> {
     await stop();
     throw error;
   }
-  return { url, stop };
+  return { url, addUser: (user) => addUser(url, user), stop };
 }
