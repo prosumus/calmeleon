@@ -111,6 +111,7 @@ Findings from a trial on 2027-01-01 in a Next.js 16.5 production build with Reac
 - Its controls are replaced by HeroUI's select, input and button, and all labels come from the message file.
 - `all`, `any` and `not` map directly to its data in about 20 lines. Adding, editing and dragging conditions gave the right result.
 - `@react-querybuilder/dnd` needs all three `react-dnd` packages installed to build, even with another drag-and-drop library.
+- Every condition and group needs a stable `id` before it is passed to the library. Without one, a text field loses focus after the first key. The `id` is not saved in the rule document.
 - Do not use `@react-querybuilder/rules-engine`: its own README calls it "in a very early stage of development". The list of rules and their actions is built from HeroUI components instead.
 
 A condition or an assignment can be switched to "custom expression", which shows a text field for CEL. Errors appear while typing.
