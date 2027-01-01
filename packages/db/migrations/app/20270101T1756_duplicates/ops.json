@@ -1,0 +1,473 @@
+[
+  {
+    "id": "table.PossibleDuplicate",
+    "label": "Create table \"PossibleDuplicate\"",
+    "summary": "Creates table \"PossibleDuplicate\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "PossibleDuplicate"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"PossibleDuplicate\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PossibleDuplicate\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"PossibleDuplicate\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"PossibleDuplicate\"",
+        "sql": "CREATE TABLE \"public\".\"PossibleDuplicate\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"firstId\" uuid NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"reason\" text NOT NULL,\n  \"rule\" text NOT NULL,\n  \"secondId\" uuid NOT NULL,\n  \"similarity\" float8 NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"PossibleDuplicate_ordered_pair_00ad6add\" CHECK (\"firstId\" < \"secondId\"),\n  CONSTRAINT \"PossibleDuplicate_reason_check_72e9d15c\" CHECK (\"reason\" IN ('rule', 'numbers', 'dates', 'group'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"PossibleDuplicate\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"PossibleDuplicate\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"PossibleDuplicate\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.Event.originId",
+    "label": "Add column \"originId\" to \"Event\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "originId",
+        "table": "Event"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"originId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Event",
+          "originId"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"originId\" on \"Event\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"originId\"",
+        "sql": "ALTER TABLE \"public\".\"Event\" ADD COLUMN \"originId\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"originId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Event",
+          "originId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"originId\" on \"Event\""
+        }
+      },
+      {
+        "description": "verify column \"originId\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Event",
+          "originId",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Event.withdrawnAt",
+    "label": "Add column \"withdrawnAt\" to \"Event\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "withdrawnAt",
+        "table": "Event"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"withdrawnAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Event",
+          "withdrawnAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"withdrawnAt\" on \"Event\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"withdrawnAt\"",
+        "sql": "ALTER TABLE \"public\".\"Event\" ADD COLUMN \"withdrawnAt\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"withdrawnAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Event",
+          "withdrawnAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"withdrawnAt\" on \"Event\""
+        }
+      },
+      {
+        "description": "verify column \"withdrawnAt\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Event",
+          "withdrawnAt",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.PossibleDuplicate.PossibleDuplicate_firstId_secondId_key",
+    "label": "Add unique constraint on \"PossibleDuplicate\" (firstId, secondId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "PossibleDuplicate_firstId_secondId_key",
+        "table": "PossibleDuplicate"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"PossibleDuplicate_firstId_secondId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PossibleDuplicate_firstId_secondId_key",
+          "public",
+          "\"public\".\"PossibleDuplicate\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"PossibleDuplicate_firstId_secondId_key\" on \"PossibleDuplicate\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"PossibleDuplicate_firstId_secondId_key\"",
+        "sql": "ALTER TABLE \"public\".\"PossibleDuplicate\" ADD CONSTRAINT \"PossibleDuplicate_firstId_secondId_key\" UNIQUE (\"firstId\", \"secondId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"PossibleDuplicate_firstId_secondId_key\" exists on (firstId, secondId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "PossibleDuplicate_firstId_secondId_key",
+          "public",
+          "\"public\".\"PossibleDuplicate\"",
+          "u",
+          "[\"firstId\",\"secondId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Event.Event_originId_idx_9130075c",
+    "label": "Create index \"Event_originId_idx_9130075c\" on \"Event\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Event_originId_idx_9130075c",
+        "table": "Event"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Event_originId_idx_9130075c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Event_originId_idx_9130075c\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Event_originId_idx_9130075c\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Event_originId_idx_9130075c\"",
+        "sql": "CREATE INDEX \"Event_originId_idx_9130075c\" ON \"public\".\"Event\" (\"originId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Event_originId_idx_9130075c\" exists on \"Event\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Event_originId_idx_9130075c\"",
+          "i",
+          "I",
+          "\"public\".\"Event\"",
+          "btree",
+          "[\"originId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.PossibleDuplicate.PossibleDuplicate_secondId_idx_24913490",
+    "label": "Create index \"PossibleDuplicate_secondId_idx_24913490\" on \"PossibleDuplicate\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "PossibleDuplicate_secondId_idx_24913490",
+        "table": "PossibleDuplicate"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"PossibleDuplicate_secondId_idx_24913490\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"PossibleDuplicate_secondId_idx_24913490\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"PossibleDuplicate_secondId_idx_24913490\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"PossibleDuplicate_secondId_idx_24913490\"",
+        "sql": "CREATE INDEX \"PossibleDuplicate_secondId_idx_24913490\" ON \"public\".\"PossibleDuplicate\" (\"secondId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"PossibleDuplicate_secondId_idx_24913490\" exists on \"PossibleDuplicate\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"PossibleDuplicate_secondId_idx_24913490\"",
+          "i",
+          "I",
+          "\"public\".\"PossibleDuplicate\"",
+          "btree",
+          "[\"secondId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Event.Event_originId_fkey",
+    "label": "Add foreign key \"Event_originId_fkey\" on \"Event\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Event_originId_fkey",
+        "table": "Event"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Event_originId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Event_originId_fkey",
+          "public",
+          "\"public\".\"Event\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Event_originId_fkey\" on \"Event\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Event_originId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Event\"\nADD CONSTRAINT \"Event_originId_fkey\"\nFOREIGN KEY (\"originId\")\nREFERENCES \"public\".\"SourceEvent\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Event_originId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Event_originId_fkey",
+          "public",
+          "\"public\".\"Event\"",
+          "f",
+          "[\"originId\"]",
+          "\"public\".\"SourceEvent\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.PossibleDuplicate.PossibleDuplicate_secondId_fkey",
+    "label": "Add foreign key \"PossibleDuplicate_secondId_fkey\" on \"PossibleDuplicate\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "PossibleDuplicate_secondId_fkey",
+        "table": "PossibleDuplicate"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"PossibleDuplicate_secondId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PossibleDuplicate_secondId_fkey",
+          "public",
+          "\"public\".\"PossibleDuplicate\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"PossibleDuplicate_secondId_fkey\" on \"PossibleDuplicate\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"PossibleDuplicate_secondId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"PossibleDuplicate\"\nADD CONSTRAINT \"PossibleDuplicate_secondId_fkey\"\nFOREIGN KEY (\"secondId\")\nREFERENCES \"public\".\"SourceEvent\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"PossibleDuplicate_secondId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "PossibleDuplicate_secondId_fkey",
+          "public",
+          "\"public\".\"PossibleDuplicate\"",
+          "f",
+          "[\"secondId\"]",
+          "\"public\".\"SourceEvent\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.PossibleDuplicate.PossibleDuplicate_firstId_fkey",
+    "label": "Add foreign key \"PossibleDuplicate_firstId_fkey\" on \"PossibleDuplicate\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "PossibleDuplicate_firstId_fkey",
+        "table": "PossibleDuplicate"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"PossibleDuplicate_firstId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "PossibleDuplicate_firstId_fkey",
+          "public",
+          "\"public\".\"PossibleDuplicate\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"PossibleDuplicate_firstId_fkey\" on \"PossibleDuplicate\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"PossibleDuplicate_firstId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"PossibleDuplicate\"\nADD CONSTRAINT \"PossibleDuplicate_firstId_fkey\"\nFOREIGN KEY (\"firstId\")\nREFERENCES \"public\".\"SourceEvent\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"PossibleDuplicate_firstId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "PossibleDuplicate_firstId_fkey",
+          "public",
+          "\"public\".\"PossibleDuplicate\"",
+          "f",
+          "[\"firstId\"]",
+          "\"public\".\"SourceEvent\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

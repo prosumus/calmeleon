@@ -1,0 +1,90 @@
+import {
+  findDuplicates,
+  type Decision,
+  type PossibleDuplicate,
+} from "../duplicates/find-duplicates.ts";
+import type { SourceEvent } from "../events/source-event.ts";
+import { createRuleEngine, type RuleFailure, type RuleRef } from "../rules/engine.ts";
+import type { RuleSet } from "../rules/rule-set.ts";
+import { mergeItems, type DerivedEvent } from "./merge.ts";
+import { toCandidate, toItems, type DatesOf } from "./series-items.ts";
+
+export interface PipelineSource {
+  slug: string;
+  /** In a merged event, the source with the higher number wins. */
+  priority: number;
+  timeZone: string;
+  /** Path of the unit for events that no rule assigns. */
+  defaultUnit: string | null;
+  /** Whether publishing its events is allowed. */
+  publishable: boolean;
+}
+
+export interface PipelineEvent {
+  /** ID of the stored source event. */
+  id: string;
+  /** `slug` of its source. */
+  source: string;
+  event: SourceEvent;
+}
+
+export interface PipelineInput {
+  sources: readonly PipelineSource[];
+  /** All events that are present in their sources. */
+  events: readonly PipelineEvent[];
+  /** Paths of all units. */
+  units: Iterable<string>;
+  ruleSet: RuleSet;
+  decisions: readonly Decision[];
+  /** Starts of an event or of all occurrences of a series, within the rolling window. */
+  datesOf: DatesOf;
+}
+
+export interface PipelineResult {
+  events: DerivedEvent[];
+  possibleDuplicates: PossibleDuplicate[];
+  /** Source events that a filter rule removed. */
+  dropped: { sourceEventId: string; rule: RuleRef }[];
+  /** Rules that could not be used for an event. */
+  failures: ({ sourceEventId: string } & RuleFailure)[];
+}
+
+/**
+ * Makes the events to publish out of everything that is stored: applies the rules, finds
+ * duplicates and merges them. Saves nothing, so a preview can use it too. The order of the sources
+ * and events makes no difference.
+ */
+export function runPipeline(input: PipelineInput): PipelineResult {
+  const { ruleSet, decisions, datesOf } = input;
+  const sources = new Map(input.sources.map((source) => [source.slug, source]));
+  const engine = createRuleEngine(ruleSet, {
+    units: input.units,
+    defaultUnits: new Map(
+      input.sources.flatMap(({ slug, defaultUnit }) => (defaultUnit ? [[slug, defaultUnit]] : [])),
+    ),
+  });
+
+  const ruled = input.events.map((stored) => {
+    const source = sources.get(stored.source);
+    if (!source) throw new Error(`The source of the event ${stored.id} is missing`);
+    const outcome = engine.apply({ event: stored.event, source: stored.source });
+    return { input: stored, source, outcome };
+  });
+
+  const items = new Map(toItems(ruled).map((item) => [item.main.input.id, item]));
+  const { groups, possible } = findDuplicates(
+    Array.from(items.values(), (item) => toCandidate(item, datesOf)),
+    ruleSet.duplicates ?? [],
+    decisions,
+  );
+  return {
+    events: groups.map((group) => mergeItems(group.map(({ id }) => items.get(id)!))),
+    possibleDuplicates: possible,
+    dropped: ruled.flatMap(({ input: { id }, outcome: { droppedBy } }) =>
+      droppedBy ? [{ sourceEventId: id, rule: droppedBy }] : [],
+    ),
+    failures: ruled.flatMap(({ input: { id }, outcome }) =>
+      outcome.failures.map((failure) => ({ sourceEventId: id, ...failure })),
+    ),
+  };
+}

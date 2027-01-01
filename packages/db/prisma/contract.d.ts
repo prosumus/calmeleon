@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'9f641ca8307042ce892737696dc26e08b11b3bcf3eb8737e53f91a021dd95550'>;
+  StorageHashBase<'011df751c0f88fdc428a92f79786f4a4e69f40e3dbcb9ac896ad3d02ed3252b3'>;
 export type ExecutionHash =
-  ExecutionHashBase<'ee37af81360bcf20ffd00fafad8e37beaef29976137529f062a37bbf16b42a5d'>;
+  ExecutionHashBase<'b72b53f6e04f969f03b900aa332e85e3264ab719caa73d9b2343cb907e37511a'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -309,6 +309,12 @@ type FieldTypeOverrides = {
           readonly input: 'same' | 'different';
         };
       };
+      readonly PossibleDuplicate: {
+        readonly reason: {
+          readonly output: 'rule' | 'numbers' | 'dates' | 'group';
+          readonly input: 'rule' | 'numbers' | 'dates' | 'group';
+        };
+      };
       readonly RuleSet: {
         readonly status: {
           readonly output: 'draft' | 'active' | 'archived';
@@ -369,6 +375,12 @@ type ColumnTypeOverrides = {
       readonly verdict: {
         readonly output: 'same' | 'different';
         readonly input: 'same' | 'different';
+      };
+    };
+    readonly PossibleDuplicate: {
+      readonly reason: {
+        readonly output: 'rule' | 'numbers' | 'dates' | 'group';
+        readonly input: 'rule' | 'numbers' | 'dates' | 'group';
       };
     };
     readonly RuleSet: {
@@ -465,6 +477,7 @@ export namespace Models {
     id: FieldOutputTypes['public']['Event']['id'];
     location: FieldOutputTypes['public']['Event']['location'];
     organizerName: FieldOutputTypes['public']['Event']['organizerName'];
+    originId: FieldOutputTypes['public']['Event']['originId'];
     recurrence: FieldOutputTypes['public']['Event']['recurrence'];
     recurrenceId: FieldOutputTypes['public']['Event']['recurrenceId'];
     seriesId: FieldOutputTypes['public']['Event']['seriesId'];
@@ -477,10 +490,12 @@ export namespace Models {
     updatedAt: FieldOutputTypes['public']['Event']['updatedAt'];
     url: FieldOutputTypes['public']['Event']['url'];
     visibility: FieldOutputTypes['public']['Event']['visibility'];
+    withdrawnAt: FieldOutputTypes['public']['Event']['withdrawnAt'];
     corrections: public_EventCorrection[];
     embeddings: public_EventEmbedding[];
     exceptions: public_Event[];
     occurrences: public_EventOccurrence[];
+    origin: public_SourceEvent | null;
     series: public_Event | null;
     sourceEvents: public_SourceEvent[];
     suggestions: public_Suggestion[];
@@ -490,6 +505,7 @@ export namespace Models {
       | 'embeddings'
       | 'exceptions'
       | 'occurrences'
+      | 'origin'
       | 'series'
       | 'sourceEvents'
       | 'suggestions'
@@ -565,6 +581,19 @@ export namespace Models {
       | 'ownedSources'
       | 'parent';
   };
+  export type public_PossibleDuplicate = {
+    createdAt: FieldOutputTypes['public']['PossibleDuplicate']['createdAt'];
+    firstId: FieldOutputTypes['public']['PossibleDuplicate']['firstId'];
+    id: FieldOutputTypes['public']['PossibleDuplicate']['id'];
+    reason: FieldOutputTypes['public']['PossibleDuplicate']['reason'];
+    rule: FieldOutputTypes['public']['PossibleDuplicate']['rule'];
+    secondId: FieldOutputTypes['public']['PossibleDuplicate']['secondId'];
+    similarity: FieldOutputTypes['public']['PossibleDuplicate']['similarity'];
+    updatedAt: FieldOutputTypes['public']['PossibleDuplicate']['updatedAt'];
+    first: public_SourceEvent;
+    second: public_SourceEvent;
+    readonly [RelationKeys]?: 'first' | 'second';
+  };
   export type public_PublishedCalendar = {
     createdAt: FieldOutputTypes['public']['PublishedCalendar']['createdAt'];
     enabled: FieldOutputTypes['public']['PublishedCalendar']['enabled'];
@@ -638,8 +667,18 @@ export namespace Models {
     decisionsAsFirst: public_MatchDecision[];
     decisionsAsSecond: public_MatchDecision[];
     event: public_Event | null;
+    originOf: public_Event[];
+    possibleAsFirst: public_PossibleDuplicate[];
+    possibleAsSecond: public_PossibleDuplicate[];
     source: public_Source;
-    readonly [RelationKeys]?: 'decisionsAsFirst' | 'decisionsAsSecond' | 'event' | 'source';
+    readonly [RelationKeys]?:
+      | 'decisionsAsFirst'
+      | 'decisionsAsSecond'
+      | 'event'
+      | 'originOf'
+      | 'possibleAsFirst'
+      | 'possibleAsSecond'
+      | 'source';
   };
   export type public_Suggestion = {
     basedOn: FieldOutputTypes['public']['Suggestion']['basedOn'];
@@ -738,6 +777,7 @@ export declare const models: {
     EventOccurrence: Models.public_EventOccurrence;
     MatchDecision: Models.public_MatchDecision;
     OrgUnit: Models.public_OrgUnit;
+    PossibleDuplicate: Models.public_PossibleDuplicate;
     PublishedCalendar: Models.public_PublishedCalendar;
     RuleSet: Models.public_RuleSet;
     Session: Models.public_Session;
@@ -1111,6 +1151,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly originId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly recurrence: {
                   readonly dataType: 'pg/jsonb';
                   readonly codecId: 'pg/jsonb@1';
@@ -1193,10 +1239,23 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
+                readonly withdrawnAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [{ readonly columns: readonly ['seriesId', 'recurrenceId'] }];
               indexes: readonly [
+                {
+                  readonly name: 'Event_originId_idx_9130075c';
+                  readonly prefix: 'Event_originId_idx';
+                  readonly columns: readonly ['originId'];
+                  readonly unique: false;
+                },
                 {
                   readonly name: 'Event_startsAt_idx_5ff0df68';
                   readonly prefix: 'Event_startsAt_idx';
@@ -1211,6 +1270,18 @@ type ContractBase = Omit<
                 },
               ];
               foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Event';
+                    readonly columns: readonly ['originId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'SourceEvent';
+                    readonly columns: readonly ['id'];
+                  };
+                },
                 {
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
@@ -1628,6 +1699,96 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'OrgUnit';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly PossibleDuplicate: {
+              columns: {
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly firstId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly reason: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly rule: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly secondId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly similarity: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['firstId', 'secondId'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'PossibleDuplicate_secondId_idx_24913490';
+                  readonly prefix: 'PossibleDuplicate_secondId_idx';
+                  readonly columns: readonly ['secondId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'PossibleDuplicate';
+                    readonly columns: readonly ['secondId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'SourceEvent';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'PossibleDuplicate';
+                    readonly columns: readonly ['firstId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'SourceEvent';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -2625,6 +2786,10 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['same', 'different'];
             };
+            readonly PossibleDuplicateReason: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['rule', 'numbers', 'dates', 'group'];
+            };
             readonly RuleSetStatus: {
               readonly kind: 'valueSet';
               readonly values: readonly ['draft', 'active', 'archived'];
@@ -2677,6 +2842,10 @@ type ContractBase = Omit<
       readonly model: 'MatchDecision';
     };
     readonly OrgUnit: { readonly namespace: 'public' & NamespaceId; readonly model: 'OrgUnit' };
+    readonly PossibleDuplicate: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'PossibleDuplicate';
+    };
     readonly PublishedCalendar: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'PublishedCalendar';
@@ -3002,6 +3171,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly originId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
               readonly recurrence: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/jsonb@1' };
@@ -3058,6 +3231,14 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly withdrawnAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
             };
             readonly relations: {
               readonly corrections: {
@@ -3102,6 +3283,18 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['id'];
                   readonly targetFields: readonly ['eventId'];
+                };
+              };
+              readonly origin: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'SourceEvent';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['originId'];
+                  readonly targetFields: readonly ['id'];
                 };
               };
               readonly series: {
@@ -3164,6 +3357,7 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly location: { readonly column: 'location' };
                 readonly organizerName: { readonly column: 'organizerName' };
+                readonly originId: { readonly column: 'originId' };
                 readonly recurrence: { readonly column: 'recurrence' };
                 readonly recurrenceId: { readonly column: 'recurrenceId' };
                 readonly seriesId: { readonly column: 'seriesId' };
@@ -3176,6 +3370,7 @@ type ContractBase = Omit<
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly url: { readonly column: 'url' };
                 readonly visibility: { readonly column: 'visibility' };
+                readonly withdrawnAt: { readonly column: 'withdrawnAt' };
               };
             };
           };
@@ -3602,6 +3797,90 @@ type ContractBase = Omit<
                 readonly name: { readonly column: 'name' };
                 readonly parentId: { readonly column: 'parentId' };
                 readonly slug: { readonly column: 'slug' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly PossibleDuplicate: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly firstId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly reason: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly rule: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly secondId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly similarity: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly first: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'SourceEvent';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['firstId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly second: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'SourceEvent';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['secondId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'PossibleDuplicate';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly firstId: { readonly column: 'firstId' };
+                readonly id: { readonly column: 'id' };
+                readonly reason: { readonly column: 'reason' };
+                readonly rule: { readonly column: 'rule' };
+                readonly secondId: { readonly column: 'secondId' };
+                readonly similarity: { readonly column: 'similarity' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
               };
             };
@@ -4057,6 +4336,39 @@ type ContractBase = Omit<
                 readonly on: {
                   readonly localFields: readonly ['eventId'];
                   readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly originOf: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Event';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['originId'];
+                };
+              };
+              readonly possibleAsFirst: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PossibleDuplicate';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['firstId'];
+                };
+              };
+              readonly possibleAsSecond: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PossibleDuplicate';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['secondId'];
                 };
               };
               readonly source: {
@@ -4611,6 +4923,15 @@ type ContractBase = Omit<
               { readonly name: 'Different'; readonly value: 'different' },
             ];
           };
+          readonly PossibleDuplicateReason: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'Rule'; readonly value: 'rule' },
+              { readonly name: 'Numbers'; readonly value: 'numbers' },
+              { readonly name: 'Dates'; readonly value: 'dates' },
+              { readonly name: 'Group'; readonly value: 'group' },
+            ];
+          };
           readonly RuleSetStatus: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -4667,6 +4988,12 @@ type ContractBase = Omit<
           readonly MatchVerdict: readonly [
             { readonly name: 'Same'; readonly value: 'same' },
             { readonly name: 'Different'; readonly value: 'different' },
+          ];
+          readonly PossibleDuplicateReason: readonly [
+            { readonly name: 'Rule'; readonly value: 'rule' },
+            { readonly name: 'Numbers'; readonly value: 'numbers' },
+            { readonly name: 'Dates'; readonly value: 'dates' },
+            { readonly name: 'Group'; readonly value: 'group' },
           ];
           readonly RuleSetStatus: readonly [
             { readonly name: 'Draft'; readonly value: 'draft' },
@@ -5011,6 +5338,43 @@ type ContractBase = Omit<
           };
           readonly ref: {
             readonly entry: 'OrgUnit';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'PossibleDuplicate';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'PossibleDuplicate';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'PossibleDuplicate';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
           };

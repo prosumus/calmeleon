@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@marcbachmann/cel-js": "^8.0.1",
+    "fuzzball": "^2.2.6",
     "ical.js": "^2.2.1",
     "re2js": "^2.13.1",
     "rrule-temporal": "^2.4.0",

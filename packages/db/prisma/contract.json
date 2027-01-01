@@ -40,6 +40,10 @@
       "model": "OrgUnit",
       "namespace": "public"
     },
+    "PossibleDuplicate": {
+      "model": "PossibleDuplicate",
+      "namespace": "public"
+    },
     "PublishedCalendar": {
       "model": "PublishedCalendar",
       "namespace": "public"
@@ -129,6 +133,27 @@
               {
                 "name": "Different",
                 "value": "different"
+              }
+            ]
+          },
+          "PossibleDuplicateReason": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "Rule",
+                "value": "rule"
+              },
+              {
+                "name": "Numbers",
+                "value": "numbers"
+              },
+              {
+                "name": "Dates",
+                "value": "dates"
+              },
+              {
+                "name": "Group",
+                "value": "group"
               }
             ]
           },
@@ -701,6 +726,13 @@
                   "kind": "scalar"
                 }
               },
+              "originId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
               "recurrence": {
                 "nullable": true,
                 "type": {
@@ -802,6 +834,16 @@
                   "namespaceId": "public",
                   "plane": "domain"
                 }
+              },
+              "withdrawnAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
               }
             },
             "relations": {
@@ -862,6 +904,22 @@
                 },
                 "to": {
                   "model": "EventOccurrence",
+                  "namespace": "public"
+                }
+              },
+              "origin": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "originId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "SourceEvent",
                   "namespace": "public"
                 }
               },
@@ -957,6 +1015,9 @@
                 "organizerName": {
                   "column": "organizerName"
                 },
+                "originId": {
+                  "column": "originId"
+                },
                 "recurrence": {
                   "column": "recurrence"
                 },
@@ -992,6 +1053,9 @@
                 },
                 "visibility": {
                   "column": "visibility"
+                },
+                "withdrawnAt": {
+                  "column": "withdrawnAt"
                 }
               },
               "namespaceId": "public",
@@ -1653,6 +1717,142 @@
               },
               "namespaceId": "public",
               "table": "OrgUnit"
+            }
+          },
+          "PossibleDuplicate": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "firstId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "reason": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PossibleDuplicateReason",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "rule": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "secondId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "similarity": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/float8@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {
+              "first": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "firstId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "SourceEvent",
+                  "namespace": "public"
+                }
+              },
+              "second": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "secondId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "SourceEvent",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "firstId": {
+                  "column": "firstId"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "reason": {
+                  "column": "reason"
+                },
+                "rule": {
+                  "column": "rule"
+                },
+                "secondId": {
+                  "column": "secondId"
+                },
+                "similarity": {
+                  "column": "similarity"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "PossibleDuplicate"
             }
           },
           "PublishedCalendar": {
@@ -2372,6 +2572,51 @@
                 },
                 "to": {
                   "model": "Event",
+                  "namespace": "public"
+                }
+              },
+              "originOf": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "originId"
+                  ]
+                },
+                "to": {
+                  "model": "Event",
+                  "namespace": "public"
+                }
+              },
+              "possibleAsFirst": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "firstId"
+                  ]
+                },
+                "to": {
+                  "model": "PossibleDuplicate",
+                  "namespace": "public"
+                }
+              },
+              "possibleAsSecond": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "secondId"
+                  ]
+                },
+                "to": {
+                  "model": "PossibleDuplicate",
                   "namespace": "public"
                 }
               },
@@ -3662,6 +3907,11 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "originId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
                 "recurrence": {
                   "codecId": "pg/jsonb@1",
                   "dataType": "pg/jsonb",
@@ -3747,9 +3997,37 @@
                     "namespaceId": "public",
                     "plane": "storage"
                   }
+                },
+                "withdrawnAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
                 }
               },
               "foreignKeys": [
+                {
+                  "index": {
+                    "name": "Event_originId_idx_9130075c"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "originId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Event"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SourceEvent"
+                  }
+                },
                 {
                   "index": {
                     "name": "Event_unitId_idx_be785412"
@@ -3789,6 +4067,14 @@
                 }
               ],
               "indexes": [
+                {
+                  "columns": [
+                    "originId"
+                  ],
+                  "name": "Event_originId_idx_9130075c",
+                  "prefix": "Event_originId_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "startsAt"
@@ -4361,6 +4647,136 @@
                   "columns": [
                     "parentId",
                     "slug"
+                  ]
+                }
+              ]
+            },
+            "PossibleDuplicate": {
+              "checks": [
+                {
+                  "expression": "\"firstId\" < \"secondId\"",
+                  "name": "PossibleDuplicate_ordered_pair_00ad6add",
+                  "prefix": "PossibleDuplicate_ordered_pair"
+                },
+                {
+                  "expression": "\"reason\" IN ('rule', 'numbers', 'dates', 'group')",
+                  "name": "PossibleDuplicate_reason_check_72e9d15c",
+                  "prefix": "PossibleDuplicate_reason_check"
+                }
+              ],
+              "columns": {
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "firstId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "reason": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PossibleDuplicateReason",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "rule": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "secondId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "similarity": {
+                  "codecId": "pg/float8@1",
+                  "dataType": "pg/float8",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "PossibleDuplicate_secondId_idx_24913490"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "secondId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PossibleDuplicate"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SourceEvent"
+                  }
+                },
+                {
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "firstId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "PossibleDuplicate"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "SourceEvent"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "secondId"
+                  ],
+                  "name": "PossibleDuplicate_secondId_idx_24913490",
+                  "prefix": "PossibleDuplicate_secondId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "firstId",
+                    "secondId"
                   ]
                 }
               ]
@@ -5631,6 +6047,15 @@
                 "different"
               ]
             },
+            "PossibleDuplicateReason": {
+              "kind": "valueSet",
+              "values": [
+                "rule",
+                "numbers",
+                "dates",
+                "group"
+              ]
+            },
             "RuleSetStatus": {
               "kind": "valueSet",
               "values": [
@@ -5678,10 +6103,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9f641ca8307042ce892737696dc26e08b11b3bcf3eb8737e53f91a021dd95550"
+    "storageHash": "011df751c0f88fdc428a92f79786f4a4e69f40e3dbcb9ac896ad3d02ed3252b3"
   },
   "execution": {
-    "executionHash": "ee37af81360bcf20ffd00fafad8e37beaef29976137529f062a37bbf16b42a5d",
+    "executionHash": "b72b53f6e04f969f03b900aa332e85e3264ab719caa73d9b2343cb907e37511a",
     "mutations": {
       "defaults": [
         {
@@ -6038,6 +6463,52 @@
           },
           "ref": {
             "entry": "OrgUnit",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "PossibleDuplicate",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "PossibleDuplicate",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "PossibleDuplicate",
             "field": "updatedAt",
             "namespace": "public"
           }
