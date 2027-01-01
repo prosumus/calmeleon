@@ -1,6 +1,6 @@
 # Rules
 
-A rule set is one YAML document with four sections, applied in this order: `filter`, `transform`, `organiser`, `duplicates`. This is the planned format; it is not implemented yet.
+Rules are edited graphically. Behind the editor, a rule set is one document with four sections, applied in this order: `filter`, `transform`, `organiser`, `duplicates`. It is shown here as YAML, which is also the import and export format. Nothing here is implemented yet.
 
 ```yaml
 version: 1
@@ -72,6 +72,26 @@ Within one source, `UID` plus `RECURRENCE-ID` identifies an event. Across source
 - `numbers: equal` requires the same words containing digits in both texts. Without it, "Deutschkurs A1" and "Deutschkurs B1" reach 0.93 and would be merged if they start at the same time in the same place. Every `merge` rule that uses title similarity must set it; validation enforces this. The values above are starting points, to be set against real feeds.
 
 In a merged event each field comes from the source with the highest priority that has a value. The event page names all its sources.
+
+## Graphical editor
+
+Each rule is shown as "if these conditions apply, then do this", and rules can be put in order. The editor only reads and writes the document above. The engine, versions and preview do not depend on it, so the choice of library can change without touching existing rules.
+
+**The library is still open**, between React Query Builder and Blockly. Design proposals for both are being compared. Both were tried on 2027-01-01 in a Next.js 16.5 production build with React 19:
+
+| | React Query Builder 8.29 | Blockly 13.5 |
+|---|---|---|
+| Style | Form with nested condition groups | Puzzle blocks on a canvas |
+| Licence | MIT | Apache-2.0 |
+| Works with the stack | Yes | Yes, but only when loaded in the browser (`ssr: false`) |
+| HeroUI controls | Yes, mapped to HeroUI's select, input and button | No, draws its own interface |
+| German texts | Passed in with the other UI texts | Own German language file, plus our block texts |
+| Our format | `all`, `any` and `not` map directly in about 20 lines; adding, editing and dragging conditions gave the right result | Needs a translation from its block format; not tried |
+| Watch out for | `@react-querybuilder/dnd` needs all three `react-dnd` packages installed to build, even with another drag-and-drop library | About 650 KB of script before compression |
+
+Do not use `@react-querybuilder/rules-engine`: its own README calls it "in a very early stage of development". The list of rules and their actions is built from HeroUI components instead.
+
+The `duplicates` section compares two events instead of describing one, so it gets a small form of its own with either library.
 
 ## Changing rules
 

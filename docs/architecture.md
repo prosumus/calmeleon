@@ -56,7 +56,8 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 | Jobs, schedules, retries | `pg-boss` | yes |
 | Language model | `@huggingface/transformers` | yes |
 | Calendar month view | `@fullcalendar/react` | no |
-| Forms, filter state in the URL, YAML editor | `react-hook-form`, `nuqs`, `@uiw/react-codemirror` | no |
+| Graphical rule editor | open: `react-querybuilder` or `blockly`, see [rules](rules.md#graphical-editor) | yes, both |
+| Forms, filter state in the URL | `react-hook-form`, `nuqs` | no |
 | Logs, metrics | `pino`, `@prometheus-io/client` | no |
 | Import boundaries between packages | `eslint-plugin-boundaries` | no |
 
@@ -187,7 +188,7 @@ All ICS links are views of the same cleaned and merged events. Each link has its
 | Area | Pages |
 |---|---|
 | Public | Calendar as list and month, filter by unit, event page, subscribe dialog |
-| Administration | Events with corrections, sources with run history, organisation tree, rule editor with preview, duplicate review, suggestions, published calendars, users, rights and tokens |
+| Administration | Events with corrections, sources with run history, organisation tree, graphical rule editor with preview, duplicate review, suggestions, published calendars, users, rights and tokens |
 
 - HeroUI 3 components with Tailwind for layout. HeroUI 3 works without a provider component and differs from version 2, which most examples online still show.
 - Accessibility target is WCAG 2.2 AA, checked automatically in the end-to-end tests.

@@ -16,7 +16,7 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 8 | 2027-01-01 | Separate worker process, same image as the web process | Proposed | Long fetches must not depend on web requests or web replicas |
 | 9 | 2027-01-01 | Job queue in PostgreSQL (pg-boss) instead of Redis | Proposed | One service less to run; load is small |
 | 10 | 2027-01-01 | Keep source events unchanged and derive published events from them | Proposed | Rule changes, previews and undoing merges need the original |
-| 11 | 2027-01-01 | Rule sets in the database, edited as YAML in the UI | Proposed | Rules can change without a deployment; a form can follow on the same format |
+| 11 | 2027-01-01 | Rule sets in the database, edited as YAML in the UI | Replaced by 31 | Rules can change without a deployment; a form can follow on the same format |
 | 12 | 2027-01-01 | TypeScript 6.0 instead of 7 | Proposed | `typescript-eslint` and `eslint-config-next` do not accept 7 yet; revisit when they do |
 | 13 | 2027-01-01 | ical.js for reading, recurrence and writing | Proposed | One library for all three; correct across daylight saving in a trial |
 | 14 | 2027-01-01 | next-intl from the start, with German only | Proposed | Extracting texts afterwards costs more than keeping them apart from day one |
@@ -36,3 +36,5 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 28 | 2027-01-01 | Use libraries as much as reasonable | Given | |
 | 29 | 2027-01-01 | Hono for the REST API, CASL for permissions, fuzzball for text similarity, request-filtering-agent for blocking internal addresses | Proposed | Each replaces own code and worked in a short trial |
 | 30 | 2027-01-01 | Titles that differ in words with digits are never merged automatically | Proposed | Text similarity alone rates "A1" and "B1" courses as equal |
+| 31 | 2027-01-01 | Rules are edited graphically | Given | The library, React Query Builder or Blockly, is still open |
+| 32 | 2027-01-01 | The rule document stays independent of the editor and can be imported and exported as YAML | Proposed | The editor can be replaced; rules can be backed up and shared |
