@@ -1641,6 +1641,13 @@
                   "kind": "scalar"
                 }
               },
+              "coordinatesFromGoogle": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -1649,6 +1656,13 @@
                   "typeParams": {
                     "precision": 3
                   }
+                }
+              },
+              "googlePlaceId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
                 }
               },
               "id": {
@@ -1824,8 +1838,14 @@
                 "address": {
                   "column": "address"
                 },
+                "coordinatesFromGoogle": {
+                  "column": "coordinatesFromGoogle"
+                },
                 "createdAt": {
                   "column": "createdAt"
+                },
+                "googlePlaceId": {
+                  "column": "googlePlaceId"
                 },
                 "id": {
                   "column": "id"
@@ -1875,6 +1895,13 @@
                   "kind": "scalar"
                 }
               },
+              "coordinatesFromGoogle": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -1883,6 +1910,13 @@
                   "typeParams": {
                     "precision": 3
                   }
+                }
+              },
+              "googlePlaceId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
                 }
               },
               "id": {
@@ -2037,8 +2071,14 @@
                 "aliases": {
                   "column": "aliases"
                 },
+                "coordinatesFromGoogle": {
+                  "column": "coordinatesFromGoogle"
+                },
                 "createdAt": {
                   "column": "createdAt"
+                },
+                "googlePlaceId": {
+                  "column": "googlePlaceId"
                 },
                 "id": {
                   "column": "id"
@@ -5294,6 +5334,15 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "coordinatesFromGoogle": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -5301,6 +5350,11 @@
                   "typeParams": {
                     "precision": 3
                   }
+                },
+                "googlePlaceId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "id": {
                   "codecId": "pg/uuid@1",
@@ -5432,6 +5486,15 @@
                   },
                   "nullable": false
                 },
+                "coordinatesFromGoogle": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -5439,6 +5502,11 @@
                   "typeParams": {
                     "precision": 3
                   }
+                },
+                "googlePlaceId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "id": {
                   "codecId": "pg/uuid@1",
@@ -7281,7 +7349,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "684a7d35276f8a348200efa6d3c465b25b2a4d1b4eb11eaa4c1d151839bb9e74"
+    "storageHash": "2a29c8d2cbc37746b5204973b6805d1901b28c54e32eff4354fcd87f0a078000"
   },
   "execution": {
     "executionHash": "6149b9710b9f46f1e5de39640d9eade1b67fd26f3978f0110ed12f3e051f8575",

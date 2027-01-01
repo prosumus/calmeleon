@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { formatCoordinates } from "../address/address-input.ts";
+import { formatCoordinates } from "../address/address-options.ts";
 import { NewPlaces, PlaceSettings } from "./place-input.ts";
 
 const id = "0b6f2f0e-7d4b-4c55-9d5f-0d1f4f1b7a10";

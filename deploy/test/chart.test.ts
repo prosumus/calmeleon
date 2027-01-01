@@ -386,6 +386,25 @@ test("the language model can be switched off", () => {
   expect(modelOf({ suggestions: { enabled: false } })).toBeUndefined();
 });
 
+test("only the worker gets the key for Google, and nobody without one", () => {
+  const of = (component: "web" | "worker", geocoding?: Values) => {
+    const resources = render(geocoding && { geocoding });
+    const deployment = find(resources, "Deployment", `calmeleon-${component}`)!;
+    return env(deployment.spec.template!.spec.containers[0]!);
+  };
+  const existingSecret = "google";
+
+  expect(of("worker")).not.toHaveProperty("GOOGLE_MAPS_API_KEY");
+  expect(of("web")).not.toHaveProperty("ADDRESS_LOOKUP");
+  expect(of("worker", { existingSecret })).toMatchObject({ KEEP_GOOGLE_COORDINATES: "false" });
+  expect(of("worker", { existingSecret, keepCoordinates: true })).toMatchObject({
+    KEEP_GOOGLE_COORDINATES: "true",
+  });
+  expect(of("worker", { existingSecret })).toHaveProperty("GOOGLE_MAPS_API_KEY");
+  expect(of("web", { existingSecret })).toMatchObject({ ADDRESS_LOOKUP: "google" });
+  expect(of("web", { existingSecret })).not.toHaveProperty("GOOGLE_MAPS_API_KEY");
+});
+
 test("pods can be bound to nodes, and network policies turned off", () => {
   const resources = render({
     nodeSelector: { "kubernetes.io/hostname": "a" },

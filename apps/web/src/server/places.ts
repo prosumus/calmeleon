@@ -1,3 +1,4 @@
+import { withOrigin } from "./address-lookup.ts";
 import {
   type Access,
   authorize,
@@ -140,11 +141,13 @@ export async function updatePlace(
       await places.lock();
       const place = await requirePlace(places, id);
       const after = { ...place, ...wanted };
-      const changes = Object.fromEntries(
-        Object.entries(wanted).filter(
-          ([field, value]) => !isSame(place[field as keyof PlaceInput], value),
-        ),
-      ) as Partial<PlaceInput>;
+      const changes = withOrigin(
+        Object.fromEntries(
+          Object.entries(wanted).filter(
+            ([field, value]) => !isSame(place[field as keyof PlaceInput], value),
+          ),
+        ) as Partial<PlaceInput>,
+      );
       if (Object.keys(changes).length === 0) return;
       const parent = after.parentId === null ? null : await requirePlace(places, after.parentId);
       if (parentId && (await places.listSubtreeIds(id)).includes(parentId)) {

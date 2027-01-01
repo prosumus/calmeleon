@@ -22,7 +22,13 @@ import { UnitNames } from "./unit-names.tsx";
 import { TOP } from "./unit-options.ts";
 
 /** One unit, with the forms for what the user may do with it. */
-export function UnitPage({ unit, units, rights, changes }: UnitDetails) {
+export function UnitPage({
+  unit,
+  units,
+  rights,
+  changes,
+  canLookUp,
+}: UnitDetails & { canLookUp: boolean }) {
   const t = useTranslations("admin.areas.units");
   const tForms = useTranslations("admin.forms");
   const labels = unitLabels(units);
@@ -54,7 +60,12 @@ export function UnitPage({ unit, units, rights, changes }: UnitDetails) {
             values={{ unitId: unit.id }}
             submit={tForms("save")}
           >
-            <AddressFields address={unit} label={t("address.title")} hint={t("address.hint")} />
+            <AddressFields
+              canLookUp={canLookUp}
+              address={unit}
+              label={t("address.title")}
+              hint={t("address.hint")}
+            />
           </EditForm>
         </Section>
         <Section title={t("children.title")}>

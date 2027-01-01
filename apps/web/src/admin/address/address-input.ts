@@ -1,8 +1,7 @@
-import type { Address } from "@calmeleon/core";
+import type { Address, AddressOrigin } from "@calmeleon/core";
 import { z } from "zod";
 
-export const MAX_ADDRESS = 200;
-export const MAX_MAP_URL = 2_000;
+import { formatCoordinates, MAX_ADDRESS, MAX_MAP_URL } from "./address-options.ts";
 
 /** A link to a map: any web page, but nothing that a browser would run. */
 export const mapUrl = z.url({ protocol: /^https$/ }).max(MAX_MAP_URL);
@@ -22,14 +21,8 @@ const coordinates = z
     return { latitude, longitude };
   });
 
-export const formatCoordinates = ({
-  latitude,
-  longitude,
-}: Pick<Address, "latitude" | "longitude">) =>
-  latitude === null || longitude === null ? "" : `${latitude}, ${longitude}`;
-
 /** What `AddressFields` sends. */
-export const addressForm = {
+const fields = {
   address: z
     .string()
     .trim()
@@ -38,3 +31,46 @@ export const addressForm = {
   coordinates,
   mapUrl: z.union([z.literal("").transform(() => null), mapUrl]),
 };
+
+/** What a lookup at Google filled in, as `AddressFields` sends it along. */
+const origin = {
+  googlePlaceId: z
+    .string()
+    .max(1_000)
+    .transform((value) => value || null)
+    .optional(),
+  /** The coordinates that Google gave. Whoever changes them makes them their own. */
+  googleCoordinates: z.string().max(100).optional(),
+};
+
+/** The form for an address. Kinds of places without one send nothing. */
+export const addressForm = { ...fields, ...origin };
+
+interface AddressEntries {
+  address?: string | null | undefined;
+  coordinates?: Pick<Address, "latitude" | "longitude"> | undefined;
+  mapUrl?: string | null | undefined;
+  googlePlaceId?: string | null | undefined;
+  googleCoordinates?: string | undefined;
+}
+
+/** What the fields say about the address and where it comes from. */
+export function readAddress({
+  address,
+  coordinates,
+  mapUrl,
+  googlePlaceId,
+  googleCoordinates,
+}: AddressEntries): Partial<Address & AddressOrigin> {
+  return {
+    ...(address !== undefined && { address }),
+    ...(mapUrl !== undefined && { mapUrl }),
+    ...coordinates,
+    ...(googlePlaceId !== undefined && { googlePlaceId }),
+    ...(coordinates &&
+      googleCoordinates !== undefined && {
+        coordinatesFromGoogle:
+          coordinates.latitude !== null && formatCoordinates(coordinates) === googleCoordinates,
+      }),
+  };
+}

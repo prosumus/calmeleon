@@ -22,7 +22,7 @@ beforeAll(async () => {
 });
 afterAll(() => server?.stop());
 beforeEach(() => {
-  queue = openJobQueue({ url: server.url, onError, testTimeoutMs: 2_000 });
+  queue = openJobQueue({ url: server.url, onError, answerTimeoutMs: 2_000 });
 });
 afterEach(() => queue.close());
 

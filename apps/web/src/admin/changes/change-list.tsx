@@ -35,7 +35,12 @@ export function ChangeList({ changes, showTarget = false }: ChangeListProps) {
     if (entry.action === "place.updated" || entry.action === "unit.address-changed") {
       // Both are one field in the form.
       const isPosition = (name: string) => name === "latitude" || name === "longitude";
-      const shown = new Set(names.map((name) => (isPosition(name) ? "coordinates" : name)));
+      // Whether they are from Google is no field.
+      const isField = (name: string) =>
+        name !== "coordinatesFromGoogle" && name !== "googlePlaceId";
+      const shown = new Set(
+        names.filter(isField).map((name) => (isPosition(name) ? "coordinates" : name)),
+      );
       return [...shown].map((name) => {
         if (tAddress.has(name as "address")) return tAddress(name as "address");
         return tPlace.has(name as "name") ? tPlace(name as "name") : name;

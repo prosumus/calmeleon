@@ -1,7 +1,7 @@
 import { locationKey, type PlaceKind, placeKinds } from "@calmeleon/core";
 import { z } from "zod";
 
-import { addressForm } from "../address/address-input.ts";
+import { addressForm, readAddress } from "../address/address-input.ts";
 import { MAX_ALIASES, MAX_NEW_PLACES, MAX_PLACE_TEXT, TOP } from "./place-options.ts";
 
 /** One entry per line, without empty lines and repetitions. */
@@ -35,15 +35,12 @@ export const PlaceSettings = z
     address: addressForm.address.optional(),
     coordinates: addressForm.coordinates.optional(),
     mapUrl: addressForm.mapUrl.optional(),
+    googlePlaceId: addressForm.googlePlaceId,
+    googleCoordinates: addressForm.googleCoordinates,
   })
-  .transform(({ placeId, coordinates: position, address, mapUrl, ...settings }) => ({
+  .transform(({ placeId, name, kind, aliases, ...address }) => ({
     placeId,
-    settings: {
-      ...settings,
-      ...(address !== undefined && { address }),
-      ...(mapUrl !== undefined && { mapUrl }),
-      ...position,
-    },
+    settings: { name, kind, aliases, ...readAddress(address) },
   }));
 
 export const PlaceMove = z.object({ placeId: z.uuid(), parentId: z.uuid() });

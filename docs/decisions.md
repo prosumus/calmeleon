@@ -136,3 +136,6 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 128 | 2027-01-01 | The public calendar has a map from OpenFreeMap; an event without a place is shown at the address of its organisation | Given | |
 | 129 | 2027-01-01 | The map uses `maplibre-gl` directly, without a React wrapper | Proposed | One component uses it, and `@vis.gl/react-maplibre` brings an alpha version of another library |
 | 130 | 2027-01-01 | The map loads when a visitor opens its view, without asking first; the page says what is transferred | Proposed | Opening the map is a choice already, and no other page contacts OpenFreeMap |
+| 131 | 2027-01-01 | Addresses are looked up with the Google Maps API | Given | |
+| 132 | 2027-01-01 | An installation can store the coordinates of Google for good. This is a setting that is off by default, and the origin of coordinates is recorded | Given | The terms of Google limit storing them, so nobody should do it without knowing |
+| 133 | 2027-01-01 | The worker asks Google, and only when an editor looks up an address | Proposed | The website has neither internet access nor the key. Queries cost money and tell Google something |

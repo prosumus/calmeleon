@@ -50,6 +50,9 @@ spec:
             {{- end }}
             - name: APP_URL
               value: {{ printf "%s://%s" (ternary "https" "http" .Values.tls.enabled) .Values.host }}
+          {{- if .Values.geocoding.existingSecret }}
+            - { name: ADDRESS_LOOKUP, value: google }
+          {{- end }}
           {{- include "calmeleon.containerSecurity" . | nindent 10 }}
           ports:
             - { name: http, containerPort: 3000 }

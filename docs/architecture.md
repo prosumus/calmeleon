@@ -225,8 +225,8 @@ Feeds often break the standard. What happens then:
 
 | Model | Purpose | Key fields |
 |---|---|---|
-| `OrgUnit` | Organisation or sub-unit | `slug`, `name`, `parentId`, `address`, `latitude`, `longitude`, `mapUrl` |
-| `Place` | Country, city, building or a part of one | `kind`, `name`, `parentId` (unique together with the name), `aliases`, `address`, `latitude`, `longitude`, `mapUrl` |
+| `OrgUnit` | Organisation or sub-unit | `slug`, `name`, `parentId`, `address`, `latitude`, `longitude`, `mapUrl`, `coordinatesFromGoogle`, `googlePlaceId` |
+| `Place` | Country, city, building or a part of one | `kind`, `name`, `parentId` (unique together with the name), `aliases`, `address`, `latitude`, `longitude`, `mapUrl`, `coordinatesFromGoogle`, `googlePlaceId` |
 | `PlaceDecision` | What an admin decided about a text for the place | `text` (unique, as `locationKey` makes it), `original`, `placeId` (empty: no place), `decidedBy` |
 | `Source` | One ICS link | `slug`, `ownerUnitId`, `url`, `enabled`, `intervalMinutes`, `priority`, `defaultUnitId`, `defaultPlaceId`, `timeZone`, `etag`, `lastModified`, `publishPermission` |
 | `SyncRun` | Log of one sync | `sourceId`, `outcome`, counts, `error` |
@@ -250,6 +250,7 @@ All models are defined in [`contract.prisma`](../packages/db/prisma/contract.pri
 - **Names in rules.** A unit's `slug` is unique below its parent, so a unit is named by its path, such as `example-org/music`. A source's `slug` is unique.
 - **Places** form one tree that all units share. `packages/core/src/places/place-tree.ts` decides which kind can be below which: a country is at the top, a city below it, a building in a city or area, and floors, rooms and areas in a building in any depth. Floors are optional. Only buildings and areas have an address, coordinates and a link to Google Maps of their own; what is inside takes them over.
 - **Addresses of organisations** have the same four fields as those of places, but are texts of their own and no places: no event gets one as its place. A unit without coordinates has those of the unit above it. `nearestPosition` in `packages/core/src/places/address.ts` finds the coordinates for both.
+- **Looking up addresses.** The website queues a job and waits for the answer, as for testing a link, because only the worker may reach the internet and has the key. `createGeocoder` in `apps/worker/src/geocoding/` asks the Google Geocoding API. It removes the coordinates unless the installation [keeps them](installation.md#looking-up-addresses). Nothing is stored before the editor saves the form. `coordinatesFromGoogle` and `googlePlaceId` record the origin; `withOrigin` resets them when somebody enters others.
 - **Rule sets.** A version is never changed after it is saved. Activating one archives the version before it, and the database allows only one active version.
 - **Source events** keep the delivered `VEVENT` in `raw` and the parsed fields as JSON in `data`. `recurrenceId` is an empty text instead of `NULL` for the event itself, because a unique key treats two `NULL` values as different.
 - **Times of published events.** `startsAt` and `endsAt` are always set, so one column sorts and filters all events. For an all-day event `startsOn` and `endsOn` (exclusive) hold the real dates, and the instants are only midnight in `timeZone`.
