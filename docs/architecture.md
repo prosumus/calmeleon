@@ -116,6 +116,8 @@ After a sync, a separate job computes [suggestions](machine-learning.md). If it 
 
 **Recurring events.** The series is stored with its rule and its exceptions. Occurrences are expanded for a rolling window (3 months back, 18 months ahead) into their own table, which the website, API filters and matching use. ICS output contains the series, not the expansion.
 
+**Event type.** `SourceEvent` in `packages/core` is the form in which events pass from the parser to storage, rules and matching. All its values are plain JSON.
+
 **Time.** Instants are stored in UTC together with the original time zone. All-day events are stored as dates and never converted. Times without a zone use the source's default.
 
 ## Data model
