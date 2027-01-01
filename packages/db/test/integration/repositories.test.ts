@@ -260,13 +260,56 @@ describe("sync runs", () => {
     const source = await createSource();
     const [first, second] = [new Date("2027-01-01T10:00:00Z"), new Date("2027-01-01T11:00:00Z")];
     const older = await db.syncRuns.start(source.id, first);
-    const newer = await db.syncRuns.start(source.id, second);
     expect(older).toMatchObject({ outcome: "running", finishedAt: null });
-
     const finished = await db.syncRuns.finish(older.id, { outcome: "unchanged" }, second);
+    const newer = await db.syncRuns.start(source.id, second);
+
     expect(finished).toMatchObject({ id: older.id, outcome: "unchanged", finishedAt: second });
     expect(await db.syncRuns.listBySource(source.id)).toEqual([newer, finished]);
     expect(await db.syncRuns.listBySource(source.id, 1)).toEqual([newer]);
+  });
+
+  test("that never ended are closed by the next one", async () => {
+    const source = await createSource();
+    await db.syncRuns.start(source.id, new Date("2027-01-01T10:00:00Z"));
+    await db.syncRuns.start(source.id, new Date("2027-01-01T11:00:00Z"));
+
+    expect(await db.syncRuns.listBySource(source.id)).toMatchObject([
+      { outcome: "running" },
+      { outcome: "failed", error: expect.stringMatching(/^interrupted: /) as unknown },
+    ]);
+  });
+
+  test("tell when a source ran last and how often it failed since", async () => {
+    const [fresh, failing, paused] = [
+      await createSource(),
+      await createSource(),
+      await createSource(),
+    ];
+    await db.sources.update(paused.id, { enabled: false });
+    const at = (hour: number) => new Date(Date.UTC(2027, 0, 1, hour));
+    const run = async (hour: number, result: Parameters<typeof db.syncRuns.finish>[1]) => {
+      const { id } = await db.syncRuns.start(failing.id, at(hour));
+      await db.syncRuns.finish(id, result, at(hour));
+    };
+    const failure = { outcome: "failed", error: "timeout: x" } as const;
+    const scheduleOf = async (id: string) =>
+      (await db.sources.listSchedules()).find((schedule) => schedule.id === id);
+
+    await run(1, failure);
+    expect(await scheduleOf(failing.id)).toMatchObject({ lastStartedAt: at(1), failures: 1 });
+    await run(2, { outcome: "unchanged" });
+    expect(await scheduleOf(failing.id)).toMatchObject({ lastStartedAt: at(2), failures: 0 });
+    await run(3, failure);
+    await run(4, failure);
+    expect(await scheduleOf(failing.id)).toEqual({
+      id: failing.id,
+      intervalMinutes: 60,
+      lastStartedAt: at(4),
+      failures: 2,
+    });
+    expect(await scheduleOf(fresh.id)).toMatchObject({ lastStartedAt: null, failures: 0 });
+    expect(await scheduleOf(paused.id)).toBeUndefined();
   });
 
   test("disappear with their source", async () => {

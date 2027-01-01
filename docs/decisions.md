@@ -20,7 +20,7 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 12 | 2027-01-01 | TypeScript 6.0 instead of 7 | Proposed | `typescript-eslint` does not accept 7 yet; revisit when it does |
 | 13 | 2027-01-01 | ical.js for reading, recurrence and writing | Replaced by 50 for recurrence | One library for all three; correct across daylight saving in a trial |
 | 14 | 2027-01-01 | next-intl from the start, with German only | Proposed | Extracting texts afterwards costs more than keeping them apart from day one |
-| 15 | 2027-01-01 | Login through OpenID Connect with Better Auth | Proposed | No own passwords; the combination with Prisma 8 is proven, see 55 |
+| 15 | 2027-01-01 | Login through OpenID Connect with Better Auth | Proposed | No own passwords; the combination with Prisma 8 is proven, see 57 |
 | 16 | 2027-01-01 | Helm chart, PostgreSQL outside the chart | Replaced by 17 | Others can install it with their own values and database |
 | 17 | 2027-01-01 | calmeleon is deployed together with its own PostgreSQL | Given | |
 | 18 | 2027-01-01 | The chart runs PostgreSQL as a plain StatefulSet instead of through an operator | Proposed | Needs nothing preinstalled in the cluster; an operator is worth it once failover is needed |
@@ -60,10 +60,12 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 52 | 2027-01-01 | `containsWord` as an additional operator for whole words | Proposed | `contains` finds "intern" in "Internationales", and `\b` in RE2 syntax does not know umlauts |
 | 53 | 2027-01-01 | Expressions may use only a list of functions, and repeat only over `categories` without nesting | Proposed | The CEL library limits the size of an expression but not its running time or memory |
 | 54 | 2027-01-01 | A failed expression makes the whole condition unknown instead of false | Proposed | With false, `not` would turn a mistake into a match and could drop events |
-| 55 | 2027-01-01 | Login with Better Auth 1.7 and `@prisma/orm-better-auth` 8, without a peer override | Proposed | The trial worked: login, session and logout against a real OpenID Connect provider. The fallback, a client library with an own session table, is not needed |
-| 56 | 2027-01-01 | Any OpenID Connect provider, chosen by settings; the first admins are named by address in `ADMIN_EMAILS` | Proposed | The provider is not decided yet, and somebody has to give the first rights |
-| 57 | 2027-01-01 | Sessions last 12 hours and are not extended | Proposed | The provider decides who may log in, and has to be asked again within a day |
-| 58 | 2027-01-01 | Accounts are never linked by e-mail address | Proposed | An address can pass to another person, who would get the rights of the previous one |
-| 59 | 2027-01-01 | The rules for rights are in `packages/core`, without database access | Proposed | The whole matrix of roles and objects can be tested as pure functions |
-| 60 | 2027-01-01 | API tokens are own code instead of Better Auth's API key plugin | Proposed | It is a random value and a hash; the plugin brings its own table with some twenty columns for limits that are not needed |
-| 61 | 2027-01-01 | No API token in the name of somebody else, not even by admins | Proposed | Whoever creates a token sees it, and could act as the other person |
+| 55 | 2027-01-01 | The run history decides when a source is due; the job queue only carries out | Proposed | One place to look at, and no schedule per source that could differ from the settings |
+| 56 | 2027-01-01 | The worker creates the tables of pg-boss itself, outside Prisma's migrations | Proposed | They belong to the library, which also updates them |
+| 57 | 2027-01-01 | Login with Better Auth 1.7 and `@prisma/orm-better-auth` 8, without a peer override | Proposed | The trial worked: login, session and logout against a real OpenID Connect provider. The fallback, a client library with an own session table, is not needed |
+| 58 | 2027-01-01 | Any OpenID Connect provider, chosen by settings; the first admins are named by address in `ADMIN_EMAILS` | Proposed | The provider is not decided yet, and somebody has to give the first rights |
+| 59 | 2027-01-01 | Sessions last 12 hours and are not extended | Proposed | The provider decides who may log in, and has to be asked again within a day |
+| 60 | 2027-01-01 | Accounts are never linked by e-mail address | Proposed | An address can pass to another person, who would get the rights of the previous one |
+| 61 | 2027-01-01 | The rules for rights are in `packages/core`, without database access | Proposed | The whole matrix of roles and objects can be tested as pure functions |
+| 62 | 2027-01-01 | API tokens are own code instead of Better Auth's API key plugin | Proposed | It is a random value and a hash; the plugin brings its own table with some twenty columns for limits that are not needed |
+| 63 | 2027-01-01 | No API token in the name of somebody else, not even by admins | Proposed | Whoever creates a token sees it, and could act as the other person |

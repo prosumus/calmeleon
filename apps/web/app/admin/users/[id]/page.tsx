@@ -11,7 +11,7 @@ export const generateMetadata = areaMetadata("users");
 
 export default areaPage(
   "users",
-  async ({ database, access }, { params }: PageProps<"/admin/users/[id]">) => {
+  async ({ database, access }, { params }: { params: Promise<{ id: string }> }) => {
     const { id } = await params;
     const [user, units] = await Promise.all([
       z.uuid().safeParse(id).success ? getUserWithRights(database, access, id) : null,

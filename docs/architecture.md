@@ -126,6 +126,20 @@ After a sync, a separate job computes [suggestions](machine-learning.md). If it 
 
 **Corrections by editors.** A correction is stored per event and field, apart from the source events, and survives later syncs. If the source changes a corrected field, the correction stays and the editor is shown the difference. Removing it brings back the source's value.
 
+**Schedule.** Every minute a job looks for sources that are due and queues one job for each (`apps/worker/src/sync/sync-jobs.ts`). Whether a source is due follows from its run history, so a changed interval counts at once and nothing has to be kept in step.
+
+| Last run | Next run |
+|---|---|
+| None | At once |
+| Anything but failed | After the source's interval |
+| Failed | After 5 minutes, then 10, 20, 40 and so on with each further failure, up to 6 hours. A source with a shorter interval starts with that, one with a longer interval ends with it |
+
+`queueSync` starts a sync at any other time, also for a paused source, and is where a confirmation of a held run goes. It returns `false` if a sync of that source is already waiting or running.
+
+**Shutdown.** The worker stops downloads at once, and their jobs go back to the queue; a run that is already storing finishes. If a worker dies, its jobs are noticed by their missing heartbeat and run again after a minute or two. The unfinished run is then closed as `interrupted`.
+
+**Job queue.** pg-boss keeps its tables in the schema `pgboss` of the same database, and the worker creates and updates them when it starts. Prisma's migrations do not touch them.
+
 **Concurrency.** At most one sync per source runs at a time, and the match and merge steps take a PostgreSQL advisory lock. Running a second worker is safe.
 
 **Recurring events.** The series is stored with its rule and its exceptions. Occurrences are expanded for a rolling window (3 months back, 18 months ahead) into their own table, which the website, API filters and matching use. ICS output contains the series, not the expansion.

@@ -1,3 +1,4 @@
+import { readDatabaseUrl } from "@calmeleon/db";
 import { pino } from "pino";
 
 import { startWorker } from "./worker.ts";
@@ -9,7 +10,7 @@ const { promise: stopRequested, resolve: requestStop } = Promise.withResolvers<N
 process.on("SIGTERM", requestStop);
 process.on("SIGINT", requestStop);
 
-const worker = startWorker({ logger });
+const worker = await startWorker({ logger, databaseUrl: readDatabaseUrl(process.env) });
 const signal = await stopRequested;
 logger.info({ signal }, "stopping");
 await worker.stop();
