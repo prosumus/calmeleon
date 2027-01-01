@@ -12,6 +12,7 @@ Related: [architecture](architecture.md) · [rules](rules.md) · [testing](testi
 | Organisers | A tree of organisations and sub-units, assigned by rules | Importing the tree from a directory service |
 | Duplicates | Automatic merging, a review list for uncertain cases, manual merge and split | Machine learning |
 | Rules | Versioned rule sets with validation, preview and rollback | A form-based rule builder (the editor works on YAML) |
+| Editing | Correcting published events; rights per organisation | Creating events that come from no source |
 | Publishing | Public website, REST API, and any number of ICS links, each with its own filter | Writing back to the sources, e-mail newsletters |
 | Languages | German UI, texts kept in message files | A second language, translating event content |
 
@@ -22,20 +23,37 @@ These were not specified. Changing one affects the parts named beside it.
 | Assumption | Affects |
 |---|---|
 | Up to about 200 sources and 50,000 current events | One worker and PostgreSQL as the only data store |
-| Editors maintain rules in the UI, not in files in the repository | Rule sets live in the database; YAML import and export is available |
+| Admins maintain rules in the UI, not in files in the repository | Rule sets live in the database; YAML import and export is available |
 | Published calendars are public; only administration needs a login | No visitor accounts |
+| Rights on a unit include its sub-units; rules stay with admins | The permission check and the rule editor |
 | One installation serves one organisation tree | No multi-tenancy |
 | Login through an existing OpenID Connect provider | No password management |
 | One PostgreSQL instance without failover is enough | The chart's own database has a single replica and daily backups |
 | Events default to the `Europe/Berlin` time zone when a feed names none | Configurable per source |
 
-## Roles
+## Roles and rights
 
-| Role | Can do |
+Editing rights are given to users **per organisation**. A right on an organisation or sub-unit also covers everything below it. One user can have rights on several units.
+
+| Who | Can do |
 |---|---|
 | Visitor | Browse and filter events, subscribe to a published calendar or to their own filter; no login |
-| Editor | Manage sources, organisation units, rules and published calendars; decide on uncertain duplicates |
-| Admin | Everything an editor can, plus roles and API tokens |
+| Editor of a unit | Edit what belongs to that unit and its sub-units, see the table below |
+| Admin | Everything in all units, plus rules, users, rights and API tokens of others |
+
+| Object | Belongs to | An editor needs rights on |
+|---|---|---|
+| Event | The unit assigned to it | That unit; to move the event, also the new unit |
+| Source | The unit responsible for it | That unit; its default unit must be covered too |
+| Published calendar | The unit responsible for it | That unit; the filter may include events of any unit |
+| Organisation unit | Its parent | The unit itself to rename it, the parent to add, move or delete it |
+| Possible duplicate | The units of both events | Both units; otherwise an admin decides |
+| Rule set | The whole installation | Admins only, because one rule can affect every unit |
+
+- Running a source gives no rights on its events if the rules assign them to another unit.
+- Unassigned events can be edited by admins only.
+- When an event changes its unit, the rights follow at once.
+- Only admins give and withdraw rights.
 
 ## Milestones
 
@@ -47,7 +65,7 @@ Each milestone ends with something that can be used or demonstrated. The work pa
 | M2 Import | Sources are fetched on schedule; their events are stored unchanged and survive faulty feeds |
 | M3 Rules and duplicates | Events are assigned to organisations and merged; a rule change can be previewed first |
 | M4 Publishing | Visitors see the calendar, subscribe to ICS feeds, and the REST API is documented |
-| M5 Administration | Editors manage sources, units, rules and duplicates after logging in |
+| M5 Administration | Editors maintain events, sources, calendars and duplicates of their organisations after logging in; admins maintain rules and rights |
 | M6 Operation | Installed on Kubernetes with its own database through a Helm chart, monitored, with a tested restore |
 
 M3 should start with real feeds. Which fields the sources actually fill decides which rules are useful, and the similarity thresholds can only be set against real data.
@@ -66,6 +84,6 @@ M3 should start with real feeds. Which fields the sources actually fill decides 
 ## Open questions
 
 1. How many feeds are there, and can a few real links be used as test data?
-2. Is editing rules as YAML in the UI acceptable for the editors, or is a form needed in version 1?
+2. Is editing rules as YAML in the UI acceptable for the people who maintain them, or is a form needed in version 1?
 3. Which identity provider will be used for login?
 4. Where should database backups go, outside the cluster?

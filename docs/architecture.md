@@ -63,11 +63,13 @@ flowchart LR
 3. **Store.** Each event is saved as delivered, keyed by source, `UID` and `RECURRENCE-ID`, with a content hash. This layer is never edited, except that attendees are dropped.
 4. **Apply rules.** The active rule set filters, normalises and assigns the organiser.
 5. **Match.** Events from different sources are compared; see [rules](rules.md#duplicates).
-6. **Merge.** One published event is built per group, taking each field from the source with the highest priority that has it.
+6. **Merge.** One published event is built per group, taking each field from the source with the highest priority that has it. Editors' corrections are applied last.
 
 Steps 4 to 6 read only stored data. A rule change therefore re-runs them without fetching anything, and a preview runs the same code without saving.
 
 **Removed events.** If a future event is missing from a complete, valid download, it is marked as removed. Past events stay, because many feeds export only the future. If more than half of a source's future events vanish at once, the run is held for an editor to confirm.
+
+**Corrections by editors.** A correction is stored per event and field, apart from the source events, and survives later syncs. If the source changes a corrected field, the correction stays and the editor is shown the difference. Removing it brings back the source's value.
 
 **Concurrency.** At most one sync per source runs at a time, and the match and merge steps take a PostgreSQL advisory lock. Running a second worker is safe.
 
@@ -80,14 +82,16 @@ Steps 4 to 6 read only stored data. A rule change therefore re-runs them without
 | Model | Purpose | Key fields |
 |---|---|---|
 | `OrgUnit` | Organisation or sub-unit | `slug`, `name`, `parentId` |
-| `Source` | One ICS link | `url`, `intervalMinutes`, `priority`, `defaultUnitId`, `timeZone`, `etag`, `publishPermission` |
+| `Source` | One ICS link | `ownerUnitId`, `url`, `intervalMinutes`, `priority`, `defaultUnitId`, `timeZone`, `etag`, `publishPermission` |
 | `SyncRun` | Log of one sync | `sourceId`, `outcome`, counts, `error` |
 | `SourceEvent` | Event as delivered | `sourceId` + `uid` + `recurrenceId` (unique), `raw`, `contentHash`, `removedAt`, `eventId` |
 | `Event` | Published event | `title`, `startsAt`, `endsAt`, `allDay`, `timeZone`, `location`, `categories`, `unitId`, `status` |
+| `EventCorrection` | Editor's value for one field of an event | `eventId` + `field` (unique), `value`, `editedBy` |
 | `EventOccurrence` | Expanded date of an event | `eventId`, `startsAt`, `endsAt` |
 | `MatchDecision` | Editor's "same" or "different" for two source events | pair, `verdict`, `decidedBy` |
 | `RuleSet` | Version of the rules | `version`, `document`, `status`, `activatedAt` |
-| `PublishedCalendar` | A named filter with its own ICS link; any number of them | `slug`, `name`, `filter`, `enabled` |
+| `PublishedCalendar` | A named filter with its own ICS link; any number of them | `ownerUnitId`, `slug`, `name`, `filter`, `enabled` |
+| `UnitMembership` | Editing right of a user on a unit and everything below it | `userId` + `unitId` (unique), `grantedBy` |
 | `User`, `Session`, `ApiToken`, `AuditLog` | Access and traceability | token hash, role, actor, action |
 
 Identifiers are UUIDs. An `Event` keeps its ID when its members change, as long as one of them remains, because that ID is the `UID` subscribers see.
@@ -102,13 +106,16 @@ Base path `/api/v1`, JSON, described by an OpenAPI document at `/api/v1/openapi.
 |---|---|---|
 | `GET /events`, `GET /events/{id}` | public | Filter by `from`, `to`, `calendar` and the [filter fields](#filters-and-ics-links) |
 | `GET /units`, `GET /calendars` | public | Organisation tree, published calendars |
+| `PATCH /events/{id}`, `DELETE /events/{id}/corrections/{field}` | editor | Correct an event, undo a correction |
 | `/sources`, `POST /sources/{id}/sync`, `GET /sources/{id}/runs` | editor | Manage and trigger sources |
 | `/units`, `/units/{id}` (write) | editor | Manage units |
-| `/rule-sets`, `POST /rule-sets/{id}/preview`, `POST /rule-sets/{id}/activate` | editor | Edit, test and activate rules |
+| `/rule-sets`, `POST /rule-sets/{id}/preview`, `POST /rule-sets/{id}/activate` | admin | Edit, test and activate rules |
 | `GET /matches`, `POST /matches/{id}/decision` | editor | Review duplicates |
 | `/calendars` (write) | editor | Published calendars and their filters |
-| `/api-tokens` | admin | Tokens |
+| `/users`, `/units/{id}/members` | admin | Users and their rights per unit |
+| `/api-tokens` | editor | Own tokens; admins see all |
 
+- "Editor" always means: with rights on the unit concerned, as defined in the [concept](concept.md#roles-and-rights). Without them the answer is `403`. Administration lists contain only what the user may edit.
 - Lists use cursor pagination (`limit`, `cursor`).
 - Errors use `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)) with a stable `code`. Messages are in English; the UI translates by code.
 - Writes need a login session or an API token.
@@ -144,7 +151,7 @@ All ICS links are views of the same cleaned and merged events. Each link has its
 | Area | Pages |
 |---|---|
 | Public | Calendar as list and month, filter by unit, event page, subscribe dialog |
-| Administration | Sources with run history, organisation tree, rule editor with preview, duplicate review, published calendars, users and tokens |
+| Administration | Events with corrections, sources with run history, organisation tree, rule editor with preview, duplicate review, published calendars, users, rights and tokens |
 
 - HeroUI 3 components with Tailwind for layout. HeroUI 3 works without a provider component and differs from version 2, which most examples online still show.
 - Accessibility target is WCAG 2.2 AA, checked automatically in the end-to-end tests.
@@ -155,8 +162,8 @@ All ICS links are views of the same cleaned and merged events. Each link has its
 
 - **Fetching.** Only `http` and `https`. Private, loopback and link-local addresses are refused after DNS resolution and again on each redirect, on the address actually connected to. Limits: 3 redirects, 30 seconds, 20 MB.
 - **Event content is untrusted.** Descriptions are shown as text; only `http(s)` links become clickable.
-- **Secrets in URLs.** Some ICS links contain a private token. Source URLs are visible only to editors, are masked in logs, and never appear in public output.
-- **Access.** Roles are checked in the service functions, not only in the UI. API tokens are stored as hashes. Changes by editors are written to the audit log.
+- **Secrets in URLs.** Some ICS links contain a private token. Source URLs are visible only to people who may edit the source, are masked in logs, and never appear in public output.
+- **Access.** Rights are checked in the service functions, by one shared permission function, not only in the UI. They are read on every request, so a withdrawn right ends at once. An API token has its owner's rights and never more. API tokens are stored as hashes. Changes by editors are written to the audit log.
 
 ## Deployment on Kubernetes
 

@@ -63,6 +63,7 @@ Within one source, `UID` plus `RECURRENCE-ID` identifies an event. Across source
 | `review` | Both stay published and the pair goes to the review list |
 | `distinct` | Never merged |
 
+- An editor can decide on a pair if they have rights on the units of both events; otherwise an admin does.
 - An editor's decision always overrides the rules and survives later syncs.
 - An event joins a group only if it fits **every** member. This stops A = B and B = C from merging A with a C it does not resemble.
 - Fuzzy rules never put two events from the same source into one group.
@@ -73,4 +74,4 @@ In a merged event each field comes from the source with the highest priority tha
 
 ## Changing rules
 
-A rule set is never edited in place. Saving creates a new draft, which is validated at once. **Preview** runs the draft against the stored events and lists what would change: events dropped, reassigned, newly merged or split. Activating it applies the change, and an older version can be activated again at any time.
+Only admins change rules, because a rule can affect every organisation. A rule set is never edited in place. Saving creates a new draft, which is validated at once. **Preview** runs the draft against the stored events and lists what would change: events dropped, reassigned, newly merged or split. Activating it applies the change, and an older version can be activated again at any time.

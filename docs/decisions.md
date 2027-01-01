@@ -27,3 +27,6 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 19 | 2027-01-01 | Host names and values of an installation stay out of the repository | Proposed | The repository is public and the chart is meant for others too |
 | 20 | 2027-01-01 | Cleaned events can be filtered and published through several ICS links | Given | |
 | 21 | 2027-01-01 | Editors create named links; visitors can also subscribe to their own filter | Proposed | Both use the same filter, and visitor links need no storage |
+| 22 | 2027-01-01 | Editing rights are given to users per organisation | Given | |
+| 23 | 2027-01-01 | A right includes all sub-units; rules and the granting of rights stay with admins | Proposed | Follows the hierarchy; a rule can affect every unit |
+| 24 | 2027-01-01 | Editors can correct published events; corrections are stored apart from the source data | Proposed | Editing per organisation needs something to edit, and a sync must not overwrite it |

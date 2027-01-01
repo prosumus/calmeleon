@@ -28,6 +28,8 @@ Everything that is built is covered by unit **and** integration tests. A change 
 | Fetching | `304`, timeout, oversized file, redirects, redirect to a private address, HTML instead of ICS |
 | Removal | Event disappears, source returns an empty calendar, more than half of the events vanish |
 | Matching | Chain of similar events, two sources with the same `UID` for different events, editor's decision against a rule |
+| Rights | Right on a parent, the unit itself, a sibling and a child; moving an event between units; withdrawn right; token of a restricted user; lists without foreign entries |
+| Corrections | Correction survives a sync, source changes the corrected field, event is split after a correction |
 | Repetition | Running the same sync twice changes nothing; the order of the sources does not change the result |
 | Publishing | Our own ICS output can be read back without loss; private events and e-mail addresses never appear |
 

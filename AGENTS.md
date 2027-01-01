@@ -26,7 +26,8 @@ calmeleon synchronises ICS calendars, applies rules for organisers and duplicate
 
 - `packages/core` is pure: no Prisma, Next.js, network, file system or current time.
 - Only `packages/db` imports Prisma.
-- Stored source events are never modified after import. Published events are always derived from them.
+- Stored source events are never modified after import. Published events are always derived from them plus the editors' corrections, which are stored separately.
+- Editing rights depend on the organisation unit. Every write goes through the shared permission function in the service layer; see [Roles and rights](docs/concept.md#roles-and-rights).
 - Event content and feed URLs are untrusted input. Fetch feeds only through the guarded fetcher.
 - No personal data, private feed URLs, or host names and values of a real installation in fixtures, logs, issues or commits. This repository is public.
 
