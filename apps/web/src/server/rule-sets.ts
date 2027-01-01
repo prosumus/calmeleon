@@ -5,13 +5,14 @@ import {
   type RuleSetProblem,
   unitPaths,
 } from "@calmeleon/core";
-import type { Database, StoredRuleSet } from "@calmeleon/db";
+import type { Database, OrgUnit, Source, StoredRuleSet } from "@calmeleon/db";
 import {
   activateRuleSet as activateVersion,
   type ActivationResult,
   previewRuleSet as previewVersion,
   type RuleSetPreview,
 } from "@calmeleon/pipeline";
+import { z } from "zod";
 
 import { NotFoundError } from "./errors.ts";
 
@@ -19,6 +20,51 @@ import { NotFoundError } from "./errors.ts";
 export async function listRuleSets(database: Database, access: Access): Promise<StoredRuleSet[]> {
   authorize(access, "read", { type: "RuleSet" });
   return database.ruleSets.list();
+}
+
+/** One version, or `null` if there is none with this ID. */
+export async function getRuleSet(
+  database: Database,
+  access: Access,
+  id: unknown,
+): Promise<StoredRuleSet | null> {
+  authorize(access, "read", { type: "RuleSet" });
+  const ruleSetId = z.uuid().safeParse(id);
+  return ruleSetId.success ? database.ruleSets.get(ruleSetId.data) : null;
+}
+
+export interface RuleEditorData {
+  /** The version to start from, or `null` if there is none yet. */
+  base: StoredRuleSet | null;
+  /** All versions, newest first. */
+  versions: StoredRuleSet[];
+  units: OrgUnit[];
+  /** Only what rules need: the link of a source can contain a secret. */
+  sources: Pick<Source, "slug" | "name">[];
+}
+
+/**
+ * Everything the editor needs. Without `versionId`, it starts from the latest draft if that is
+ * newer than the version in use, and else from that one. `null` if the version does not exist.
+ */
+export async function openRuleEditor(
+  database: Database,
+  access: Access,
+  versionId?: unknown,
+): Promise<RuleEditorData | null> {
+  const versions = await listRuleSets(database, access);
+  const base =
+    versionId === undefined
+      ? versions.find(({ status }) => status !== "archived")
+      : versions.find(({ id }) => id === versionId);
+  if (versionId !== undefined && !base) return null;
+  const [units, sources] = await Promise.all([database.orgUnits.list(), database.sources.list()]);
+  return {
+    base: base ?? null,
+    versions,
+    units,
+    sources: sources.map(({ slug, name }) => ({ slug, name })),
+  };
 }
 
 export type SaveResult =

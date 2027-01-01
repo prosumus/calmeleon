@@ -1,6 +1,7 @@
-import type { SourceEvent } from "@calmeleon/core";
 import type { Database } from "@calmeleon/db";
 import { publishEvents } from "@calmeleon/pipeline";
+
+import { testEvent } from "./test-event.ts";
 
 const now = new Date("2027-02-01T12:00:00Z");
 
@@ -29,26 +30,12 @@ export async function addPossibleDuplicates(
       slug: `duplicates-${unit}`,
       name: unit === "city" ? "Stadtkalender" : "Kalender der Musikschule",
       url: "https://example.org/feed.ics",
+      enabled: false,
       ownerUnitId: units[unit],
       defaultUnitId: units[unit],
     });
     for (const [index, title] of titles[unit].entries()) {
-      const event: SourceEvent = {
-        uid: `${unit}-${index}`,
-        recurrenceId: null,
-        title,
-        description: null,
-        location: "Stadtpark",
-        organizer: null,
-        contact: null,
-        categories: [],
-        url: null,
-        status: "confirmed",
-        visibility: "public",
-        time: { allDay: true, startsOn: `2027-06-0${index + 1}`, endsOn: `2027-06-0${index + 2}` },
-        recurrence: null,
-        raw: "",
-      };
+      const event = testEvent(title, `2027-06-0${index + 1}`, { location: "Stadtpark" });
       await database.sourceEvents.upsert({ sourceId: source.id, event, contentHash: "1" });
     }
   }
