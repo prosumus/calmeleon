@@ -1,0 +1,10 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+/* HeroUI's own values have too little contrast for WCAG 2.2 AA: accent and danger behind white
+   text, muted as text on the page background. */
+:root {
+  --accent: oklch(0.53 0.19 255);
+  --danger: oklch(0.56 0.21 26);
+  --muted: oklch(0.5 0.0138 285.94);
+}

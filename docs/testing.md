@@ -11,6 +11,8 @@ Everything that is built is covered by unit **and** integration tests. A change 
 
 Unit tests stand next to the code as `*.test.ts`, integration tests in `<package>/test/integration/`. Integration tests of `apps/` start the built process, so `pnpm test:integration` builds first. The import boundaries have their own test in `test/boundaries.test.ts`.
 
+UI texts are covered by `test/ui-texts.test.ts`: it proves that lint refuses hard-coded texts, and that the message file has exactly the keys in use.
+
 ## Rules
 
 - Integration tests use a real PostgreSQL. The database and Prisma are not mocked.

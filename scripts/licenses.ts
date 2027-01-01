@@ -23,12 +23,15 @@ const exceptions = [
   { name: /^caniuse-lite$/, license: "CC-BY-4.0" },
   // Licence lists, used by this check only. Attribution as well.
   { name: /^spdx-(exceptions|ranges)$/, license: "CC-BY-3.0" },
+  // Used by the check of the message file only. In the public domain, which has no SPDX name.
+  { name: /^jsonify$/, license: "Public Domain" },
   // Image library that Next.js loads through sharp. Separate, unchanged shared library.
   { name: /^@img\/sharp-libvips-/, license: "LGPL-3.0-or-later" },
 ];
 
 function isAllowed(license: string, name: string): boolean {
   const accepted = exceptions.filter((e) => e.name.test(name)).map((e) => e.license);
+  if (accepted.includes(license)) return true;
   try {
     return satisfies(license, [...allowed, ...accepted]);
   } catch {

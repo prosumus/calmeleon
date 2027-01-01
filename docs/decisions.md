@@ -46,3 +46,7 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 38 | 2027-01-01 | ESLint 10 with the Next.js and React Hooks plugins instead of `eslint-config-next` | Proposed | ESLint 9 is no longer supported, and `eslint-config-next` brings plugins that do not accept 10 |
 | 39 | 2027-01-01 | Accept `@img/sharp-libvips` (LGPL-3.0-or-later), `caniuse-lite` (CC-BY-4.0), `spdx-exceptions` and `spdx-ranges` (CC-BY-3.0) | Proposed | libvips is a separate, unchanged shared library that Next.js uses for images; the others are data that only ask for attribution |
 | 40 | 2027-01-01 | `main` requires one check, `all-checks`, that depends on all others | Proposed | New jobs need no change to the repository settings |
+| 41 | 2027-01-01 | Hard-coded UI texts are found by `eslint-plugin-i18next`, missing and unused message keys by `@lingual/i18n-check` | Proposed | The type check alone finds neither texts outside the message file nor unused keys |
+| 42 | 2027-01-01 | Darker accent, danger and muted colours than HeroUI's defaults | Proposed | White text on the default accent and danger has a contrast of about 3.5:1, muted text on the page 4.4:1; WCAG 2.2 AA asks for 4.5:1 |
+| 43 | 2027-01-01 | Each administration area has its own folder and its own block of messages | Proposed | Areas can be built at the same time without conflicts |
+| 44 | 2027-01-01 | Accept `jsonify` (public domain) | Proposed | Comes with `@lingual/i18n-check`, is used in tests only, and public domain sets no conditions |
