@@ -66,6 +66,8 @@ export function createBackupStore({
   const client = new S3Client({
     region,
     forcePathStyle: pathStyle,
+    // A network plugin can need some seconds until it lets a new pod through.
+    maxAttempts: 8,
     // Many storages that are not from Amazon do not know the newer checksums.
     requestChecksumCalculation: "WHEN_REQUIRED",
     responseChecksumValidation: "WHEN_REQUIRED",

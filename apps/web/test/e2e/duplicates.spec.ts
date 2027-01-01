@@ -17,6 +17,8 @@ test("an admin decides about a pair and takes the decision back", async ({ page 
   await waiting.getByRole("button", { name: /^Dieselbe Veranstaltung/ }).click();
   await expect(decision).toContainText("Dieselbe Veranstaltung");
   await expect(waiting).toHaveCount(0);
+  // While Next.js renders the page again, the title can be missing for a moment.
+  await expect(page).toHaveTitle(/Dubletten/);
   // For some seconds React Aria still announces the button that is gone, in a hidden element.
   const accessibility = new AxeBuilder({ page }).exclude("[data-live-announcer]");
   expect((await accessibility.analyze()).violations).toEqual([]);

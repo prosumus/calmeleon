@@ -111,6 +111,14 @@ volumeMounts:
   - { name: backup, mountPath: /backup }
 {{- end -}}
 
+{{- define "calmeleon.waitForDatabase" -}}
+# A network plugin can need some seconds until it lets a new pod through.
+for attempt in $(seq 30); do
+  pg_isready --quiet --dbname="$DATABASE_URL" && break
+  sleep 2
+done
+{{- end -}}
+
 {{/* Most of a container that stores or fetches a backup. */}}
 {{- define "calmeleon.backupTool" -}}
 image: {{ include "calmeleon.image" . }}

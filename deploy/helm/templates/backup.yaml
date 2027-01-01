@@ -30,6 +30,7 @@ spec:
                 - sh
                 - -ec
                 - |
+                  {{- include "calmeleon.waitForDatabase" . | nindent 18 }}
                   pg_dump --dbname="$DATABASE_URL" --format=custom --file=/backup/dump
                   # Checks that the file can be read.
                   pg_restore --list /backup/dump > /dev/null
@@ -72,6 +73,7 @@ spec:
                 - -ec
                 # Kubernetes would shorten two dollar signs in a row to one.
                 - |
+                  {{- include "calmeleon.waitForDatabase" . | nindent 18 }}
                   pg_restore --no-owner --no-privileges --file=/backup/restore.sql /backup/dump
                   cat > /backup/empty.sql <<'SQL'
                   DO $check$ BEGIN
