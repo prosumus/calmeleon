@@ -255,7 +255,7 @@ describe("the worker", () => {
 
   test("synchronises and publishes although the model is broken", async () => {
     await syncWith("/nowhere", "Ballet", async (messages) => {
-      expect(messages).toContain("language model failed");
+      expect(messages).toContain("suggestions failed");
       expect(await published("Ballet")).toHaveLength(1);
     });
   });

@@ -116,3 +116,6 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 108 | 2027-01-01 | Every version on `main` that passed the checks can be installed at once | Given | The project owner wants to see the current state |
 | 109 | 2027-01-01 | The cluster fetches updates itself; GitHub does not push them | Proposed | No access to the cluster is stored outside of it, and nothing has to be opened |
 | 110 | 2027-01-01 | The worker reports metrics from the database at each request | Proposed | They are right after a restart, and with several workers |
+| 111 | 2027-01-01 | Suggestions come from the most similar events (a weighted vote), not from a trained classifier | Proposed | Every decision counts at once, new units need no training, and each suggestion can name its reasons |
+| 112 | 2027-01-01 | The quality of suggestions is measured only on decisions by people | Proposed | Measured on what rules assign, it would show how well the model copies the rules. Suggestions therefore start late |
+| 113 | 2027-01-01 | An accepted suggestion is stored as a correction | Proposed | It survives syncs, can be undone and is logged without a second mechanism |

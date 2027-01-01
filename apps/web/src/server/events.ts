@@ -124,48 +124,71 @@ export async function correctEvent(
   { eventId, values }: { eventId: string; values: CorrectionValues },
   now: Date,
 ): Promise<void> {
-  await change(database, access, eventId, now, async (repositories, event) => {
-    const { eventCorrections, orgUnits, auditLog } = repositories;
-    const shown = toValues(event);
-    const source = sourceValuesOf(event);
-    const own = new Map(
-      (await eventCorrections.listByEvent(eventId)).map(({ field, value }) => [field, value]),
-    );
-    const corrections = Object.entries(values)
-      .filter(([, value]) => value !== undefined)
-      .map(([field, value]) => ({ field, value }) as Correction)
-      .filter(({ field, value }) =>
-        own.has(field) ? !isSameValue(value, own.get(field)) : !isSameValue(value, shown[field]),
-      );
-    if (corrections.length === 0) return;
+  await change(database, access, eventId, now, (repositories, event) =>
+    correct(repositories, access, event, values),
+  );
+}
 
-    for (const correction of corrections) {
-      const { field, value } = correction;
-      if (field === "unitId") {
-        authorize(access, "update", toProtected({ unitId: value }));
-        if (value !== null && !(await orgUnits.get(value))) {
-          throw new NotFoundError("The unit does not exist");
-        }
-      }
-      const sourceValue = source[field];
-      // A changed occurrence would follow the correction of its series again.
-      if (isSameValue(value, sourceValue) && event.seriesId === null) {
-        await eventCorrections.remove(eventId, field);
-      } else {
-        await eventCorrections.set({
-          ...correction,
-          eventId,
-          sourceValue,
-          editedById: access.userId,
-        });
+/** As `correctEvent`, for a change that also writes something else. */
+export async function correctWithin(
+  repositories: Repositories,
+  access: Access,
+  eventId: string,
+  now: Date,
+  valuesFor: (event: PublishedEvent) => CorrectionValues,
+): Promise<void> {
+  await changeWithin(repositories, access, eventId, now, (event) =>
+    correct(repositories, access, event, valuesFor(event)),
+  );
+}
+
+async function correct(
+  repositories: Repositories,
+  access: Access,
+  event: PublishedEvent,
+  values: CorrectionValues,
+): Promise<void> {
+  const eventId = event.id;
+  const { eventCorrections, orgUnits, auditLog } = repositories;
+  const shown = toValues(event);
+  const source = sourceValuesOf(event);
+  const own = new Map(
+    (await eventCorrections.listByEvent(eventId)).map(({ field, value }) => [field, value]),
+  );
+  const corrections = Object.entries(values)
+    .filter(([, value]) => value !== undefined)
+    .map(([field, value]) => ({ field, value }) as Correction)
+    .filter(({ field, value }) =>
+      own.has(field) ? !isSameValue(value, own.get(field)) : !isSameValue(value, shown[field]),
+    );
+  if (corrections.length === 0) return;
+
+  for (const correction of corrections) {
+    const { field, value } = correction;
+    if (field === "unitId") {
+      authorize(access, "update", toProtected({ unitId: value }));
+      if (value !== null && !(await orgUnits.get(value))) {
+        throw new NotFoundError("The unit does not exist");
       }
     }
-    await auditLog.record({
-      ...entry(access, "event.corrected", eventId),
-      details: Object.fromEntries(
-        corrections.map(({ field, value }) => [field, JSON.stringify(value)]),
-      ),
-    });
+    const sourceValue = source[field];
+    // A changed occurrence would follow the correction of its series again.
+    if (isSameValue(value, sourceValue) && event.seriesId === null) {
+      await eventCorrections.remove(eventId, field);
+    } else {
+      await eventCorrections.set({
+        ...correction,
+        eventId,
+        sourceValue,
+        editedById: access.userId,
+      });
+    }
+  }
+  await auditLog.record({
+    ...entry(access, "event.corrected", eventId),
+    details: Object.fromEntries(
+      corrections.map(({ field, value }) => [field, JSON.stringify(value)]),
+    ),
   });
 }
 
@@ -225,17 +248,27 @@ async function change(
   now: Date,
   work: (repositories: Repositories, event: PublishedEvent) => Promise<void>,
 ): Promise<void> {
-  await database.transaction(async (repositories) => {
-    // Nobody else changes events or corrections until this is done.
-    await repositories.events.lock();
-    const event = await repositories.events.get(eventId);
-    if (!event || event.withdrawnAt) throw new NotFoundError("The event is not published");
-    authorize(access, "update", toProtected(event));
-    await work(repositories, event);
-    await publishWithin(repositories, now);
-    const after = await repositories.events.get(eventId);
-    if (after) authorize(access, "update", toProtected(after));
-  });
+  await database.transaction((repositories) =>
+    changeWithin(repositories, access, eventId, now, (event) => work(repositories, event)),
+  );
+}
+
+async function changeWithin(
+  repositories: Repositories,
+  access: Access,
+  eventId: string,
+  now: Date,
+  work: (event: PublishedEvent) => Promise<void>,
+): Promise<void> {
+  // Nobody else changes events or corrections until this is done.
+  await repositories.events.lock();
+  const event = await repositories.events.get(eventId);
+  if (!event || event.withdrawnAt) throw new NotFoundError("The event is not published");
+  authorize(access, "update", toProtected(event));
+  await work(event);
+  await publishWithin(repositories, now);
+  const after = await repositories.events.get(eventId);
+  if (after) authorize(access, "update", toProtected(after));
 }
 
 const toProtected = ({ unitId }: { unitId: string | null }) => ({ type: "Event" as const, unitId });

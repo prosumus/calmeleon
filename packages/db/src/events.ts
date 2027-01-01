@@ -69,6 +69,14 @@ export function createEventRepository(db: Queries) {
     /** All events, including withdrawn ones and changed occurrences. */
     listAll: async (): Promise<PublishedEvent[]> => await events.all(),
 
+    async listByIds(ids: string[]): Promise<PublishedEvent[]> {
+      const rows: PublishedEvent[] = [];
+      for (const some of chunks(ids)) {
+        rows.push(...(await events.where((event) => event.id.in(some)).all()));
+      }
+      return rows;
+    },
+
     listTitles: async (ids: string[]): Promise<Pick<PublishedEvent, "id" | "title">[]> =>
       await events
         .where((event) => event.id.in(ids))

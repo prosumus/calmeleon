@@ -342,6 +342,24 @@ model Suggestion {
   @@unique([eventId, kind, value])
 }
 
+/// For one kind of suggestion: whether people get to see it, and how good it was at the last check.
+/// A kind without a row has the defaults.
+model SuggestionSetting {
+  id                Uuid           @id @onCreate(uuid())
+  kind              SuggestionKind @unique
+  isEnabled         Boolean        @default(true)
+  /// How many past decisions have to be checked before anything is shown.
+  requiredDecisions Int            @default(200)
+  /// Share of them that has to be right, from 0 to 1.
+  requiredPrecision Float          @default(0.9)
+  checked           Int            @default(0)
+  right             Int            @default(0)
+  checkedAt         DateTime?
+  +Timestamps
+
+  @@check(expression: sql`"requiredDecisions" > 0 AND "requiredPrecision" BETWEEN 0 AND 1`, name: "SuggestionSetting_limits")
+}
+
 // Rules and publishing
 enum RuleSetStatus {
   @@type("pg/text@1")

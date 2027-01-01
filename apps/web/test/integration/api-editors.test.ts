@@ -28,6 +28,7 @@ let editor: string;
 const queue = {
   requestSync: vi.fn<JobQueue["requestSync"]>(),
   requestPublish: vi.fn<JobQueue["requestPublish"]>(),
+  requestSuggestions: vi.fn<JobQueue["requestSuggestions"]>(),
   testFeed: vi.fn<JobQueue["testFeed"]>(),
   close: vi.fn<JobQueue["close"]>(),
 } satisfies JobQueue;
