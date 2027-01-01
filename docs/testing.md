@@ -7,7 +7,7 @@ Everything that is built is covered by unit **and** integration tests. A change 
 | Unit | `packages/core`: parsing, conditions, similarity, grouping, merging; formatting and validation elsewhere | Vitest, fast-check for generated input | Every commit, no database or network |
 | Integration | Repositories and migrations, the whole pipeline, every API endpoint, access rules, jobs | Vitest, Testcontainers with PostgreSQL 18, a local HTTP server that serves ICS files | Every pull request |
 | End-to-end | The main paths through the UI, plus accessibility checks | Playwright | Every pull request, small set |
-| Deployment | Chart installs, migrations run, health checks pass | `helm lint`, kind | Changes to `deploy/` and releases |
+| Deployment | The chart renders for all supported values; it installs, upgrades with a migration and keeps the data | Helm, kind | Every pull request |
 
 Unit tests stand next to the code as `*.test.ts`, integration tests in `<package>/test/integration/`. Most integration tests of `apps/` start the built process, so `pnpm test:integration` builds first. The import boundaries have their own test in `test/boundaries.test.ts`.
 
@@ -27,6 +27,14 @@ UI texts are covered by `test/ui-texts.test.ts`: it proves that lint refuses har
 - Suggestion logic is tested with a fake model that returns fixed vectors. A few integration tests run the real model from a local file and check rankings, not exact scores.
 - Never skip, disable or loosen a test to get a green build.
 - Coverage must be at least 90 % of lines and branches in `packages/core` and 80 % elsewhere. It shows gaps; it does not prove that the tests are good.
+
+## Deployment tests
+
+They are in `deploy/test/`. `chart.test.ts` renders the chart and needs only Helm. `deployment.test.ts` builds the image, starts a Kubernetes cluster with [kind](https://kind.sigs.k8s.io/) and goes through the life of an installation: install, upgrade, restart of the database, uninstall and install again. It needs Docker 28 or newer, kind, kubectl and Helm, takes a few minutes and deletes the cluster at the end.
+
+- For the upgrade, `createPreviousVersion` in `packages/db/test/support` takes the last migration away. Every new migration is therefore tested without a change to the test.
+- `KIND_CONFIG` names a [configuration file](https://kind.sigs.k8s.io/docs/user/configuration/) for computers that need one.
+- One test checks that the NetworkPolicies are enforced. It fails where the network plugin of kind cannot load its rules into the kernel, as in some sandboxes; in CI it can.
 
 ## Cases that must be covered
 
@@ -62,7 +70,8 @@ Each check is a job in `.github/workflows/ci.yml`. `all-checks` succeeds only if
 | `integration` | `pnpm test:coverage`: integration tests, and the coverage of unit and integration tests together |
 | `build` | `pnpm build` |
 | `e2e` | `pnpm test:e2e` |
+| `deployment` | `pnpm test:chart` and `pnpm test:deployment` |
 
-`pnpm check` runs the same checks locally.
+`pnpm check` runs the same checks locally, except `pnpm test:deployment`.
 
 Coverage leaves out files that only run in a separate process: the worker's `main.ts` and Next.js files such as `page.tsx`. Keep logic out of them.
