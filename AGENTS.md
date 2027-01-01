@@ -28,7 +28,7 @@ calmeleon synchronises ICS calendars, applies rules for organisers and duplicate
 - Only `packages/db` imports Prisma.
 - Stored source events are never modified after import. Published events are always derived from them.
 - Event content and feed URLs are untrusted input. Fetch feeds only through the guarded fetcher.
-- No personal data or private feed URLs in fixtures, logs, issues or commits. This repository is public.
+- No personal data, private feed URLs, or host names and values of a real installation in fixtures, logs, issues or commits. This repository is public.
 
 ## Where your training data is probably wrong
 

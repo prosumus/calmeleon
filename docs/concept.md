@@ -26,6 +26,7 @@ These were not specified. Changing one affects the parts named beside it.
 | Published calendars are public; only administration needs a login | No visitor accounts |
 | One installation serves one organisation tree | No multi-tenancy |
 | Login through an existing OpenID Connect provider | No password management |
+| One PostgreSQL instance without failover is enough | The chart's own database has a single replica and daily backups |
 | Events default to the `Europe/Berlin` time zone when a feed names none | Configurable per source |
 
 ## Roles
@@ -47,7 +48,7 @@ Each milestone ends with something that can be used or demonstrated. The work pa
 | M3 Rules and duplicates | Events are assigned to organisations and merged; a rule change can be previewed first |
 | M4 Publishing | Visitors see the calendar, subscribe to ICS feeds, and the REST API is documented |
 | M5 Administration | Editors manage sources, units, rules and duplicates after logging in |
-| M6 Operation | Installed on Kubernetes with a Helm chart, monitored, with a tested restore |
+| M6 Operation | Installed on Kubernetes with its own database through a Helm chart, monitored, with a tested restore |
 
 M3 should start with real feeds. Which fields the sources actually fill decides which rules are useful, and the similarity thresholds can only be set against real data.
 
@@ -67,4 +68,4 @@ M3 should start with real feeds. Which fields the sources actually fill decides 
 1. How many feeds are there, and can a few real links be used as test data?
 2. Is editing rules as YAML in the UI acceptable for the editors, or is a form needed in version 1?
 3. Which identity provider will be used for login?
-4. Which Kubernetes cluster is the target, and is PostgreSQL provided there?
+4. Where should database backups go, outside the cluster?

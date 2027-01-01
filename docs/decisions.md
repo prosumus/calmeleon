@@ -21,4 +21,7 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 13 | 2027-01-01 | ical.js for reading, recurrence and writing | Proposed | One library for all three; correct across daylight saving in a trial |
 | 14 | 2027-01-01 | next-intl from the start, with German only | Proposed | Extracting texts afterwards costs more than keeping them apart from day one |
 | 15 | 2027-01-01 | Login through OpenID Connect with Better Auth | Proposed | No own passwords; the combination with Prisma 8 must be proven first |
-| 16 | 2027-01-01 | Helm chart, PostgreSQL outside the chart | Proposed | Others can install it with their own values and database |
+| 16 | 2027-01-01 | Helm chart, PostgreSQL outside the chart | Replaced by 17 | Others can install it with their own values and database |
+| 17 | 2027-01-01 | calmeleon is deployed together with its own PostgreSQL | Given | |
+| 18 | 2027-01-01 | The chart runs PostgreSQL as a plain StatefulSet instead of through an operator | Proposed | Needs nothing preinstalled in the cluster; an operator is worth it once failover is needed |
+| 19 | 2027-01-01 | Host names and values of an installation stay out of the repository | Proposed | The repository is public and the chart is meant for others too |
