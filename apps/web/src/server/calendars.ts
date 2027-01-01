@@ -148,12 +148,12 @@ export async function createCalendar(
   }
 }
 
-/** Changes everything but the link, which subscribers use. */
+/** Changes what is given. The link stays, because subscribers use it. */
 export const updateCalendar = (
   database: Database,
   access: Access,
   id: string,
-  settings: Partial<CalendarSettings>,
+  settings: Changes,
 ): Promise<PublishedCalendar> => change(database, access, id, settings);
 
 /** Switches the link off, or on again. */

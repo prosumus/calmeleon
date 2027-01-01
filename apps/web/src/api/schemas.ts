@@ -50,13 +50,14 @@ export const EventDetailsSchema = EventSchema.extend({
   }),
 }).openapi("EventDetails");
 
+export const UnitSchema = UnitNameSchema.extend({
+  id: z.uuid().openapi({ description: "Stays the same when the unit is renamed or moved" }),
+  parent: z.string().nullable().openapi({ description: "`path` of the unit above" }),
+}).openapi("Unit");
+
 export const UnitListSchema = z
   .object({
-    items: z.array(
-      UnitNameSchema.extend({
-        parent: z.string().nullable().openapi({ description: "`path` of the unit above" }),
-      }).openapi("Unit"),
-    ),
+    items: z.array(UnitSchema),
   })
   .openapi("UnitList");
 

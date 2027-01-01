@@ -106,6 +106,14 @@ curl 'http://localhost:3000/api/v1/events?unit=example-org/music&from=2027-01-01
 | `/api/v1/units`, `/api/v1/calendars` | Organisations with their units, published calendars |
 | `/api/v1/openapi.json` | Description of all of this for programs (OpenAPI 3.1) |
 
+Editors can also manage sources, units and published calendars this way. They create an API token in the administration under "API-Schlüssel". It has the rights of its owner.
+
+```sh
+curl http://localhost:3000/api/v1/sources -H 'Authorization: Bearer calmeleon_…'
+curl -X PATCH http://localhost:3000/api/v1/sources/<id> -H 'Authorization: Bearer calmeleon_…' \
+  -H 'Content-Type: application/json' -d '{"enabled": false}'
+```
+
 ## Stack
 
 TypeScript, Node.js, Next.js, Prisma ORM 8, PostgreSQL, Tailwind CSS and HeroUI, deployed on Kubernetes. Versions are in [Architecture](docs/architecture.md#stack).

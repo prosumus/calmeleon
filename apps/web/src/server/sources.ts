@@ -91,6 +91,17 @@ export async function getSourceDetails(
   return { source, runs, eventCount, events, changes };
 }
 
+/** The latest runs of a source, newest first, or `null` as with `getSource`. */
+export async function listSourceRuns(
+  database: Database,
+  access: Access,
+  id: string,
+  limit: number,
+): Promise<SyncRun[] | null> {
+  const source = await getSource(database, access, id);
+  return source && database.syncRuns.listBySource(id, limit);
+}
+
 /** Adds a source. The worker fetches it for the first time within a minute. */
 export async function createSource(
   database: Database,
@@ -114,13 +125,13 @@ export async function createSource(
   );
 }
 
-/** Changes the settings. A new link or time zone is fetched at once. */
+/** Changes the settings that are given. A new link or time zone is fetched at once. */
 export async function updateSource(
   database: Database,
   access: Access,
   queue: JobQueue,
   id: string,
-  settings: SourceSettings,
+  settings: Changes,
 ): Promise<void> {
   const changes = await change(database, access, id, settings);
   const changed = (...fields: (keyof SourceSettings)[]) =>
@@ -237,14 +248,16 @@ function change(database: Database, access: Access, id: string, wanted: Changes)
       await requireUnits(orgUnits, { ...source, ...changes });
       await sources.update(id, changes);
       const { enabled, ...settings } = changes;
-      await auditLog.record({
-        actorId: access.userId,
-        action:
-          enabled === undefined ? "source.updated" : enabled ? "source.resumed" : "source.paused",
-        targetType: "Source",
-        targetId: id,
-        details: forLog(settings),
-      });
+      const record = (action: string, details: Record<string, string | null>) =>
+        auditLog.record({
+          actorId: access.userId,
+          action,
+          targetType: "Source",
+          targetId: id,
+          details,
+        });
+      if (Object.keys(settings).length > 0) await record("source.updated", forLog(settings));
+      if (enabled !== undefined) await record(enabled ? "source.resumed" : "source.paused", {});
       return changes;
     }),
   );
