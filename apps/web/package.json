@@ -20,6 +20,7 @@
   "dependencies": {
     "@calmeleon/core": "workspace:*",
     "@calmeleon/db": "workspace:*",
+    "@calmeleon/pipeline": "workspace:*",
     "@heroui/react": "^3.2.9",
     "@heroui/styles": "^3.2.9",
     "@internationalized/date": "^3.12.4",

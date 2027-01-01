@@ -23,15 +23,23 @@ export function createRuleSetRepository(db: Queries) {
 
   return {
     /** Saves a new version, which does nothing until it is activated. Check it with `parseRuleSet`. */
-    async createDraft(document: RuleSet): Promise<StoredRuleSet> {
+    async createDraft(
+      document: RuleSet,
+      createdById: string | null = null,
+    ): Promise<StoredRuleSet> {
       // An interface is not assignable to a JSON type, although this one holds only JSON.
       const json = document as unknown as Row["document"];
-      return fromRow(await ruleSets.create({ document: json }));
+      return fromRow(await ruleSets.create({ document: json, createdById }));
     },
 
     async get(id: string): Promise<StoredRuleSet | null> {
       const row = await ruleSets.first({ id });
       return row && fromRow(row);
+    },
+
+    /** All versions, newest first. */
+    async list(): Promise<StoredRuleSet[]> {
+      return (await ruleSets.orderBy((ruleSet) => ruleSet.version.desc()).all()).map(fromRow);
     },
 
     /** The version in use, or `null` if none has been activated yet. */

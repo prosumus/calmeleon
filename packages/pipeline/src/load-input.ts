@@ -28,7 +28,8 @@ export async function loadInput(repositories: Repositories, now: Date): Promise<
     activeRuleSet: active?.document ?? NO_RULES,
     unitIds,
     stored,
-    units: unitIds.keys(),
+    // A list, because several runs read it.
+    units: [...unitIds.keys()],
     sources: sources.map(({ slug, priority, timeZone, defaultUnitId, publishPermission }) => ({
       slug,
       priority,

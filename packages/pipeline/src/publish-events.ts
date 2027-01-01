@@ -186,7 +186,7 @@ function differences(before: PublishedEvent, wanted: PublishedEventInput) {
   ) as Partial<PublishedEventInput>;
 }
 
-function countFailures(failures: PipelineResult["failures"]): PublishSummary["failures"] {
+export function countFailures(failures: PipelineResult["failures"]): PublishSummary["failures"] {
   const counts = new Map<string, PublishSummary["failures"][number]>();
   for (const { rule, code } of failures) {
     const key = JSON.stringify([rule.section, rule.index, code]);

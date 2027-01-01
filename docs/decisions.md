@@ -75,3 +75,4 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 67 | 2027-01-01 | Differing numbers, levels and Roman numerals prevent every automatic merge, whatever the rule says | Proposed | A rule on time and place alone would otherwise merge parallel courses |
 | 68 | 2027-01-01 | Events are compared only if the same people may see them | Proposed | Merging fills in missing fields, and a private text must not become public that way |
 | 69 | 2027-01-01 | `packages/pipeline` for work on the database that the website and the worker share | Proposed | `packages/core` may not do I/O, and `packages/db` should not know the rules |
+| 70 | 2027-01-01 | Activating a rule set builds the published events in the same transaction, not in a job afterwards | Proposed | Rules and events always fit together, and the admin sees the result or the error at once |
