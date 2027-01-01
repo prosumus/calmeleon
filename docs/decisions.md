@@ -50,6 +50,8 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 42 | 2027-01-01 | Darker accent, danger and muted colours than HeroUI's defaults | Proposed | White text on the default accent and danger has a contrast of about 3.5:1, muted text on the page 4.4:1; WCAG 2.2 AA asks for 4.5:1 |
 | 43 | 2027-01-01 | Each administration area has its own folder and its own block of messages | Proposed | Areas can be built at the same time without conflicts |
 | 44 | 2027-01-01 | Accept `jsonify` (public domain) | Proposed | Comes with `@lingual/i18n-check`, is used in tests only, and public domain sets no conditions |
-| 45 | 2027-01-01 | Source events are stored as delivered text plus the parsed fields as JSON, not in one column per field | Proposed | They are read only as a whole, and a new parsed field needs no migration |
-| 46 | 2027-01-01 | Published events always have instants; all-day events also have dates, which are the truth | Proposed | One column sorts and filters all events without shifting all-day events |
-| 47 | 2027-01-01 | Accept `postgres` and `tweetnacl` (Unlicense) | Proposed | The licence puts them in the public domain without conditions; only the Prisma CLI and the tests use them |
+| 45 | 2027-01-01 | `Temporal` for all date calculations in `packages/core` | Proposed | Part of Node.js 26; handles time zones, clock changes and calendar days without a library |
+| 46 | 2027-01-01 | Time zone rules come from the runtime, not from the feed's `VTIMEZONE`; `windows-iana` translates Windows names | Proposed | Definitions in feeds are often shortened or outdated, and Outlook uses Windows names |
+| 47 | 2027-01-01 | Source events are stored as delivered text plus the parsed fields as JSON, not in one column per field | Proposed | They are read only as a whole, and a new parsed field needs no migration |
+| 48 | 2027-01-01 | Published events always have instants; all-day events also have dates, which are the truth | Proposed | One column sorts and filters all events without shifting all-day events |
+| 49 | 2027-01-01 | Accept `postgres` and `tweetnacl` (Unlicense) | Proposed | The licence puts them in the public domain without conditions; only the Prisma CLI and the tests use them |

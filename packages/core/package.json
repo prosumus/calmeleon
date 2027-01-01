@@ -11,6 +11,11 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "fast-check": "^5.0.1",
     "typescript": "catalog:"
+  },
+  "dependencies": {
+    "ical.js": "^2.2.1",
+    "windows-iana": "^5.1.0"
   }
 }

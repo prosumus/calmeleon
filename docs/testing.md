@@ -30,7 +30,7 @@ UI texts are covered by `test/ui-texts.test.ts`: it proves that lint refuses har
 
 | Area | Cases |
 |---|---|
-| ICS input | Folded lines, missing `UID`, duplicate `UID`, wrong encoding, missing `VTIMEZONE`, one faulty event among good ones, truncated file |
+| ICS input | Folded lines, also within a letter, missing `UID`, duplicate `UID`, wrong encoding, missing `VTIMEZONE`, one faulty event among good ones, truncated file |
 | Time | Daylight saving changes, all-day events, times without a zone, series with exceptions and moved dates |
 | Fetching | `304`, timeout, oversized file, redirects, redirect to a private address, HTML instead of ICS |
 | Removal | Event disappears, source returns an empty calendar, more than half of the events vanish |
