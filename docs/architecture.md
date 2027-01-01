@@ -250,28 +250,30 @@ Two differences from Prisma 7 matter here: `uuid()` belongs in `@onCreate(uuid()
 
 ## REST API
 
-Base path `/api/v1`, JSON, described by an OpenAPI document at `/api/v1/openapi.json` that is generated from the same Zod schemas that validate requests. The routes are written with Hono in `apps/web/src/api` and mounted in one Next.js catch-all route. So far the public endpoints exist, which need no login.
+Base path `/api/v1`, JSON, described by an OpenAPI document at `/api/v1/openapi.json` that is generated from the same Zod schemas that validate requests. The routes are written with Hono in `apps/web/src/api` and mounted in one Next.js catch-all route. So far there are the public endpoints, which need no login, and those to manage sources, units and published calendars.
 
 | Endpoint | Access | Purpose |
 |---|---|---|
 | `GET /events`, `GET /events/{id}` | public | Filter by `from`, `to`, `calendar` and the [filter fields](#filters-and-ics-links) |
 | `GET /units`, `GET /calendars` | public | Organisation tree, published calendars |
 | `PATCH /events/{id}`, `DELETE /events/{id}/corrections/{field}` | editor | Correct an event, undo a correction |
-| `/sources`, `POST /sources/{id}/sync`, `GET /sources/{id}/runs` | editor | Manage and trigger sources |
-| `/units`, `/units/{id}` (write) | editor | Manage units |
+| `/sources`, `/sources/{id}`, `POST /sources/{id}/sync`, `GET /sources/{id}/runs` | editor | Manage and trigger sources |
+| `POST /units`, `/units/{id}` (write) | editor | Manage units |
 | `/rule-sets`, `POST /rule-sets/{id}/preview`, `POST /rule-sets/{id}/activate` | admin | Edit, test and activate rules |
 | `GET /matches`, `POST /matches/{id}/decision` | editor | Review duplicates |
 | `GET /suggestions`, `POST /suggestions/{id}/decision` | editor | Accept or reject suggestions |
-| `/calendars` (write) | editor | Published calendars and their filters |
+| `POST /calendars`, `/calendars/{id}`, `GET /calendars/editable` | editor | Published calendars and their filters, also those switched off |
 | `/users`, `/units/{id}/members` | admin | Users and their rights per unit |
 | `/api-tokens` | editor | Own tokens; admins see all |
 
-- "Editor" always means: with rights on the unit concerned, as defined in the [concept](concept.md#roles-and-rights). Without them the answer is `403`. Administration lists contain only what the user may edit.
+- "Editor" always means: with rights on the unit concerned, as defined in the [concept](concept.md#roles-and-rights). Without them a change is answered with `403`, and reading with `404`. Administration lists contain only what the user may edit.
 - `GET /events` has one entry for each date on which an event takes place, by start, within the [stored window](#sync-pipeline). `from` and `to` are days or moments. All dates of a series have the `id` of the series; a changed date is an event of its own with `seriesId`.
 - Long lists use cursor pagination (`limit`, `cursor`, `nextCursor`). `/units` and `/calendars` answer with everything.
 - Answers have an `ETag` and may be stored, but not used without asking again, because an event can become private at any time.
 - Errors use `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)) with a stable `code`. Messages are in English; the UI translates by code.
-- Writes need a login session or an API token.
+- Writes need a login session or an API token. `requireCaller` in `apps/web/src/api/caller.ts` checks this before anything else. With a session, the `Origin` has to be the website itself, because browsers add the cookie by themselves.
+- The routes for editors are in `editor-routes.ts` and call the service functions of the administration, so both follow the same rules and write the same audit log.
+- Editors name units and sources by their `id`, also in filters, because paths change when a unit is renamed. `PATCH` changes only the fields that are sent. An unknown field is an error.
 - Breaking changes get a new base path.
 - UI server components call the same service functions directly rather than going through HTTP.
 

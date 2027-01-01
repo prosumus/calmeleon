@@ -106,8 +106,9 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 98 | 2027-01-01 | The time of a series cannot be corrected | Proposed | Its rule, cancelled dates and changed occurrences all refer to the original start |
 | 99 | 2027-01-01 | Editors can hide an event, but not publish one that its source keeps private | Proposed | Whoever runs the source decides what may become public |
 | 100 | 2027-01-01 | The filter of a published calendar keeps deleted units and sources until an editor removes them | Proposed | Without them the filter could become empty and publish all events |
-| 101 | 2027-01-01 | Daily backups go to S3 | Given | Works with many providers and survives the loss of the cluster |
-| 102 | 2027-01-01 | Restoring is a Job from a suspended CronJob, and refuses while the application runs | Proposed | It needs the same settings and keys as the backup, can be tested, and nothing is written meanwhile |
-| 103 | 2027-01-01 | Every version on `main` that passed the checks can be installed at once | Given | The project owner wants to see the current state |
-| 104 | 2027-01-01 | The cluster fetches updates itself; GitHub does not push them | Proposed | No access to the cluster is stored outside of it, and nothing has to be opened |
-| 105 | 2027-01-01 | The worker reports metrics from the database at each request | Proposed | They are right after a restart, and with several workers |
+| 101 | 2027-01-01 | The write API names units and sources by ID, the public API by path | Proposed | Programs that change something must not hit another unit after a rename; addresses for people stay readable |
+| 102 | 2027-01-01 | Daily backups go to S3 | Given | Works with many providers and survives the loss of the cluster |
+| 103 | 2027-01-01 | Restoring is a Job from a suspended CronJob, and refuses while the application runs | Proposed | It needs the same settings and keys as the backup, can be tested, and nothing is written meanwhile |
+| 104 | 2027-01-01 | Every version on `main` that passed the checks can be installed at once | Given | The project owner wants to see the current state |
+| 105 | 2027-01-01 | The cluster fetches updates itself; GitHub does not push them | Proposed | No access to the cluster is stored outside of it, and nothing has to be opened |
+| 106 | 2027-01-01 | The worker reports metrics from the database at each request | Proposed | They are right after a restart, and with several workers |

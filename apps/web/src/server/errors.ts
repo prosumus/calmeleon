@@ -49,6 +49,33 @@ export class InvalidQueryError extends Error {
   }
 }
 
+export interface BodyProblem {
+  /** Path of the field, such as `filter.unit`; empty if the body is not an object at all. */
+  field: string;
+  code: "unknown-field" | "missing" | "invalid-value";
+}
+
+/** The body of a request does not have the form that is described. */
+export class InvalidBodyError extends Error {
+  override name = "InvalidBodyError";
+  readonly problems: readonly BodyProblem[];
+
+  constructor(problems: readonly BodyProblem[]) {
+    super(`Invalid fields: ${problems.map(({ field }) => field).join(", ")}`);
+    this.problems = problems;
+  }
+}
+
+/** A request that needs a login comes from nobody. */
+export class UnauthorizedError extends Error {
+  override name = "UnauthorizedError";
+}
+
+/** A browser sent a change with the login of its user, but from another website. */
+export class ForeignOriginError extends Error {
+  override name = "ForeignOriginError";
+}
+
 /** The short name is used already: by another source, or by another unit below the same parent. */
 export class NameTakenError extends Error {
   override name = "NameTakenError";

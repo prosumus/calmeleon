@@ -1,11 +1,10 @@
 import { type Database, openDatabase } from "@calmeleon/db";
 import { startTestDatabase, type TestDatabase } from "@calmeleon/db/testing";
 import { publishEvents } from "@calmeleon/pipeline";
-import { Ajv2020 } from "ajv/dist/2020.js";
-import { fullFormats } from "ajv-formats/dist/formats.js";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 
 import { createApp } from "../../src/api/app.ts";
+import { expectDescribed, type OpenApi } from "../support/api-description.ts";
 import { addEvent, addSource, evening } from "../support/stored-events.ts";
 
 let server: TestDatabase;
@@ -13,9 +12,6 @@ let database: Database;
 let app: ReturnType<typeof createApp>;
 let document: OpenApi;
 
-interface OpenApi {
-  paths: Record<string, { get: { parameters?: { name: string; required?: boolean }[] } }>;
-}
 interface Item {
   id: string;
   title: string | null;
@@ -26,22 +22,7 @@ const api = (path: string, init?: RequestInit) => app.request(`/api/v1${path}`, 
 
 /** Asks for `path` and checks that the answer is as the OpenAPI document describes `route`. */
 async function ask<T>(route: string, path: string, status = 200): Promise<T> {
-  const response = await api(path);
-  expect(response.status, path).toBe(status);
-  const type = status === 200 ? "application/json" : "application/problem+json";
-  expect(response.headers.get("content-type")).toMatch(new RegExp(`^${type.replace("+", "\\+")}`));
-  const body: unknown = await response.json();
-
-  const ajv = new Ajv2020({ strict: false, allErrors: true, formats: fullFormats });
-  ajv.addSchema(document, "api");
-  const place = ["paths", route, "get", "responses", String(status), "content", type, "schema"];
-  const pointer = place
-    .map((part) => part.replaceAll("/", "~1"))
-    .map(encodeURIComponent)
-    .join("/");
-  const validate = ajv.compile({ $ref: `api#/${pointer}` });
-  expect(validate(body), JSON.stringify(validate.errors)).toBe(true);
-  return body as T;
+  return (await expectDescribed(document, { method: "get", route, status }, await api(path))) as T;
 }
 
 const list = (query = "", status?: number) =>
@@ -240,10 +221,11 @@ describe("a single event", () => {
 });
 
 test("units are listed with their paths", async () => {
+  const id = expect.any(String) as string;
   expect(await ask("/units", "/units")).toEqual({
     items: [
-      { path: "city", name: "City", parent: null },
-      { path: "city/music", name: "Music", parent: "city" },
+      { id, path: "city", name: "City", parent: null },
+      { id, path: "city/music", name: "Music", parent: "city" },
     ],
   });
 });
@@ -255,8 +237,10 @@ test("only calendars that are switched on are listed", async () => {
 });
 
 test("the OpenAPI document has every route and parameter", () => {
-  expect(Object.keys(document.paths)).toEqual(["/events", "/events/{id}", "/units", "/calendars"]);
-  const parameters = document.paths["/events"]!.get.parameters!;
+  expect(Object.keys(document.paths)).toEqual(
+    expect.arrayContaining(["/events", "/events/{id}", "/units", "/calendars"]),
+  );
+  const parameters = document.paths["/events"]!["get"]!.parameters!;
   expect(parameters.map(({ name }) => name)).toEqual(
     expect.arrayContaining(["from", "to", "calendar", "unit", "-unit", "q", "limit", "cursor"]),
   );

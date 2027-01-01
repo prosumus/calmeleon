@@ -135,10 +135,10 @@ describe("saving", () => {
       );
     }
     for (const attempt of [
-      updateCalendar(db, admin, unknown, { name: "x" }),
-      deleteCalendar(db, admin, unknown),
+      () => updateCalendar(db, admin, unknown, { name: "x" }),
+      () => deleteCalendar(db, admin, unknown),
     ]) {
-      await expect(attempt).rejects.toThrow(NotFoundError);
+      await expect(attempt()).rejects.toThrow(NotFoundError);
     }
 
     const { id: unit } = await db.orgUnits.create({ slug: "old", name: "Alt", parentId: null });

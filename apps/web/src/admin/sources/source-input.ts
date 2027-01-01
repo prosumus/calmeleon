@@ -6,7 +6,7 @@ import { names } from "../names.ts";
 import { MAX_PERMISSION_LENGTH, MAX_PRIORITY, MAX_URL_LENGTH, NO_UNIT } from "./source-options.ts";
 
 /** Turns a text into another one, and refuses it if the result is `null`. */
-const converted = (convert: (text: string) => string | null, maxLength: number) =>
+export const converted = (convert: (text: string) => string | null, maxLength: number) =>
   z
     .string()
     .trim()
