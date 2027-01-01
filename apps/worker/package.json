@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@calmeleon/core": "workspace:*",
+    "@calmeleon/db": "workspace:*",
     "got": "^16.3.2",
     "pino": "^10.4.0",
     "request-filtering-agent": "^3.3.2"

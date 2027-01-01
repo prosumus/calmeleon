@@ -17,7 +17,6 @@ UI texts are covered by `test/ui-texts.test.ts`: it proves that lint refuses har
 
 - Integration tests use a real PostgreSQL. The database and Prisma are not mocked.
 - `startTestDatabase()` from `@calmeleon/db/testing` starts an empty PostgreSQL 18 in Docker with all migrations applied. Call it once per test file and stop it at the end.
-- Tests never call the internet. Feeds come from files in `packages/core/test/fixtures`.
 - Tests never call the internet. Feeds come from files in `packages/core/test/fixtures`. `startFeedServer` in `apps/worker/test/feed-server.ts` serves them, or any other answer, on a local port.
 - A bug fix starts with a test that fails because of the bug.
 - Each integration test creates its own data and can run alone.
