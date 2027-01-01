@@ -12,6 +12,7 @@ const plain = (text: string) => text.replaceAll("\u00a0", " ");
 test.each([
   ["date", "01.07.2027"],
   ["fullDate", "Donnerstag, 1. Juli 2027"],
+  ["month", "Juli 2027"],
   ["time", "00:30"],
   ["dateTime", "01.07.2027, 00:30"],
 ] as const)("formats a summer night in German local time as %s", (name, expected) => {

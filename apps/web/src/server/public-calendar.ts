@@ -12,6 +12,7 @@ import type {
   PublicOccurrence,
   PublicSeries,
 } from "@calmeleon/db";
+import { z } from "zod";
 
 import {
   decodeCursor,
@@ -101,7 +102,8 @@ export async function getEvent(
   database: Database,
   id: string,
 ): Promise<WithUnit<PublicEventDetails>> {
-  const details = await database.publicEvents.get(id);
+  // No event has an ID that is not a UUID, and the database would refuse the question.
+  const details = z.uuid().safeParse(id).success ? await database.publicEvents.get(id) : null;
   if (!details) throw new NotFoundError("The event does not exist");
   return { ...details, unit: unitOf(details.event, await listUnits(database)) };
 }

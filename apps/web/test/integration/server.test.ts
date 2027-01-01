@@ -27,7 +27,7 @@ test("the start page is served in German", async () => {
 
   expect(response.status).toBe(200);
   expect(html).toContain('<html lang="de">');
-  expect(html).toContain("Es sind noch keine Veranstaltungen veröffentlicht.");
+  expect(html).toContain("Der Kalender ist noch nicht eingerichtet.");
   expect(html).toMatch(/Heute ist (\p{L}+tag|Mittwoch), \d{1,2}\. \p{L}+ \d{4}\./u);
 });
 

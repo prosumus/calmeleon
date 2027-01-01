@@ -7,10 +7,86 @@
     "calendar": "Kalender",
     "admin": "Verwaltung"
   },
-  "start": {
+  "calendar": {
     "title": "Veranstaltungen",
     "today": "Heute ist {date, date, fullDate}.",
-    "empty": "Es sind noch keine Veranstaltungen veröffentlicht."
+    "notSetUp": "Der Kalender ist noch nicht eingerichtet.",
+    "invalid": "Dieser Filter ist nicht gültig. Vielleicht gibt es eine der Organisationen nicht mehr.",
+    "untitled": "Ohne Titel",
+    "views": {
+      "label": "Ansicht",
+      "list": "Liste",
+      "month": "Monat"
+    },
+    "filter": {
+      "label": "Filter",
+      "q": "Suche",
+      "qPlaceholder": "Titel oder Beschreibung",
+      "location": "Ort",
+      "unit": "Organisation",
+      "category": "Kategorie",
+      "all": "Alle",
+      "excluded": "Ausgeschlossen: {values}",
+      "reset": "Filter zurücksetzen"
+    },
+    "list": {
+      "count": "{count, plural, =0 {Keine Termine} one {# Termin} other {# Termine}} auf dieser Seite",
+      "empty": "Es stehen keine Veranstaltungen an.",
+      "emptyFiltered": "Zu diesem Filter stehen keine Veranstaltungen an.",
+      "next": "Weitere Termine",
+      "first": "Zum Anfang der Liste"
+    },
+    "month": {
+      "previous": "Voriger Monat",
+      "next": "Nächster Monat",
+      "current": "Aktueller Monat",
+      "tooMany": "Es werden nur die ersten {count, number, integer} Termine angezeigt. Schränken Sie den Filter ein, um alle zu sehen.",
+      "more": "+{count} weitere",
+      "cancelled": "Abgesagt: {title}"
+    },
+    "times": {
+      "allDay": "Ganztägig",
+      "allDays": "Ganztägig bis {end, date, date}",
+      "moment": "{start, date, time} Uhr",
+      "sameDay": "{start, date, time} bis {end, date, time} Uhr",
+      "severalDays": "{start, date, time} Uhr bis {end, date, dateTime} Uhr"
+    },
+    "status": {
+      "cancelled": "Abgesagt",
+      "tentative": "Vorläufig"
+    },
+    "event": {
+      "back": "Zum Kalender",
+      "when": "Wann",
+      "where": "Wo",
+      "unit": "Organisation",
+      "organizer": "Veranstalter",
+      "categories": "Kategorien",
+      "website": "Webseite",
+      "sources": "{count, plural, one {Quelle} other {Quellen}}",
+      "description": "Beschreibung",
+      "series": "Dieser Termin gehört zu einer Reihe.",
+      "toSeries": "Alle Termine der Reihe",
+      "dates": "Weitere Termine",
+      "date": "{day, date, fullDate}, {time}"
+    },
+    "subscribe": {
+      "open": "Abonnieren",
+      "title": "Kalender abonnieren",
+      "description": "Fügen Sie einen Link in Ihrem Kalenderprogramm hinzu. Neue und geänderte Termine erscheinen dort von selbst.",
+      "filtered": "Mit dem aktuellen Filter",
+      "everything": "Alle Veranstaltungen",
+      "published": "Fertige Kalender",
+      "by": "Von {unit}",
+      "address": "Link zu „{name}“",
+      "copy": "Kopieren",
+      "copyLabel": "Link zu „{name}“ kopieren",
+      "copied": "Der Link zu „{name}“ ist kopiert.",
+      "notCopied": "Der Link konnte nicht kopiert werden. Markieren Sie ihn und kopieren Sie ihn von Hand.",
+      "add": "Im Kalenderprogramm öffnen",
+      "addLabel": "„{name}“ im Kalenderprogramm öffnen",
+      "close": "Schließen"
+    }
   },
   "errors": {
     "notFound": {
