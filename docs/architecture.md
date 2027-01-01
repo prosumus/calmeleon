@@ -93,7 +93,7 @@ docs              Documentation
 
 `packages/core` must not import Prisma, Next.js or network code. That keeps the rules and matching logic testable without a database, and `packages/db` is the only place that knows Prisma. pnpm workspaces tie the packages together, and lint enforces who may import what.
 
-The packages export their TypeScript source and are not built on their own. Next.js compiles them into the website (standalone output) and tsdown into the worker (`dist/main.js`). `packages/ml` and `deploy/helm` are added with their issues.
+The packages export their TypeScript source and are not built on their own. Next.js compiles them into the website (standalone output) and tsdown into the worker (`dist/main.js`). `packages/ml` is added with its issue.
 
 ## Sync pipeline
 
@@ -366,25 +366,28 @@ flowchart LR
 
 ## Deployment on Kubernetes
 
-One image is built in CI and published to GitHub Container Registry. A Helm chart installs it together with its own PostgreSQL. The host name is a chart value; the values of a particular installation do not belong in this public repository.
+The chart in `deploy/helm` installs calmeleon together with its own PostgreSQL; the [installation guide](installation.md) explains its use. The values of a particular installation do not belong in this public repository.
+
+**Image.** One image, built by the `Dockerfile`, contains the website (`web/`), the worker with the migration command (`worker/`) and the migrations (`db/`). CI publishes it for every commit on `main` as `ghcr.io/prosumus/calmeleon:sha-<commit>`, and the newest also as `main`, for `linux/amd64` only.
 
 | Object | Setting |
 |---|---|
 | Deployment `web` | 2 replicas, rolling update, liveness and readiness probes, disruption budget |
-| Deployment `worker` | 1 replica, finishes the running job on shutdown |
-| StatefulSet `postgresql` | Official PostgreSQL 18 image, 1 replica, persistent volume, kept when the release is uninstalled |
-| CronJob `backup` | Daily `pg_dump`, 14 copies, stored outside the database volume |
-| Job `migrate` | One per release: waits for the database, then runs `prisma db migrate`. New `web` and `worker` pods wait until the schema is current |
-| Service and `HTTPRoute` or `Ingress` | Selectable; the chart assumes no specific controller, since [ingress-nginx was retired in March 2026](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/) |
-| ConfigMap, Secret | Secrets can come from an existing Secret |
-| NetworkPolicy | Only the worker may reach the internet. Only calmeleon's own pods reach the database |
+| Deployment `worker` | 1 replica, finishes the running job on shutdown. Answers the probes at `/health` on the port in `HEALTH_PORT` |
+| StatefulSet `postgresql` | Official PostgreSQL 18 image, 1 replica, persistent volume, kept when the release is uninstalled. The application owns its database but is not a superuser |
+| CronJob `backup` | Planned: daily `pg_dump`, 14 copies, stored outside the database volume |
+| Job `migrate` | One per revision: waits for the database, then applies the migrations. New `web` and `worker` pods wait for them in an init container |
+| Service and `HTTPRoute` or `Ingress` | Selectable, neither by default; the chart assumes no specific controller, since [ingress-nginx was retired in March 2026](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/) |
+| Secret | Generated at the first installation, then kept, also when the release is uninstalled; or an existing Secret |
+| NetworkPolicy | Only the worker may reach the internet, and no private addresses. The website reaches only the database. Only calmeleon's own pods reach the database |
 
-- Containers run as non-root with a read-only file system.
+- All pods meet the Pod Security Standard *restricted* and have a read-only file system.
+- **Migrations** are applied by `worker/dist/schema.js migrate`, and `schema.js wait` waits for them. Both use `packages/db/src/migrate.ts`, which calls the library behind the Prisma CLI, because the CLI itself would add some 400 MB to the image. A database counts as ready if it ever had the schema of the version, so that the previous version still starts after an upgrade or a rollback.
 - `migrate` is a normal Job and not a `pre-install` hook, because such a hook would run before the chart has created the database.
 - One database replica means a short outage when its node fails or PostgreSQL is updated. Backups need a target outside the cluster's own storage to survive its loss.
 - Moving to a new PostgreSQL major version needs a dump and restore; the chart never does it by itself.
 - The bundled database can be switched off in favour of an external one.
 - Migrations must work with the previous application version, because both run during an upgrade. Removing a column takes two releases.
-- Several web replicas need the same `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` and a `deploymentId` ([Next.js self-hosting](https://nextjs.org/docs/app/guides/self-hosting)). Calendar pages and feeds are rendered per request, so no shared cache is needed in version 1.
-- The web process needs the [settings of the login](../README.md#setting-up-the-login); `AUTH_SECRET` and `SETUP_CODE` belong in the Secret.
-- Structured JSON logs, Prometheus metrics, and alerts for sources that keep failing or have not been synchronised for a day.
+- All web replicas get the same `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` from the Secret, because the key in the public image is known to everybody. The build sets the commit as [`deploymentId`](https://nextjs.org/docs/app/guides/self-hosting#version-skew). Calendar pages and feeds are rendered per request, so no shared cache is needed in version 1.
+- The web process gets the [settings of the login](../README.md#setting-up-the-login); `AUTH_SECRET` and `SETUP_CODE` come from the Secret.
+- Planned: Prometheus metrics, and alerts for sources that keep failing or have not been synchronised for a day.

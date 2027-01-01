@@ -115,13 +115,47 @@ jobs:
           path: coverage/e2e
           retention-days: 7
 
+  # Builds the image and installs the chart into a Kubernetes cluster in Docker.
+  # Helm, kind and kubectl are part of the runner.
+  deployment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm test:chart
+      - run: pnpm test:deployment
+
   # The only check that main requires. Add new jobs to "needs".
   all-checks:
     if: always()
-    needs: [format, lint, types, licenses, migrations, unit, integration, build, e2e]
+    needs: [format, lint, types, licenses, migrations, unit, integration, build, e2e, deployment]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Fail unless every job succeeded
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
         run: exit 1
+
+  # Publishes the image of every commit on main. docs/installation.md names the tags.
+  publish:
+    if: github.event_name == 'push'
+    needs: [all-checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: docker build --build-arg VERSION="$GITHUB_SHA" --tag "$IMAGE:sha-$GITHUB_SHA" --tag "$IMAGE:main" .
+      - run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: docker push --all-tags "$IMAGE"

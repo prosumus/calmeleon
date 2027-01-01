@@ -1,0 +1,76 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $name := include "calmeleon.fullname" . }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-web
+  labels: {{- include "calmeleon.labels" (list . "web") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "calmeleon.selector" (list . "web") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - ports:
+        - { port: http }
+      {{- with .Values.networkPolicy.webFrom }}
+      from: {{- toYaml . | nindent 8 }}
+      {{- end }}
+  egress:
+    {{- include "calmeleon.egressToDnsAndDatabase" . | nindent 4 }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-worker
+  labels: {{- include "calmeleon.labels" (list . "worker") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "calmeleon.selector" (list . "worker") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  egress:
+    {{- include "calmeleon.egressToDnsAndDatabase" . | nindent 4 }}
+    # The calendars: anywhere on the internet, on any port, but not inside the cluster or its network
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16]
+        - ipBlock:
+            cidr: ::/0
+            except: ["fc00::/7", "fe80::/10"]
+      ports:
+        - { protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-migrate
+  labels: {{- include "calmeleon.labels" (list . "migrate") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "calmeleon.selector" (list . "migrate") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  egress:
+    {{- include "calmeleon.egressToDnsAndDatabase" . | nindent 4 }}
+{{- if .Values.postgresql.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-postgresql
+  labels: {{- include "calmeleon.labels" (list . "postgresql") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "calmeleon.selector" (list . "postgresql") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: calmeleon
+              app.kubernetes.io/instance: {{ .Release.Name }}
+            matchExpressions:
+              - { key: app.kubernetes.io/component, operator: In, values: [web, worker, migrate] }
+      ports:
+        - { port: postgresql }
+{{- end }}
+{{- end }}

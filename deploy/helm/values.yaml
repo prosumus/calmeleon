@@ -1,0 +1,77 @@
+# Settings of the calmeleon chart. docs/installation.md explains how to install it.
+
+# Name under which people reach the website, such as calendar.example.org. Required.
+host: ""
+
+image:
+  repository: ghcr.io/prosumus/calmeleon
+  # Version to install: sha- and the full ID of a commit on main. This or the digest is required.
+  tag: ""
+  # Instead of the tag, such as sha256:…
+  digest: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+tls:
+  # Whether the website is reached over https. Turn it off only for a trial.
+  enabled: true
+  # Secret with the certificate. Empty: <release>-tls. Ingress only, a Gateway has its own.
+  secretName: ""
+  # ClusterIssuer of cert-manager that creates the certificate. Ingress only.
+  clusterIssuer: ""
+
+# Choose one of the two, depending on what the cluster offers.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+httpRoute:
+  enabled: false
+  # Gateways that serve the host, such as [{name: public, namespace: gateway}]
+  parentRefs: []
+  annotations: {}
+
+secrets:
+  # Name of a Secret of your own instead of the generated one. Its keys are in docs/installation.md.
+  existingSecret: ""
+
+# The database that comes with the chart
+postgresql:
+  # Off: use an external PostgreSQL 15 or newer, see externalDatabase
+  enabled: true
+  # Never change the major version or the operating system here: both need a dump and restore.
+  image: docker.io/library/postgres:18-trixie
+  storage:
+    size: 8Gi
+    # Empty: the default class of the cluster
+    className: ""
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+
+externalDatabase:
+  # postgresql://user:password@host:5432/database. Leave it empty with secrets.existingSecret.
+  url: ""
+  # For the NetworkPolicy
+  port: 5432
+
+web:
+  replicas: 2
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 768Mi }
+worker:
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 1Gi }
+
+networkPolicy:
+  # Needs a network plugin that enforces policies
+  enabled: true
+  # Who may reach the website, as "from" entries. Empty: everybody.
+  webFrom: []
+
+# For all pods, including the database
+nodeSelector: {}
+tolerations: []
+affinity: {}
