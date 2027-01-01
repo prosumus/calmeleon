@@ -40,7 +40,7 @@ UI texts are covered by `test/ui-texts.test.ts`: it proves that lint refuses har
 | Custom expressions | Too large or too deep, built-in `matches`, hostile pattern in `matchesPattern`, repetition inside a repetition, unknown or missing field, wrong result type, unknown unit, failure at run time |
 | Matching | Chain of similar events, titles that differ only in a number or level (course A1 and B1), two sources with the same `UID` for different events, editor's decision against a rule |
 | Rights | Right on a parent, the unit itself, a sibling and a child; moving an event between units; withdrawn right; token of a restricted user; lists without foreign entries |
-| Corrections | Correction survives a sync, source changes the corrected field, event is split after a correction |
+| Corrections | Correction survives a sync, source changes the corrected field, event is split after a correction, changed occurrence of a corrected series, moving an event back without the right on the old unit, sending an unchanged form |
 | Suggestions | Model switched off or failing, private events left out, suggestion for an event the user may not edit, quality below the limit, new model version |
 | Repetition | Running the same sync twice changes nothing; the order of the sources does not change the result |
 | Publishing | Our own ICS output can be read back without loss; private events and e-mail addresses never appear |
