@@ -3,7 +3,13 @@ export type { AuditEntry, AuditInput } from "./audit-log.ts";
 export { readDatabaseUrl } from "./database-url.ts";
 export { openDatabase, type Database, type Repositories } from "./database.ts";
 export type { CorrectionInput, StoredCorrection } from "./event-corrections.ts";
-export type { PublishedEvent, PublishedEventInput } from "./events.ts";
+export type {
+  EventSearch,
+  EventSelection,
+  FoundEvent,
+  PublishedEvent,
+  PublishedEventInput,
+} from "./events.ts";
 export type { MatchDecision, MatchDecisionInput } from "./match-decisions.ts";
 export { toTime, type RepeatingEvent } from "./event-occurrences.ts";
 export { OrgUnitCycleError, type OrgUnit, type OrgUnitInput } from "./org-units.ts";
