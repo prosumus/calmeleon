@@ -9,6 +9,7 @@ import { adminAreaPath } from "../areas.ts";
 import { AutoRefresh } from "../auto-refresh.tsx";
 import { ChangeSection } from "../changes/change-section.tsx";
 import { DeleteForm } from "../delete-form.tsx";
+import { eventListPath } from "../events/event-query.ts";
 import { Section } from "../section.tsx";
 import {
   acceptRemovalsAction,
@@ -37,7 +38,11 @@ export function SourcePage({ source, runs, eventCount, events, changes, units }:
     <>
       <PageHeader
         title={source.name}
-        description={t("owner", { unit: units.get(source.ownerUnitId) ?? "" })}
+        description={
+          source.ownerUnitId === null
+            ? t("noOwner")
+            : t("owner", { unit: units.get(source.ownerUnitId) ?? "" })
+        }
       />
       <AutoRefresh isActive={status === "new" || status === "running"} />
       <div className="grid gap-6">
@@ -54,6 +59,14 @@ export function SourcePage({ source, runs, eventCount, events, changes, units }:
           </Section>
         )}
         {source.publishPermission === null && <Notice>{t("noPermissionHint")}</Notice>}
+        {source.ownerUnitId === null && source.defaultUnitId === null && (
+          <Notice>
+            {t("unassignedHint")}{" "}
+            <Link href={eventListPath({ q: "", show: "without-unit", page: 1 })}>
+              {t("unassigned")}
+            </Link>
+          </Notice>
+        )}
         <Section title={t("sync.title")}>
           <p className="flex flex-wrap items-center gap-3">
             <Chip color={statusColors[status]}>{t(`status.${status}`)}</Chip>

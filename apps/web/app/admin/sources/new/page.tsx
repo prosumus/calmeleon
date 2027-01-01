@@ -7,6 +7,7 @@ import { SourceForm } from "../../../../src/admin/sources/source-form.tsx";
 import { Notice } from "../../../../src/components/notice.tsx";
 import { PageHeader } from "../../../../src/components/page-header.tsx";
 import { listPlaceChoices } from "../../../../src/server/places.ts";
+import { mayOmitUnit } from "../../../../src/server/sources.ts";
 import { listUnitChoices } from "../../../../src/server/units.ts";
 
 export const generateMetadata = areaMetadata("sources");
@@ -20,10 +21,15 @@ export default areaPage("sources", async ({ database, access }) => {
   return (
     <>
       <PageHeader title={t("add")} />
-      {units.length === 0 ? (
+      {units.length === 0 && !mayOmitUnit(access) ? (
         <Notice>{t("noUnits")}</Notice>
       ) : (
-        <SourceForm units={units} places={places} defaultTimeZone={DEFAULT_TIME_ZONE} />
+        <SourceForm
+          units={units}
+          mayOmitUnit={mayOmitUnit(access)}
+          places={places}
+          defaultTimeZone={DEFAULT_TIME_ZONE}
+        />
       )}
     </>
   );

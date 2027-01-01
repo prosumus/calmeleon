@@ -36,6 +36,9 @@ describe("the list of sources", () => {
 
     expect(html).toMatch(/<a [^>]*href="\/admin\/sources\/source"[^>]*>Stadtkalender<\/a>/);
     expect(html).toContain(texts.status.failed);
+    expect(
+      list({ sources: [{ source: sourceRow({ ownerUnitId: null }), lastRun: null }] }),
+    ).toContain(texts.noOwner);
     expect(html).toContain("Zuständig: Stadt");
     expect(html).toContain("Letzter Abruf: 01.01.2027, 12:00");
     expect(html).not.toContain(texts.noPermission);
@@ -69,6 +72,15 @@ describe("the page of a source", () => {
         {...props}
       />,
     );
+
+  test("leads to the events without a unit if the source gives them none", () => {
+    const html = page({ source: sourceRow({ ownerUnitId: null }) });
+    expect(html).toContain(texts.noOwner);
+    expect(html).toContain('href="/admin/events?show=without-unit"');
+    for (const source of [sourceRow(), sourceRow({ ownerUnitId: null, defaultUnitId: "city" })]) {
+      expect(page({ source })).not.toContain(texts.unassigned);
+    }
+  });
 
   const stored = (id: string, changes: Partial<SourceEvent>): StoredSourceEvent => ({
     id,
@@ -199,6 +211,7 @@ describe("the form of a source", () => {
       <SourceForm
         source={sourceRow({ intervalMinutes: 45, priority: 7 })}
         units={choices}
+        mayOmitUnit
         places={[["hall", "Musterstadt › Rathaus"]]}
         defaultTimeZone="UTC"
       />,
@@ -212,14 +225,21 @@ describe("the form of a source", () => {
   });
 
   test("starts with the only possible unit and the usual time zone", () => {
-    const html = renderHtml(<SourceForm units={[choices[0]]} places={[]} defaultTimeZone="UTC" />);
+    const form = (props: Pick<ComponentProps<typeof SourceForm>, "units" | "mayOmitUnit">) =>
+      renderHtml(<SourceForm {...props} places={[]} defaultTimeZone="UTC" />);
+    const html = form({ units: [choices[0]], mayOmitUnit: false });
 
     expect(html).not.toContain('name="sourceId"');
     expect(html).toContain('value="UTC"');
     expect(html).not.toContain(texts.form.choose);
-    expect(renderHtml(<SourceForm units={choices} places={[]} defaultTimeZone="UTC" />)).toContain(
-      texts.form.choose,
-    );
+    expect(html).toContain(texts.form.ownerUnitIdHint);
+    expect(form({ units: choices, mayOmitUnit: false })).toContain(texts.form.choose);
+
+    // For an admin "none" is another choice, and the only one before there are units.
+    expect(form({ units: [choices[0]], mayOmitUnit: true })).toContain(texts.form.choose);
+    const first = form({ units: [], mayOmitUnit: true });
+    expect(first).not.toContain(texts.form.choose);
+    expect(first).toContain(texts.form.ownerUnitIdHintAdmin);
   });
 });
 

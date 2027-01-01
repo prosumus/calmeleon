@@ -142,13 +142,19 @@ test.each([
   expect(html).toContain(shown);
 });
 
-const list = (events: Partial<PublishedEvent>[], count = events.length, pageNumber = 1) =>
+const list = (
+  events: Partial<PublishedEvent>[],
+  count = events.length,
+  pageNumber = 1,
+  seesUnassigned = false,
+) =>
   renderHtml(
     <EventList
       query={{ q: "", show: "all", page: pageNumber }}
       items={events.map((changes) => ({ event: eventRow(changes), next: null }))}
       count={count}
       pageSize={50}
+      seesUnassigned={seesUnassigned}
       units={new Map([["music", "Musikschule"]])}
     />,
   );
@@ -171,6 +177,12 @@ test("the list marks what is special about an event", () => {
     expect(html).toContain(text);
   }
   expect(html).not.toContain(texts.list.next);
+});
+
+test("only who sees events without a unit can select them", () => {
+  const link = "show=without-unit";
+  expect(list([{}], 1, 1, true)).toContain(link);
+  expect(list([{}])).not.toContain(link);
 });
 
 test("the list has pages, and says when it is empty", () => {

@@ -5,7 +5,7 @@ import type { Database, SourceInput } from "@calmeleon/db";
 export async function addSource(
   database: Database,
   slug: string,
-  input: Partial<SourceInput> & { ownerUnitId: string },
+  input: Partial<SourceInput> & { ownerUnitId: string | null },
 ): Promise<string> {
   const { id } = await database.sources.create({
     slug,

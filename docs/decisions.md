@@ -136,3 +136,5 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 131 | 2027-01-01 | Addresses are looked up with the Google Maps API | Given | |
 | 132 | 2027-01-01 | An installation can store the coordinates of Google for good. This is a setting that is off by default, and the origin of coordinates is recorded | Given | The terms of Google limit storing them, so nobody should do it without knowing |
 | 133 | 2027-01-01 | The worker asks Google, and only when an editor looks up an address | Proposed | The website has neither internet access nor the key. Queries cost money and tell Google something |
+| 134 | 2027-01-01 | A source can belong to an organisation, but does not have to | Given | |
+| 135 | 2027-01-01 | Only admins manage sources without an organisation | Proposed | Editing rights come through organisations, so nobody else could have one |

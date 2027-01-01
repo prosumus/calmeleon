@@ -27,6 +27,7 @@ import {
   getSource,
   getSourceDetails,
   listSources,
+  mayOmitUnit,
   requestSync,
   setSourceEnabled,
   type SourceSettings,
@@ -92,7 +93,10 @@ async function createTree() {
   return { root, unit, child, sibling, editor };
 }
 
-const settings = (ownerUnitId: string, changes: Partial<SourceSettings> = {}): SourceSettings => ({
+const settings = (
+  ownerUnitId: string | null,
+  changes: Partial<SourceSettings> = {},
+): SourceSettings => ({
   name: "City feed",
   slug: slug(),
   url: "https://example.org/secret-token.ics",
@@ -156,6 +160,34 @@ describe("sources", () => {
     }
     expect(await db.sources.get(id)).toMatchObject(own);
     expect(queue.testFeed).not.toHaveBeenCalled();
+  });
+
+  test("without a unit are for admins only", async () => {
+    const { unit, editor } = await createTree();
+    const nobodys = await createSource(db, admin, settings(null));
+    const own = await createSource(db, editor, settings(unit.id));
+
+    expect(nobodys.ownerUnitId).toBeNull();
+    expect((await listSources(db, admin)).map(({ source }) => source.id)).toContain(nobodys.id);
+    expect((await listSources(db, editor)).map(({ source }) => source.id)).toEqual([own.id]);
+    expect([mayOmitUnit(admin), mayOmitUnit(editor)]).toEqual([true, false]);
+    for (const attempt of [
+      () => createSource(db, editor, settings(null, { defaultUnitId: unit.id })),
+      () => updateSource(db, editor, queue, nobodys.id, { ownerUnitId: unit.id }),
+      () => updateSource(db, editor, queue, own.id, { ownerUnitId: null }),
+      () => deleteSource(db, editor, queue, nobodys.id),
+      () => testSource(editor, queue, settings(null)),
+    ]) {
+      await expect(attempt()).rejects.toThrow(AccessDeniedError);
+    }
+
+    // An admin can hand it over and take it back.
+    await updateSource(db, admin, queue, nobodys.id, { ownerUnitId: unit.id });
+    expect(await getSource(db, editor, nobodys.id)).not.toBeNull();
+    await updateSource(db, admin, queue, nobodys.id, { ownerUnitId: null });
+    expect(await getSource(db, editor, nobodys.id)).toBeNull();
+    const log = await db.auditLog.listByTarget("Source", nobodys.id);
+    expect(log.at(-1)?.details).toEqual({ ownerUnitId: null });
   });
 
   test("log what changed, without the link", async () => {

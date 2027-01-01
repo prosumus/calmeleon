@@ -21,6 +21,7 @@ import {
   listEvents,
   undoCorrection,
 } from "../../src/server/events.ts";
+import { getSource } from "../../src/server/sources.ts";
 
 const now = new Date("2027-02-01T12:00:00Z");
 
@@ -121,6 +122,25 @@ test("an editor corrects an event, and the audit log says so", async () => {
   await correct(admin, { title: "Spring concert" });
   expect((await details()).corrected).toMatchObject([{ own: { editor: "Eve" } }]);
   expect(await actions()).toHaveLength(1);
+});
+
+test("an event of a source without a unit waits for an admin, who can give it one", async () => {
+  await db.sources.update(sourceId, { ownerUnitId: null, defaultUnitId: null });
+  await publishEvents(db, now);
+  const query = { text: "", selection: "without-unit", page: 1 } as const;
+  const idsFor = async (access: Access) =>
+    (await listEvents(db, access, query, now, 50)).items.map(({ event }) => event.id);
+
+  expect(await idsFor(admin)).toEqual([eventId]);
+  expect(await idsFor(editor)).toEqual([]);
+  expect(await getEventDetails(db, editor, eventId)).toBeNull();
+  await expect(correct(editor, { unitId: units.music })).rejects.toThrow(AccessDeniedError);
+
+  await correct(admin, { unitId: units.music });
+  expect(await idsFor(admin)).toEqual([]);
+  expect((await getEventDetails(db, editor, eventId))?.event.unitId).toBe(units.music);
+  // The right on the event gives none on its source.
+  expect(await getSource(db, editor, sourceId)).toBeNull();
 });
 
 test("a changed source is reported until the editor keeps or undoes the correction", async () => {

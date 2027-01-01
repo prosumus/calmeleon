@@ -129,7 +129,7 @@ describe("organisation units", () => {
     const source = await createSource();
 
     await expect(db.orgUnits.delete(parent.id)).rejects.toMatchObject(RESTRICT_VIOLATION);
-    await expect(db.orgUnits.delete(source.ownerUnitId)).rejects.toMatchObject(RESTRICT_VIOLATION);
+    await expect(db.orgUnits.delete(source.ownerUnitId!)).rejects.toMatchObject(RESTRICT_VIOLATION);
   });
 });
 
