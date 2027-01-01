@@ -2,8 +2,11 @@ import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 
 import {
+  applyCorrections,
   assignEventIds,
   runPipeline,
+  withSeriesCorrections,
+  type Correction,
   type PipelineResult,
   type RuleFailure,
 } from "@calmeleon/core";
@@ -15,7 +18,7 @@ import type {
   Repositories,
 } from "@calmeleon/db";
 
-import { toColumns } from "./event-row.ts";
+import { toColumns, toUncorrected } from "./event-row.ts";
 import { loadInput, type StoredInput } from "./load-input.ts";
 import { updateOccurrences } from "./update-occurrences.ts";
 
@@ -54,6 +57,7 @@ export async function publishWithin(
   const { wanted, links } = planEvents(
     all,
     await repositories.sourceEvents.listLinks(),
+    Map.groupBy(await repositories.eventCorrections.list(), ({ eventId }) => eventId),
     input,
     result,
   );
@@ -106,10 +110,14 @@ export async function publishWithin(
   return summary;
 }
 
-/** Gives the derived events their IDs and finds the source events whose link has to change. */
+/**
+ * Gives the derived events their IDs, applies the corrections stored under these IDs, and finds the
+ * source events whose link has to change.
+ */
 function planEvents(
   existing: PublishedEvent[],
   storedLinks: EventLink[],
+  corrections: ReadonlyMap<string, readonly Correction[]>,
   { stored, unitIds }: StoredInput,
   { events }: PipelineResult,
 ): { wanted: PublishedEventInput[]; links: EventLink[] } {
@@ -137,6 +145,7 @@ function planEvents(
     ),
   );
 
+  const existingUnits = new Set(unitIds.values());
   const wanted: PublishedEventInput[] = [];
   const wantedLinks = new Map<string, string>();
   const add = (event: PublishedEventInput, sourceEventIds: string[]) => {
@@ -145,9 +154,11 @@ function planEvents(
   };
   events.forEach(({ changes, sourceEventIds, ...content }, index) => {
     const id = ids[index] ?? randomUUID();
+    const main = toUncorrected(content, unitIds);
+    const ofSeries = { values: main.values, corrections: corrections.get(id) ?? [] };
     add(
       {
-        ...toColumns(content, unitIds),
+        ...toColumns(applyCorrections(main, ofSeries.corrections, existingUnits), main.recurrence),
         id,
         originId: origins.get(id) ?? sourceEventIds[0] ?? null,
         seriesId: null,
@@ -157,10 +168,16 @@ function planEvents(
       sourceEventIds,
     );
     for (const { recurrenceId, sourceEventIds: changeSources, ...change } of changes) {
+      const changeId = changeIds.get(changeKey(id, recurrenceId)) ?? randomUUID();
+      const changed = toUncorrected(change, unitIds);
+      const own = { values: changed.values, corrections: corrections.get(changeId) ?? [] };
       add(
         {
-          ...toColumns(change, unitIds),
-          id: changeIds.get(changeKey(id, recurrenceId)) ?? randomUUID(),
+          ...toColumns(
+            applyCorrections(changed, withSeriesCorrections(own, ofSeries), existingUnits),
+            changed.recurrence,
+          ),
+          id: changeId,
           originId: null,
           seriesId: id,
           recurrenceId,

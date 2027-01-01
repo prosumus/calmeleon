@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'cb259172c5e6058ed8896013a9f6910f5337c9a96bb5c337738238718002bccc'>;
+  StorageHashBase<'63f6c93afcc40b1bfe0f8b0c0ad06152545e86955976196796762d7dd3db1688'>;
 export type ExecutionHash =
   ExecutionHashBase<'b72b53f6e04f969f03b900aa332e85e3264ab719caa73d9b2343cb907e37511a'>;
 export type ProfileHash =
@@ -481,6 +481,7 @@ export namespace Models {
     recurrence: FieldOutputTypes['public']['Event']['recurrence'];
     recurrenceId: FieldOutputTypes['public']['Event']['recurrenceId'];
     seriesId: FieldOutputTypes['public']['Event']['seriesId'];
+    sourceValues: FieldOutputTypes['public']['Event']['sourceValues'];
     startsAt: FieldOutputTypes['public']['Event']['startsAt'];
     startsOn: FieldOutputTypes['public']['Event']['startsOn'];
     status: FieldOutputTypes['public']['Event']['status'];
@@ -1174,6 +1175,12 @@ type ContractBase = Omit<
                 readonly seriesId: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly sourceValues: {
+                  readonly dataType: 'pg/jsonb';
+                  readonly codecId: 'pg/jsonb@1';
                   readonly nullable: true;
                   readonly many: false;
                 };
@@ -3205,6 +3212,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly sourceValues: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/jsonb@1' };
+              };
               readonly startsAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -3379,6 +3390,7 @@ type ContractBase = Omit<
                 readonly recurrence: { readonly column: 'recurrence' };
                 readonly recurrenceId: { readonly column: 'recurrenceId' };
                 readonly seriesId: { readonly column: 'seriesId' };
+                readonly sourceValues: { readonly column: 'sourceValues' };
                 readonly startsAt: { readonly column: 'startsAt' };
                 readonly startsOn: { readonly column: 'startsOn' };
                 readonly status: { readonly column: 'status' };

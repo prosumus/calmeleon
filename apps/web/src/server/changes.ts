@@ -24,11 +24,16 @@ export async function listChanges(database: Database, access: Access): Promise<C
     database.sources.list(),
     database.publishedCalendars.list(),
   ]);
+  const eventIds = entries.flatMap(({ targetType, targetId }) =>
+    targetType === "Event" ? [targetId] : [],
+  );
+  const events = await database.events.listTitles([...new Set(eventIds)]);
   const people = new Map(users.map(({ id, name }) => [id, name]));
   const names = new Map([
     ...people,
     ...unitLabels(units),
     ...[...sources, ...calendars].map(({ id, name }): [string, string] => [id, name]),
+    ...events.map(({ id, title }): [string, string] => [id, title]),
   ]);
   return entries.map((entry) => ({
     entry,
@@ -40,7 +45,7 @@ export async function listChanges(database: Database, access: Access): Promise<C
 /** What happened to one object, newest first. The caller checks the right to read it. */
 export async function changesOf(
   database: Database,
-  targetType: "Source" | "OrgUnit" | "PublishedCalendar",
+  targetType: "Source" | "OrgUnit" | "PublishedCalendar" | "Event",
   target: { id: string; name: string },
 ): Promise<Change[]> {
   const entries = await database.auditLog.listByTarget(targetType, target.id);

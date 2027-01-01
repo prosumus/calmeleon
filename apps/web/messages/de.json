@@ -140,7 +140,101 @@
     "areas": {
       "events": {
         "title": "Veranstaltungen",
-        "description": "Veröffentlichte Veranstaltungen ansehen und korrigieren"
+        "description": "Veröffentlichte Veranstaltungen ansehen und korrigieren",
+        "noTitle": "Ohne Titel",
+        "noUnit": "Nicht zugeordnet",
+        "nothing": "Keine Angabe",
+        "status": {
+          "confirmed": "Findet statt",
+          "tentative": "Vorläufig",
+          "cancelled": "Abgesagt"
+        },
+        "visibility": {
+          "public": "Öffentlich",
+          "private": "Nicht öffentlich",
+          "confidential": "Vertraulich"
+        },
+        "chips": {
+          "series": "Terminserie",
+          "occurrence": "Geänderter Termin einer Serie",
+          "notPublic": "Nicht öffentlich",
+          "corrected": "Korrigiert"
+        },
+        "fields": {
+          "title": "Titel",
+          "description": "Beschreibung",
+          "location": "Ort",
+          "url": "Link",
+          "organizerName": "Veranstalter",
+          "categories": "Kategorien",
+          "time": "Zeit",
+          "status": "Status",
+          "visibility": "Sichtbarkeit",
+          "unitId": "Organisation"
+        },
+        "list": {
+          "search": "Suche in Titel und Ort",
+          "submit": "Suchen",
+          "selection": "Auswahl",
+          "show": {
+            "upcoming": "Kommende",
+            "corrected": "Korrigierte",
+            "source-changed": "Quelle geändert",
+            "all": "Alle"
+          },
+          "empty": "Hier gibt es keine Veranstaltungen, die Sie bearbeiten dürfen.",
+          "count": "{count, plural, one {# Veranstaltung} other {# Veranstaltungen}}",
+          "pages": "Seiten",
+          "page": "Seite {page, number, integer} von {pages, number, integer}",
+          "previous": "Zurück",
+          "next": "Weiter"
+        },
+        "page": {
+          "sources": "Quellen: {sources}",
+          "ofSeries": "Gehört zur Terminserie",
+          "occurrences": "Geänderte Termine dieser Serie"
+        },
+        "corrections": {
+          "title": "Korrekturen",
+          "description": "Korrekturen bleiben beim nächsten Abruf erhalten. Die Daten der Quelle ändern sich dadurch nicht.",
+          "empty": "Diese Veranstaltung ist so veröffentlicht, wie Quellen und Regeln sie liefern.",
+          "value": "Korrektur",
+          "source": "Quelle",
+          "previousSource": "Quelle bei der Korrektur",
+          "sourceChanged": "Quelle geändert",
+          "idle": {
+            "same": "Die Quelle liefert inzwischen denselben Wert.",
+            "unusable": "Diese Korrektur lässt sich zurzeit nicht anwenden. Veröffentlicht ist der Wert der Quelle."
+          },
+          "by": "{name}, {date, date, dateTime}",
+          "unknownEditor": "Unbekannt",
+          "confirm": "Korrektur behalten",
+          "confirmLabel": "{field}: Korrektur behalten",
+          "undo": "Korrektur aufheben",
+          "undoLabel": "{field}: Korrektur aufheben",
+          "fromSeries": "Diese Korrektur stammt von der Terminserie."
+        },
+        "form": {
+          "title": "Korrigieren",
+          "series": "Änderungen gelten für alle Termine der Serie.",
+          "seriesTime": "Die Zeiten einer Terminserie lassen sich nur in der Quelle ändern.",
+          "time": "Zeit",
+          "allDay": "Ganztägig",
+          "startDate": "Beginn",
+          "startTime": "Uhrzeit des Beginns",
+          "endDate": "Ende",
+          "endTime": "Uhrzeit des Endes",
+          "timeZone": "Uhrzeiten in der Zeitzone {timeZone}",
+          "urlHint": "Beginnt mit https:// oder http://",
+          "organizerNameHint": "Nur ein Name, keine E-Mail-Adresse",
+          "categoriesHint": "Eine Kategorie pro Zeile",
+          "unitIdHint": "Sie können nur Organisationen wählen, die Sie bearbeiten dürfen."
+        },
+        "hide": {
+          "title": "Nicht veröffentlichen",
+          "description": "Die Veranstaltung verschwindet von der Website und aus allen Kalendern. Wenn Sie diese Korrektur aufheben, erscheint sie wieder.",
+          "submit": "Nicht mehr veröffentlichen"
+        }
       },
       "duplicates": {
         "title": "Dubletten",
@@ -782,6 +876,11 @@
         "rule-set": {
           "created": "Regelstand gespeichert",
           "activated": "Regelstand aktiviert"
+        },
+        "event": {
+          "corrected": "Veranstaltung korrigiert",
+          "correction-undone": "Korrektur aufgehoben",
+          "correction-confirmed": "Korrektur nach Änderung der Quelle bestätigt"
         }
       }
     }

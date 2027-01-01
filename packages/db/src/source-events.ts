@@ -137,6 +137,12 @@ export function createSourceEventRepository(db: Queries) {
       return (await events.where({ removedAt: null }).all()).map(fromRow);
     },
 
+    /** IDs of the sources that a published event comes from. */
+    async listSourceIds(eventId: string): Promise<string[]> {
+      const rows = await events.where({ eventId }).select("sourceId").all();
+      return [...new Set(rows.map(({ sourceId }) => sourceId))];
+    },
+
     /** Source events, removed or not, that are linked to a published event, and that event. */
     async listLinks(): Promise<EventLink[]> {
       const rows = await events

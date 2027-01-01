@@ -114,7 +114,7 @@ flowchart LR
 5. **Match.** Events from different sources are compared; see [rules](rules.md#duplicates).
 6. **Merge.** One published event is built per group, taking each field from the source with the highest priority that has it. Editors' corrections are applied last.
 
-`runPipeline` in `packages/core` does steps 4 to 6 as a pure function. `publishEvents` in `packages/pipeline` loads its input, gives the results their IDs and saves what differs from the last time, in one transaction. Corrections are not applied yet.
+`runPipeline` in `packages/core` does steps 4 to 6 as a pure function. `publishEvents` in `packages/pipeline` loads its input, gives the results their IDs and saves what differs from the last time, in one transaction. Before saving it puts the editors' corrections in the place of the derived values (`applyCorrections` in `packages/core`).
 
 Steps 4 to 6 read only stored data. A rule change therefore re-runs them without fetching anything, and a preview runs the same code without saving.
 
@@ -134,7 +134,19 @@ After a sync, a separate job computes [suggestions](machine-learning.md). If it 
 
 **Changed sources.** Changing the link or the time zone of a source forgets `ETag` and `Last-Modified`, so that the next run reads the whole file again. After a change to the parser the same is needed for all sources.
 
-**Corrections by editors.** A correction is stored per event and field, apart from the source events, and survives later syncs. If the source changes a corrected field, the correction stays and the editor is shown the difference. Removing it brings back the source's value.
+**Corrections by editors.** A correction is stored per event and field, apart from the source events, and survives later syncs. If the source changes a corrected field, the correction stays and the editor is shown the difference, until the editor confirms the correction or removes it. Removing it brings back the source's value. Each of these changes builds the published events again in its own transaction (`apps/web/src/server/events.ts`).
+
+| Field | What can be corrected |
+|---|---|
+| Title, description, place, link, organiser's name, categories, status | Everything; the title cannot be emptied |
+| Time | Start, end and whether it lasts all day. Not for a series, because its rule and the dates of its exceptions count from its start |
+| Visibility | A public event can be hidden. An event its source keeps private cannot be published |
+| Unit | Any unit, with rights on the old and the new one. Undoing it needs both as well |
+
+- A correction that cannot be used has no effect but is kept, for example if its unit was deleted or the event has become a series.
+- A correction of a series also counts for its changed occurrences, unless their source says something else in this field or they have a correction of their own.
+- A correction belongs to the published event, so it follows the [identity](#sync-pipeline) below. If a corrected event is merged into an older one, its corrections rest until the merge is undone. This also holds for a hidden event.
+- Duplicates are searched before the corrections, so a correction never changes which events belong together.
 
 **Schedule.** Every minute a job looks for sources that are due and queues one job for each (`apps/worker/src/sync/sync-jobs.ts`). Whether a source is due follows from its run history, so a changed interval counts at once and nothing has to be kept in step.
 
@@ -205,7 +217,7 @@ Feeds often break the standard. What happens then:
 | `Source` | One ICS link | `slug`, `ownerUnitId`, `url`, `enabled`, `intervalMinutes`, `priority`, `defaultUnitId`, `timeZone`, `etag`, `lastModified`, `publishPermission` |
 | `SyncRun` | Log of one sync | `sourceId`, `outcome`, counts, `error` |
 | `SourceEvent` | Event as delivered | `sourceId` + `uid` + `recurrenceId` (unique), `raw`, `data`, `contentHash`, `removedAt`, `eventId` |
-| `Event` | Published event | `title`, `startsAt`, `endsAt`, `allDay`, `startsOn`, `endsOn`, `timeZone`, `location`, `categories`, `unitId`, `status`, `visibility`, `recurrence`, `seriesId` + `recurrenceId` (unique), `withdrawnAt`, `originId` |
+| `Event` | Published event | `title`, `startsAt`, `endsAt`, `allDay`, `startsOn`, `endsOn`, `timeZone`, `location`, `categories`, `unitId`, `status`, `visibility`, `recurrence`, `seriesId` + `recurrenceId` (unique), `withdrawnAt`, `originId`, `sourceValues` |
 | `EventCorrection` | Editor's value for one field of an event | `eventId` + `field` (unique), `value`, `sourceValue`, `editedBy` |
 | `EventOccurrence` | Expanded date of an event | `eventId` + `startsAt` (unique), `endsAt`, `startsOn`, `endsOn` |
 | `PossibleDuplicate` | Pair of source events that waits for an editor | `firstId` + `secondId` (unique), `reason`, `rule`, `similarity` |
@@ -218,7 +230,7 @@ Feeds often break the standard. What happens then:
 | `User`, `Session`, `Account`, `Verification` | Users and login | `username` (unique), role, `lockedAt`, password hash, hash of a link |
 | `ApiToken`, `AuditLog` | Access for programs, traceability | token hash, actor, action |
 
-All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces. The models for corrections and suggestions have no repositories yet; they get them with the features that use them.
+All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces. The model for suggestions has no repository yet; it gets one with the features that use it.
 
 - **Names in rules.** A unit's `slug` is unique below its parent, so a unit is named by its path, such as `example-org/music`. A source's `slug` is unique.
 - **Rule sets.** A version is never changed after it is saved. Activating one archives the version before it, and the database allows only one active version.
@@ -227,7 +239,7 @@ All models are defined in [`contract.prisma`](../packages/db/prisma/contract.pri
 - **Withdrawn events** (`withdrawnAt`) have no source event at the moment. Nothing may show or publish them, and they have no occurrences.
 - **Titles** of published events are empty if no source has one.
 - **Series.** A changed occurrence is an `Event` of its own with `seriesId` and `recurrenceId`.
-- **Corrections.** `sourceValue` is the value at the time of the correction, which shows later changes by the source. An empty `value` means that the editor cleared the field.
+- **Corrections.** `sourceValue` is the value of the source when the editor made or confirmed the correction, which shows later changes. An empty `value` means that the editor cleared the field. The value of `time` contains all dates and the zone. `Event.sourceValues` holds what the sources say now in the corrected fields, so the page needs no run of the pipeline to compare.
 - **Deleting.** A unit cannot be deleted while it has sub-units, sources or published calendars. A source takes its source events and runs with it. A deleted user's decisions and audit entries stay without a name.
 - `User`, `Session`, `Account` and `Verification` have the names and columns Better Auth expects. It insists on an e-mail address, so `User.email` holds one that cannot exist; never show or use it.
 
@@ -324,7 +336,7 @@ In a trial with 50,000 events, a feed with a thirtieth of them took 1 second and
 
 | Folder | Area |
 |---|---|
-| `events` | Published events and corrections |
+| `events` | Published events with a search, and a page for each with its corrections |
 | `duplicates` | Duplicate review |
 | `suggestions` | Suggestions |
 | `calendars` | Published calendars |
