@@ -2,7 +2,7 @@
 
 The Helm chart in `deploy/helm` installs calmeleon together with its own PostgreSQL. How it is built is described in [Architecture](architecture.md#deployment-on-kubernetes).
 
-> **Not ready for real use yet.** There are no automatic backups before [#22](https://github.com/prosumus/calmeleon/issues/22).
+> **Turn on the [backups](#backup).** They are off at first, because they need a bucket of yours. Until then the only copy of the data is the volume of the database.
 
 ## What you need
 
@@ -60,9 +60,12 @@ All settings with their defaults are in [`values.yaml`](../deploy/helm/values.ya
 | `tls.secretName` | Or use a certificate of your own, from this Secret |
 | `tls.enabled` | `false` for a trial without https |
 | `postgresql.storage.size`, `postgresql.storage.className` | Volume of the database. Most classes cannot make it smaller, some not larger; Helm cannot change either afterwards |
+| `backup.enabled`, `backup.s3`, `backup.copies` | Daily [backups](#backup) to S3 |
 | `web.replicas` | Website pods, 2 by default |
 | `nodeSelector`, `tolerations`, `affinity` | Where the pods run, including the database. A volume of the class `local-path` stays on the node where the database started first |
 | `networkPolicy.webFrom` | Who may reach the website pods directly, such as only the namespace of the Ingress controller |
+
+Check that the website does not answer over `http://`, because passwords would be readable on the way. Traefik, for example, serves an Ingress on both ports until you name one: `ingress.annotations` with `traefik.ingress.kubernetes.io/router.entrypoints: websecure`.
 
 The Ingress controller or the Gateway must set `X-Forwarded-For` or append the address of the visitor to it, because failed logins are counted per address. It must also pass on the host name.
 
@@ -90,11 +93,13 @@ externalDatabase:
   port: 5432 # for the NetworkPolicy
 ```
 
+Set `postgresql.image` to the major version of your server, such as `docker.io/library/postgres:17-trixie`, if you use the [backups](#backup): they run its programs.
+
 Encode special characters in the password as in any URL. Turning `postgresql` off later does not move the data, and deletes the database pod but not its volume.
 
 ## Update
 
-Back up first. Then fetch the new commit, set its ID in `image.tag`, and run the command from step 3 again. The Job `calmeleon-migrate-<revision>` updates the database, and the new pods wait for it. Until then the previous ones keep working. If something goes wrong:
+[Back up](#backup) first. Then fetch the new commit, set its ID in `image.tag`, and run the command from step 3 again. The Job `calmeleon-migrate-<revision>` updates the database, and the new pods wait for it. Until then the previous ones keep working. If something goes wrong:
 
 ```sh
 kubectl --namespace calmeleon get pods,jobs
@@ -105,14 +110,83 @@ A failed migration changes nothing. `helm rollback calmeleon` returns to the pre
 
 The chart never moves the database to another major version of PostgreSQL. Do not change `postgresql.image` to another major version or another operating system: both need a dump and a restore.
 
-## Backup by hand
+## Backup
+
+Once a day the CronJob `calmeleon-backup` dumps the database, checks that the file can be read, and stores it in an S3 bucket, at Amazon or any other provider. Then it deletes all but the newest 14 copies. Other files in the bucket are left alone.
+
+1. Create a bucket that is **not public**, if possible at another provider or place than the cluster. The files contain everything in the database, also unpublished events and private addresses of calendars. Use a key that can only list, read, write and delete in this bucket.
+2. Store the key in the cluster. Typed like this, it does not stay in the history of the shell:
+
+   ```sh
+   read -r  -p "Access key: " ID && read -rs -p "Secret key: " KEY
+   kubectl --namespace calmeleon create secret generic calmeleon-backup \
+     --from-literal=AWS_ACCESS_KEY_ID="$ID" --from-literal=AWS_SECRET_ACCESS_KEY="$KEY"
+   ```
+
+3. Add the bucket to `my-values.yaml` and run the command of the installation again:
+
+   ```yaml
+   backup:
+     enabled: true
+     s3:
+       bucket: my-backups
+       endpoint: https://s3.example.org # leave out for Amazon
+       region: us-east-1
+       prefix: calmeleon/
+   ```
+
+4. Make the first backup now, and look at the result:
+
+   ```sh
+   kubectl --namespace calmeleon create job --from=cronjob/calmeleon-backup backup-now
+   kubectl --namespace calmeleon wait --for=condition=Complete job/backup-now --timeout=5m
+   kubectl --namespace calmeleon logs job/backup-now --all-containers
+   ```
+
+If the provider expects the name of the bucket in the host name, set `backup.s3.pathStyle: false`. The time is set with `backup.schedule` and `backup.timeZone`. There is no alert yet when a backup fails; `kubectl --namespace calmeleon get cronjob calmeleon-backup` shows the last run.
+
+The backup does not contain the Secret `calmeleon`. Without it, a new installation generates other secrets, and everybody has to log in again.
+
+### Restore
+
+Restoring replaces everything in the database. It happens in one transaction, so if it fails, the database stays as it was. After the loss of the cluster, first [install](#install) calmeleon with the same `backup` settings.
+
+1. To restore another backup than the newest, set its file name without the prefix in `backup.restoreFrom` and run the command of the installation again.
+2. Stop the website and the worker. While they run, the Job refuses to work:
+
+   ```sh
+   kubectl --namespace calmeleon scale deployment/calmeleon-web deployment/calmeleon-worker --replicas=0
+   kubectl --namespace calmeleon wait --for=delete pod --timeout=2m \
+     --selector 'app.kubernetes.io/component in (web, worker)'
+   ```
+
+3. Restore, and read which backup it was. Its schema is then updated to the installed version:
+
+   ```sh
+   kubectl --namespace calmeleon create job --from=cronjob/calmeleon-restore restore
+   kubectl --namespace calmeleon wait --for=condition=Complete job/restore --timeout=15m
+   kubectl --namespace calmeleon logs job/restore --all-containers
+   ```
+
+4. Start them again, with the number of website pods from your settings:
+
+   ```sh
+   kubectl --namespace calmeleon scale deployment/calmeleon-web --replicas=2
+   kubectl --namespace calmeleon scale deployment/calmeleon-worker --replicas=1
+   ```
+
+5. Delete the Job with `kubectl --namespace calmeleon delete job restore`, and remove `backup.restoreFrom` again.
+
+Try it once before you need it.
+
+### By hand
+
+Without S3, such as before an update:
 
 ```sh
 kubectl --namespace calmeleon exec calmeleon-postgresql-0 -- \
   pg_dump --username postgres --format custom calmeleon > calmeleon.dump
 ```
-
-Keep the Secret `calmeleon` as well, in a safe place.
 
 ## Uninstall
 

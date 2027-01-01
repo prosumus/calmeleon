@@ -95,3 +95,5 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 87 | 2027-01-01 | The list of events has one entry per date, and a filter never covers more than the stored window | Proposed | Visitors ask what takes place when; a series without end has no last entry |
 | 88 | 2027-01-01 | An unknown unit or parameter is an error, an unknown category is not | Proposed | Categories come from the feeds and can vanish for a while; a subscription must not break because of that |
 | 89 | 2027-01-01 | A changed occurrence is public only if its series is, too | Proposed | Programs often mark only the series as private |
+| 90 | 2027-01-01 | Daily backups go to S3 | Given | Works with many providers and survives the loss of the cluster |
+| 91 | 2027-01-01 | Restoring is a Job from a suspended CronJob, and refuses while the application runs | Proposed | It needs the same settings and keys as the backup, can be tested, and nothing is written meanwhile |

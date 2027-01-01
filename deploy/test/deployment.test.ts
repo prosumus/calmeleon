@@ -13,6 +13,7 @@ import { createPreviousVersion } from "../../packages/db/test/support/previous-v
 /** Kubernetes version to test with. */
 const NODE_IMAGE = "kindest/node:v1.34.11";
 const POSTGRES_IMAGE = "docker.io/library/postgres:18-trixie";
+const S3_IMAGE = "docker.io/versity/versitygw:v1.12.0";
 
 const chart = fileURLToPath(new URL("../helm", import.meta.url));
 const cluster = `calmeleon-${randomBytes(3).toString("hex")}`;
@@ -99,9 +100,10 @@ beforeAll(async () => {
       ...(process.env["KIND_CONFIG"] ? ["--config", process.env["KIND_CONFIG"]] : []),
     ),
     run("docker", "pull", POSTGRES_IMAGE),
+    run("docker", "pull", S3_IMAGE),
     buildPreviousImage(),
   ]);
-  await loadImages("calmeleon:test", "calmeleon:previous", POSTGRES_IMAGE);
+  await loadImages("calmeleon:test", "calmeleon:previous", POSTGRES_IMAGE, S3_IMAGE);
   await run("kubectl", "create", "namespace", namespace);
   // The strictest standard of Kubernetes: a pod that violates it is refused.
   await run(
@@ -121,7 +123,13 @@ afterEach(async ({ task }) => {
   for (const args of [
     ["get", "pods,jobs,pvc", "--all-namespaces", "--output", "wide"],
     ["get", "events", "--all-namespaces", "--sort-by=.lastTimestamp"],
-    ["logs", "--selector=app.kubernetes.io/name=calmeleon", "--all-containers", "--prefix"],
+    [
+      "logs",
+      "--selector=app.kubernetes.io/name=calmeleon",
+      "--all-containers",
+      "--prefix",
+      "--ignore-errors",
+    ],
   ]) {
     console.error(await kubectl(...args).catch(String));
   }
@@ -209,6 +217,60 @@ function stranger(): string {
     },
   });
 }
+
+test("a backup goes to S3 and comes back", async () => {
+  const storage = ["--namespace", "storage"];
+  await run("kubectl", "create", "namespace", "storage");
+  await run(
+    "kubectl",
+    ...[...storage, "run", "s3", `--image=${S3_IMAGE}`, "--port=7070", "--expose"],
+    ...["--env=ROOT_ACCESS_KEY=test-access", "--env=ROOT_SECRET_KEY=test-secret", "--command"],
+    ...["--", "sh", "-c", "mkdir -p /data/backups && exec versitygw posix /data"],
+  );
+  await run("kubectl", ...storage, "wait", "--for=condition=Ready", "pod/s3", "--timeout=1m");
+  await kubectl(
+    ...["create", "secret", "generic", "calmeleon-backup"],
+    ...["--from-literal=AWS_ACCESS_KEY_ID=test-access"],
+    "--from-literal=AWS_SECRET_ACCESS_KEY=test-secret",
+  );
+  await install(
+    "test",
+    ...["--set", "backup.enabled=true", "--set", "backup.s3.bucket=backups"],
+    ...["--set", "backup.s3.endpoint=http://s3.storage:7070"],
+  );
+  const start = async (cronJob: string, name: string, result: string) => {
+    await kubectl("create", "job", `--from=cronjob/calmeleon-${cronJob}`, name);
+    await kubectl("wait", `--for=condition=${result}`, `job/${name}`, "--timeout=2m");
+  };
+  const scale = async (web: number, worker: number) => {
+    await kubectl("scale", "deployment/calmeleon-web", `--replicas=${web}`);
+    await kubectl("scale", "deployment/calmeleon-worker", `--replicas=${worker}`);
+  };
+  const unitNames = () => sql(`SELECT name FROM "OrgUnit"`);
+
+  await start("backup", "backup-1", "Complete");
+  await sql(`UPDATE "OrgUnit" SET name = 'Spoilt'; CREATE TABLE later (id int)`);
+
+  // While the application uses the database, nothing is restored.
+  await start("restore", "restore-1", "Failed");
+  expect(await kubectl("logs", "job/restore-1", "--container=restore")).toContain("is in use");
+  expect(await unitNames()).toBe("Spoilt");
+
+  await scale(0, 0);
+  await kubectl(
+    ...["wait", "--for=delete", "pod", "--timeout=1m", "--selector"],
+    "app.kubernetes.io/component in (web, worker)",
+  );
+  await start("restore", "restore-2", "Complete");
+  expect(await unitNames()).toBe("Kept");
+  expect(await sql("SELECT to_regclass('later') IS NULL")).toBe("t");
+
+  // The website and the worker accept the restored database, and it can be backed up again.
+  await scale(2, 1);
+  await kubectl("rollout", "status", "deployment/calmeleon-web", "--timeout=2m");
+  await kubectl("rollout", "status", "deployment/calmeleon-worker", "--timeout=2m");
+  await start("backup", "backup-2", "Complete");
+});
 
 test("the data survives a restart of the database", async () => {
   const pod = ["pod/calmeleon-postgresql-0", "--output", "jsonpath={.metadata.uid}"];

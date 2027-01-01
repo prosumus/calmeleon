@@ -99,6 +99,47 @@ securityContext:
     limits: { memory: 512Mi }
 {{- end -}}
 
+{{/* Most of a container with pg_dump, pg_restore and psql. */}}
+{{- define "calmeleon.databaseTool" -}}
+image: {{ .Values.postgresql.image }}
+env: {{- include "calmeleon.databaseEnv" . | nindent 2 }}
+{{ include "calmeleon.containerSecurity" . }}
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { memory: 512Mi }
+volumeMounts:
+  - { name: backup, mountPath: /backup }
+{{- end -}}
+
+{{/* Most of a container that stores or fetches a backup. */}}
+{{- define "calmeleon.backupTool" -}}
+image: {{ include "calmeleon.image" . }}
+imagePullPolicy: {{ .Values.image.pullPolicy }}
+env:
+  {{- with .Values.backup }}
+  - { name: S3_ENDPOINT, value: {{ .s3.endpoint | quote }} }
+  - { name: S3_REGION, value: {{ .s3.region | quote }} }
+  - { name: S3_BUCKET, value: {{ .s3.bucket | quote }} }
+  - { name: S3_PREFIX, value: {{ .s3.prefix | quote }} }
+  - { name: S3_PATH_STYLE, value: {{ .s3.pathStyle | quote }} }
+  - { name: BACKUP_COPIES, value: {{ .copies | quote }} }
+  - { name: BACKUP_NAME, value: {{ .restoreFrom | quote }} }
+  {{- end }}
+  {{- range list "AWS_ACCESS_KEY_ID" "AWS_SECRET_ACCESS_KEY" }}
+  - name: {{ . }}
+    valueFrom:
+      secretKeyRef:
+        name: {{ $.Values.backup.existingSecret | default (printf "%s-backup" (include "calmeleon.fullname" $)) }}
+        key: {{ . }}
+  {{- end }}
+{{ include "calmeleon.containerSecurity" . }}
+resources:
+  requests: { cpu: 50m, memory: 128Mi }
+  limits: { memory: 512Mi }
+volumeMounts:
+  - { name: backup, mountPath: /backup }
+{{- end -}}
+
 {{/* What every pod of calmeleon may reach. */}}
 {{- define "calmeleon.egressToDnsAndDatabase" -}}
 - ports:

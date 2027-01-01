@@ -69,6 +69,7 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 | Custom expressions in rules | `@marcbachmann/cel-js`, see [rules](rules.md#custom-code-for-special-cases) | yes |
 | Forms, filter state in the URL | `react-hook-form`, `nuqs` | no |
 | Finding hard-coded UI texts, missing and unused message keys | `eslint-plugin-i18next`, `@lingual/i18n-check` | yes |
+| Backups in S3 | `@aws-sdk/client-s3` | yes |
 | Logs, metrics | `pino`, `@prometheus-io/client` | `pino` only |
 | Import boundaries between packages | `eslint-plugin-boundaries` | yes |
 
@@ -375,16 +376,18 @@ The chart in `deploy/helm` installs calmeleon together with its own PostgreSQL; 
 | Deployment `web` | 2 replicas, rolling update, liveness and readiness probes, disruption budget |
 | Deployment `worker` | 1 replica, finishes the running job on shutdown. Answers the probes at `/health` on the port in `HEALTH_PORT` |
 | StatefulSet `postgresql` | Official PostgreSQL 18 image, 1 replica, persistent volume, kept when the release is uninstalled. The application owns its database but is not a superuser |
-| CronJob `backup` | Planned: daily `pg_dump`, 14 copies, stored outside the database volume |
+| CronJob `backup` | Off by default. Daily `pg_dump`, 14 copies, stored in an S3 bucket |
+| CronJob `restore` | Comes with `backup`, always suspended. A Job made from it restores a backup, then applies the migrations |
 | Job `migrate` | One per revision: waits for the database, then applies the migrations. New `web` and `worker` pods wait for them in an init container |
 | Service and `HTTPRoute` or `Ingress` | Selectable, neither by default; the chart assumes no specific controller, since [ingress-nginx was retired in March 2026](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/) |
 | Secret | Generated at the first installation, then kept, also when the release is uninstalled; or an existing Secret |
-| NetworkPolicy | Only the worker may reach the internet, and no private addresses. The website reaches only the database. Only calmeleon's own pods reach the database |
+| NetworkPolicy | Only the worker may reach the internet, and no private addresses. The website reaches only the database. Backup and restore reach every host on the port of the storage, because a policy cannot name a host. Only calmeleon's own pods reach the database |
 
 - All pods meet the Pod Security Standard *restricted* and have a read-only file system.
 - **Migrations** are applied by `worker/dist/schema.js migrate`, and `schema.js wait` waits for them. Both use `packages/db/src/migrate.ts`, which calls the library behind the Prisma CLI, because the CLI itself would add some 400 MB to the image. A database counts as ready if it ever had the schema of the version, so that the previous version still starts after an upgrade or a rollback.
 - `migrate` is a normal Job and not a `pre-install` hook, because such a hook would run before the chart has created the database.
-- One database replica means a short outage when its node fails or PostgreSQL is updated. Backups need a target outside the cluster's own storage to survive its loss.
+- One database replica means a short outage when its node fails or PostgreSQL is updated.
+- **Backups.** An init container with the PostgreSQL image writes the dump, and `worker/dist/backup.js` from the image of calmeleon stores it in S3 (`apps/worker/src/backup/`), so neither image needs the tools of the other. Restoring empties the database and loads the dump in one transaction, and refuses while other connections of the application exist.
 - Moving to a new PostgreSQL major version needs a dump and restore; the chart never does it by itself.
 - The bundled database can be switched off in favour of an external one.
 - Migrations must work with the previous application version, because both run during an upgrade. Removing a column takes two releases.

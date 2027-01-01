@@ -1,0 +1,93 @@
+{{- if .Values.backup.enabled }}
+{{- $name := include "calmeleon.fullname" . }}
+# Dumps the database and stores the file in S3.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $name }}-backup
+  labels: {{- include "calmeleon.labels" (list . "backup") | nindent 4 }}
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  timeZone: {{ .Values.backup.timeZone }}
+  concurrencyPolicy: Forbid
+  # A backup missed while the cluster was down is made up for.
+  startingDeadlineSeconds: 43200
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels: {{- include "calmeleon.selector" (list . "backup") | nindent 12 }}
+        spec:
+          {{- include "calmeleon.podSettings" . | nindent 10 }}
+          {{- include "calmeleon.podSecurity" 1000 | nindent 10 }}
+          restartPolicy: Never
+          initContainers:
+            - name: dump
+              {{- include "calmeleon.databaseTool" . | nindent 14 }}
+              command:
+                - sh
+                - -ec
+                - |
+                  pg_dump --dbname="$DATABASE_URL" --format=custom --file=/backup/dump
+                  # Checks that the file can be read.
+                  pg_restore --list /backup/dump > /dev/null
+          containers:
+            - name: upload
+              {{- include "calmeleon.backupTool" . | nindent 14 }}
+              command: [node, worker/dist/backup.js, upload, /backup/dump]
+          volumes:
+            - name: backup
+              emptyDir: {}
+---
+# Never runs by itself. docs/installation.md explains how to start it.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $name }}-restore
+  labels: {{- include "calmeleon.labels" (list . "restore") | nindent 4 }}
+spec:
+  schedule: "0 0 1 1 *"
+  suspend: true
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          labels: {{- include "calmeleon.selector" (list . "restore") | nindent 12 }}
+        spec:
+          {{- include "calmeleon.podSettings" . | nindent 10 }}
+          {{- include "calmeleon.podSecurity" 1000 | nindent 10 }}
+          restartPolicy: Never
+          initContainers:
+            - name: download
+              {{- include "calmeleon.backupTool" . | nindent 14 }}
+              command: [node, worker/dist/backup.js, download, /backup/dump]
+            - name: restore
+              {{- include "calmeleon.databaseTool" . | nindent 14 }}
+              command:
+                - sh
+                - -ec
+                # Kubernetes would shorten two dollar signs in a row to one.
+                - |
+                  pg_restore --no-owner --no-privileges --file=/backup/restore.sql /backup/dump
+                  cat > /backup/empty.sql <<'SQL'
+                  DO $check$ BEGIN
+                    IF EXISTS (SELECT FROM pg_stat_activity WHERE datname = current_database()
+                      AND usename = current_user AND pid <> pg_backend_pid()) THEN
+                      RAISE EXCEPTION 'The database is in use. Stop the website and the worker first.';
+                    END IF;
+                  END $check$;
+                  DROP OWNED BY CURRENT_USER CASCADE;
+                  SQL
+                  # In one transaction: if anything fails, the database stays as it was.
+                  psql --dbname="$DATABASE_URL" --quiet --set ON_ERROR_STOP=1 --single-transaction \
+                    --file=/backup/empty.sql --file=/backup/restore.sql
+          # The backup can be older than the installed version.
+          containers: {{- include "calmeleon.schemaContainer" (list . "migrate") | nindent 12 }}
+          volumes:
+            - name: backup
+              emptyDir: {}
+{{- end }}

@@ -33,6 +33,7 @@ interface Resource {
   data?: Record<string, string>;
   spec: {
     template?: { spec: PodSpec };
+    jobTemplate?: { spec: { template: { spec: PodSpec } } };
     replicas?: number;
     [key: string]: unknown;
   };
@@ -58,10 +59,16 @@ function render(values: Values = {}): Resource[] {
 
 const find = (resources: Resource[], kind: string, name: string) =>
   resources.find((resource) => resource.kind === kind && resource.metadata.name === name);
+const pods = (resources: Resource[]) =>
+  resources.flatMap(({ spec }) => {
+    const template = spec?.template ?? spec?.jobTemplate?.spec.template;
+    return template ? [template.spec] : [];
+  });
 const names = (resources: Resource[], kind: string) =>
   resources.filter((resource) => resource.kind === kind).map(({ metadata }) => metadata.name);
 const web = (resources: Resource[]) =>
   find(resources, "Deployment", "calmeleon-web")!.spec.template!.spec;
+const backup = { enabled: true, s3: { bucket: "backups" } };
 const env = (container: Container) =>
   Object.fromEntries(
     container.env!.map(({ name, value, valueFrom }) => [name, value ?? valueFrom?.secretKeyRef]),
@@ -76,6 +83,10 @@ test("the chart passes helm lint", () => {
 describe("defaults", () => {
   const resources = render();
 
+  test("do not back up", () => {
+    expect(names(resources, "CronJob")).toEqual([]);
+  });
+
   test("install the website, the worker, the migration and the database", () => {
     expect(names(resources, "Deployment")).toEqual(["calmeleon-web", "calmeleon-worker"]);
     expect(names(resources, "Job")).toEqual(["calmeleon-migrate-1"]);
@@ -86,9 +97,9 @@ describe("defaults", () => {
   });
 
   test("every pod runs without root, rights and a writable file system", () => {
-    const pods = resources.flatMap(({ spec }) => (spec?.template ? [spec.template.spec] : []));
-    expect(pods).toHaveLength(4);
-    for (const pod of pods) {
+    const all = pods(render({ backup }));
+    expect(all).toHaveLength(6);
+    for (const pod of all) {
       expect(pod.automountServiceAccountToken).toBe(false);
       expect(pod.securityContext).toMatchObject({
         runAsNonRoot: true,
@@ -224,6 +235,56 @@ describe("database", () => {
   });
 });
 
+describe("backup", () => {
+  const cronJob = (resources: Resource[], name: string) =>
+    find(resources, "CronJob", `calmeleon-${name}`)!.spec;
+  const upload = (resources: Resource[]) =>
+    pods([{ ...resources[0]!, spec: cronJob(resources, "backup") }])[0]!;
+  const ports = (resources: Resource[]) =>
+    (
+      find(resources, "NetworkPolicy", "calmeleon-backup")!.spec["egress"] as {
+        to?: unknown;
+        ports: { port: number }[];
+      }[]
+    ).at(-1);
+
+  test("runs daily, and restoring only on demand", () => {
+    const resources = render({ backup });
+    expect(cronJob(resources, "backup")).toMatchObject({
+      schedule: "15 2 * * *",
+      concurrencyPolicy: "Forbid",
+    });
+    expect(cronJob(resources, "backup")["suspend"]).toBeUndefined();
+    expect(cronJob(resources, "restore")["suspend"]).toBe(true);
+  });
+
+  test("passes on the storage and takes the keys from a Secret", () => {
+    const s3 = { bucket: "backups", prefix: "a/", region: "eu", pathStyle: false };
+    const resources = render({ backup: { ...backup, s3, copies: 7 } });
+    expect(env(upload(resources).containers[0]!)).toMatchObject({
+      S3_BUCKET: "backups",
+      S3_PREFIX: "a/",
+      S3_REGION: "eu",
+      S3_PATH_STYLE: "false",
+      BACKUP_COPIES: "7",
+      AWS_ACCESS_KEY_ID: { name: "calmeleon-backup", key: "AWS_ACCESS_KEY_ID" },
+      AWS_SECRET_ACCESS_KEY: { name: "calmeleon-backup", key: "AWS_SECRET_ACCESS_KEY" },
+    });
+    const own = render({ backup: { ...backup, existingSecret: "mine" } });
+    expect(env(upload(own).containers[0]!)["AWS_ACCESS_KEY_ID"]).toMatchObject({ name: "mine" });
+  });
+
+  test.each([
+    ["", 443],
+    ["https://s3.example.org", 443],
+    ["http://s3.example.org/", 80],
+    ["http://minio.storage:9000", 9000],
+  ])("may reach the port of the storage at '%s'", (endpoint, port) => {
+    const resources = render({ backup: { ...backup, s3: { bucket: "backups", endpoint } } });
+    expect(ports(resources)).toEqual({ ports: [{ port }] });
+  });
+});
+
 test("a Secret of one's own replaces the generated one", () => {
   const resources = render({ secrets: { existingSecret: "mine" } });
 
@@ -251,10 +312,10 @@ test("pods can be bound to nodes, and network policies turned off", () => {
   const resources = render({
     nodeSelector: { "kubernetes.io/hostname": "a" },
     networkPolicy: { enabled: false },
+    backup,
   });
-  const pods = resources.flatMap(({ spec }) => (spec?.template ? [spec.template.spec] : []));
-  expect(pods.map(({ nodeSelector }) => nodeSelector)).toEqual(
-    Array(4).fill({ "kubernetes.io/hostname": "a" }),
+  expect(pods(resources).map(({ nodeSelector }) => nodeSelector)).toEqual(
+    Array(6).fill({ "kubernetes.io/hostname": "a" }),
   );
   expect(names(resources, "NetworkPolicy")).toEqual([]);
 });
@@ -267,6 +328,8 @@ test.each<[string, Values]>([
   ["not both", { ingress: { enabled: true }, httpRoute: { enabled: true } }],
   ["parentRefs", { httpRoute: { enabled: true } }],
   ["externalDatabase.url", { postgresql: { enabled: false } }],
+  ["backup.s3.bucket", { backup: { enabled: true } }],
+  ["/backup/copies", { backup: { ...backup, copies: 0 } }],
   ["postgresql.enabled=false", { externalDatabase: { url: "postgresql://db/a" } }],
   [
     "DATABASE_URL",

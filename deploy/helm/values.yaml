@@ -40,6 +40,7 @@ postgresql:
   # Off: use an external PostgreSQL 15 or newer, see externalDatabase
   enabled: true
   # Never change the major version or the operating system here: both need a dump and restore.
+  # Backups use its programs, also with an external database: then set the major version of that one.
   image: docker.io/library/postgres:18-trixie
   storage:
     size: 8Gi
@@ -54,6 +55,28 @@ externalDatabase:
   url: ""
   # For the NetworkPolicy
   port: 5432
+
+# Daily copies of the database in an S3 bucket
+backup:
+  enabled: false
+  # When, as in cron, and in which time zone
+  schedule: "15 2 * * *"
+  timeZone: Etc/UTC
+  # How many to keep. Older ones are deleted after each backup.
+  copies: 14
+  s3:
+    bucket: ""
+    # Such as https://s3.example.org. Empty: Amazon S3.
+    endpoint: ""
+    region: us-east-1
+    # Start of the file names, such as calmeleon/
+    prefix: ""
+    # Off: the name of the bucket becomes part of the host name
+    pathStyle: true
+  # Secret with AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY. Empty: <release>-backup
+  existingSecret: ""
+  # File that the job for restoring uses. Empty: the newest.
+  restoreFrom: ""
 
 web:
   replicas: 2

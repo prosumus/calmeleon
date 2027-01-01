@@ -51,6 +51,28 @@ spec:
   policyTypes: [Ingress, Egress]
   egress:
     {{- include "calmeleon.egressToDnsAndDatabase" . | nindent 4 }}
+{{- if .Values.backup.enabled }}
+{{- $endpoint := urlParse .Values.backup.s3.endpoint }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-backup
+  labels: {{- include "calmeleon.labels" (list . "backup") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: calmeleon
+      app.kubernetes.io/instance: {{ .Release.Name }}
+    matchExpressions:
+      - { key: app.kubernetes.io/component, operator: In, values: [backup, restore] }
+  policyTypes: [Ingress, Egress]
+  egress:
+    {{- include "calmeleon.egressToDnsAndDatabase" . | nindent 4 }}
+    # The storage, which can also be inside the cluster or its network. A policy cannot name a host.
+    - ports:
+        - { port: {{ regexFind "[0-9]+$" (regexFind ":[0-9]+$" $endpoint.host) | default (ternary 80 443 (eq $endpoint.scheme "http")) }} }
+{{- end }}
 {{- if .Values.postgresql.enabled }}
 ---
 apiVersion: networking.k8s.io/v1
@@ -69,7 +91,7 @@ spec:
               app.kubernetes.io/name: calmeleon
               app.kubernetes.io/instance: {{ .Release.Name }}
             matchExpressions:
-              - { key: app.kubernetes.io/component, operator: In, values: [web, worker, migrate] }
+              - { key: app.kubernetes.io/component, operator: In, values: [web, worker, migrate, backup, restore] }
       ports:
         - { port: postgresql }
 {{- end }}
