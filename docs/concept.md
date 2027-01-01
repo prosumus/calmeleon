@@ -47,7 +47,7 @@ Editing rights are given to users **per organisation**. A right on an organisati
 | Object | Belongs to | An editor needs rights on |
 |---|---|---|
 | Event | The unit assigned to it | That unit; to move the event, also the new unit |
-| Source | The unit responsible for it | That unit; its default unit must be covered too |
+| Source | The unit responsible for it, or none | That unit; its default unit must be covered too. Without a unit, admins only |
 | Published calendar | The unit responsible for it | That unit; the filter may include events of any unit |
 | Organisation unit | Its parent | The unit itself to rename it or change its address, the parent to add, move or delete it |
 | Possible duplicate | The units of both events | Both units; otherwise an admin decides. This also holds for undoing a decision |

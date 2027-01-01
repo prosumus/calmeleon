@@ -145,6 +145,20 @@ test("editors manage the sources of their units", async () => {
   await call(editor, "GET", path, 404);
 });
 
+test("admins manage sources without a unit", async () => {
+  const input = { ...newSource(music), ownerUnitId: undefined };
+  const source = await call(admin, "POST", "/sources", 201, input);
+  const path = `/sources/${source.id}`;
+  expect(source).toMatchObject({ ownerUnitId: null });
+  await call(editor, "GET", path, 404);
+
+  expect(await call(admin, "PATCH", path, 200, { ownerUnitId: music })).toMatchObject({
+    ownerUnitId: music,
+  });
+  await call(editor, "PATCH", path, 403, { ownerUnitId: null });
+  expect(await call(admin, "PATCH", path, 200, { ownerUnitId: null })).toEqual(source);
+});
+
 test("a held run is shown and confirmed", async () => {
   const { id } = await call(admin, "POST", "/sources", 201, newSource(city));
   const sync = `/sources/${id}/sync`;
@@ -272,6 +286,7 @@ describe("without the right", () => {
 
   const writes = (): [Method, string, unknown?][] => [
     ["POST", "/sources", newSource(city)],
+    ["POST", "/sources", { ...newSource(music), ownerUnitId: null }],
     ["PATCH", `/sources/${source}`, { name: "x" }],
     ["PATCH", `/sources/${source}`, { ownerUnitId: music }],
     ["DELETE", `/sources/${source}`],

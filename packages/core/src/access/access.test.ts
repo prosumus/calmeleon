@@ -25,7 +25,10 @@ const unit = (id: string, parentId: string | null): ProtectedObject => ({
   parentId,
 });
 const event = (unitId: string | null): ProtectedObject => ({ type: "Event", unitId });
-const source = (ownerUnitId: string, defaultUnitId: string | null = null): ProtectedObject => ({
+const source = (
+  ownerUnitId: string | null,
+  defaultUnitId: string | null = null,
+): ProtectedObject => ({
   type: "Source",
   ownerUnitId,
   defaultUnitId,
@@ -57,6 +60,8 @@ describe("an editor", () => {
     ["a calendar of the parent", calendar("root"), []],
     ["a calendar of the unit", calendar("unit"), actions],
     ["a calendar of a sub-unit", calendar("child"), actions],
+    ["a source without a unit", source(null), []],
+    ["a source without a unit, with an own default unit", source(null, "unit"), []],
     ["a calendar of a sibling", calendar("sibling"), []],
 
     ["the parent", unit("root", null), []],
@@ -85,6 +90,7 @@ const everyObject: [string, ProtectedObject][] = [
   ["an event", event("unit")],
   ["an event without a unit", event(null)],
   ["a source", source("unit", "sibling")],
+  ["a source without a unit", source(null)],
   ["a calendar", calendar("unit")],
   ["an organisation", unit("root", null)],
   ["a pair with an unassigned event", duplicate("unit", null)],

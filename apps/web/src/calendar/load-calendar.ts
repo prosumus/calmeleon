@@ -1,7 +1,8 @@
 import { DEFAULT_TIME_ZONE, placeChains } from "@calmeleon/core";
-import type { Database, PublicOccurrence } from "@calmeleon/db";
+import type { Database, OrgUnit, PublicOccurrence } from "@calmeleon/db";
 import { createLoader, type SearchParams } from "nuqs/server";
 
+import { type EventLocations, locateEvents } from "./event-locations.ts";
 import { treeLabels, unitPathLabels } from "../admin/unit-labels.ts";
 import { InvalidQueryError } from "../server/errors.ts";
 import {
@@ -22,6 +23,8 @@ import { filterOf, viewParsers, type ViewState } from "./view-state.ts";
 export const LIST_LENGTH = 50;
 /** More would be too much for the browser, and nobody reads them. */
 export const MAX_MONTH_EVENTS = 1_000;
+/** Dates that the map looks at. A series needs one for each of its dates. */
+export const MAX_MAP_DATES = 1_000;
 
 export type CalendarEntry = WithUnit<PublicOccurrence>;
 
@@ -48,7 +51,8 @@ export interface CalendarPage {
         day: Date;
         items: CalendarEntry[];
         isComplete: boolean;
-      };
+      }
+    | ({ view: "map"; isComplete: boolean } & EventLocations);
 }
 
 // Unlike the API, a page ignores parameters it does not know: others add them for statistics.
@@ -61,7 +65,8 @@ export async function loadCalendar(
 ): Promise<CalendarPage> {
   const state = loadState(searchParams);
   const { data: filter, error } = filterQuerySchema.safeParse(filterOf(state));
-  const units = unitPathLabels(await database.orgUnits.list());
+  const orgUnits = await database.orgUnits.list();
+  const units = unitPathLabels(orgUnits);
   const today = dayOf(now);
   const page = {
     state,
@@ -76,7 +81,9 @@ export async function loadCalendar(
     const content =
       state.view === "month"
         ? await loadMonth(database, filter, state.month ?? today.toString().slice(0, 7))
-        : await loadList(database, filter, state.cursor, today);
+        : state.view === "map"
+          ? await loadMap(database, filter, orgUnits, today)
+          : await loadList(database, filter, state.cursor, today);
     return { ...page, content };
   } catch (problem) {
     if (!(problem instanceof InvalidQueryError)) throw problem;
@@ -131,6 +138,20 @@ async function loadMonth(database: Database, filter: FilterQuery, month: string)
     items,
     isComplete: nextCursor === null,
   } as const;
+}
+
+async function loadMap(
+  database: Database,
+  filter: FilterQuery,
+  units: readonly OrgUnit[],
+  today: Temporal.PlainDate,
+) {
+  const { items, nextCursor } = await listEvents(database, {
+    ...filter,
+    from: startOf(today),
+    limit: MAX_MAP_DATES,
+  });
+  return { view: "map", isComplete: nextCursor === null, ...locateEvents(items, units) } as const;
 }
 
 const startOf = (day: Temporal.PlainDate) =>

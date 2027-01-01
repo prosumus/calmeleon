@@ -66,6 +66,7 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 | Jobs, schedules, retries | `pg-boss` | yes |
 | Language model | `onnxruntime-node`, with `@huggingface/tokenizers` to split the texts | yes |
 | Calendar month view | `@fullcalendar/react` | yes |
+| Map | `maplibre-gl` | yes |
 | Links in descriptions | `linkify-react` | yes |
 | Graphical rule editor | `react-querybuilder`, `@react-querybuilder/dnd`, see [rules](rules.md#graphical-editor) | yes |
 | Custom expressions in rules | `@marcbachmann/cel-js`, see [rules](rules.md#custom-code-for-special-cases) | yes |
@@ -340,7 +341,7 @@ In a trial with 50,000 events, a feed with a thirtieth of them took 1 second and
 
 | Area | Pages |
 |---|---|
-| Public | Calendar as list and month, filter by unit, event page, subscribe dialog |
+| Public | Calendar as list, month and map, filter by unit, event page, subscribe dialog |
 | Administration | Events with corrections, sources with run history, organisation tree, graphical rule editor with preview, duplicate review, suggestions, published calendars, users, rights and tokens |
 
 - HeroUI 3 components with Tailwind for layout. HeroUI 3 works without a provider component and differs from version 2, which most examples online still show.
@@ -348,13 +349,24 @@ In a trial with 50,000 events, a feed with a thirtieth of them took 1 second and
 - Colours that differ from HeroUI are set in `apps/web/app/globals.css`. There is only a light theme so far.
 - Accessibility target is WCAG 2.2 AA, checked automatically in the end-to-end tests.
 
-**Public calendar.** `/` shows the events as a list (`view=list`, 50 dates per page from today on) or as a month (`view=month&month=2027-03`), and `/events/{id}` one event with all its sources.
+**Public calendar.** `/` shows the events as a list (`view=list`, 50 dates per page from today on) as a month (`view=month&month=2027-03`) or on a map (`view=map`), and `/events/{id}` one event with all its sources.
 
 - The address holds the whole view, so it can be passed on. The filter has the same parameters as the API. An address can also exclude; the page then says so and can reset it, but has no fields for it.
 - The server chooses the events, also after a change of the filter. Unlike the API, the page ignores parameters it does not know, because others add them for their statistics.
 - The dialog to subscribe offers the published calendars and a link for the current filter.
 - An event in a series has one page for all dates. `date` in its address names the one that was chosen.
 - A month shows at most 1,000 dates, and says when there are more.
+
+**Map.** It shows every event from today on once, with its next date. `locateEvents` in `apps/web/src/calendar/event-locations.ts` decides where.
+
+- The place of the event counts if it has coordinates; a room has those of its building. Its circle is filled.
+- Otherwise the address of the event's organisation counts, or that of the nearest organisation above it that has coordinates. The page says that it is the address of the organisation, and its circle is white. It is only shown there and never stored as the place of the event.
+- Events with the same position share a circle, and circles close to each other are grouped until the visitor zooms in.
+- The list beside the map has everything that is on it. Choosing a circle leaves only its events in the list. Keyboards and screen readers use the list, and it stays when the map fails.
+- Events without any position are counted and listed below the map.
+- The map looks at the next 1,000 dates, and says when there are more.
+- MapLibre draws the map. `map-canvas.tsx` loads it only in this view and only if there is something to show.
+- The map itself comes from [OpenFreeMap](https://openfreemap.org/), which needs no key and has no limits, but gives no guarantee either. The names of OpenFreeMap, OpenMapTiles and OpenStreetMap must stay visible on it; MapLibre shows them by itself.
 
 **Administration areas.** Each area has a folder in `apps/web/app/admin` and a block under `admin.areas` in the message file. `apps/web/src/admin/areas.ts` lists them in the order of the navigation. Areas without a feature yet show a placeholder. `isAreaOpen` in the same file closes some of them to everybody but admins.
 
@@ -377,6 +389,8 @@ In a trial with 50,000 events, a feed with a thirtieth of them took 1 second and
 - A held run shows how many events would vanish, and a button that confirms exactly this number.
 - Short names (`slug`) are part of unit paths in rules. Renaming, moving or deleting a unit is refused if the active rules would then name a unit that does not exist.
 - A unit can be deleted only when nothing is below it and no source belongs to it.
+- A source can belong to no unit (`ownerUnitId` is empty). Then only admins see it. `ownerUnitId` decides who may change the source, not where its events go: they get their unit from the rules or from `defaultUnitId`.
+- An event that gets no unit is published all the same, without an organisation. It is in every calendar whose filter does not ask for a unit. Admins find such events under "Ohne Organisation" in the list of events and can give them a unit there, or accept a suggestion.
 - The audit log keeps only the server name of a link, never the link.
 
 **Published calendars.** The service functions are in `apps/web/src/server/calendars.ts`.
@@ -393,6 +407,7 @@ In a trial with 50,000 events, a feed with a thirtieth of them took 1 second and
 - **Fetching.** Only `http` and `https`; `webcal` links are fetched over `https`. Private, loopback and link-local addresses are refused after DNS resolution and again on each redirect, on the address actually connected to. Limits: 3 redirects, 30 seconds for everything together, 20 MiB after decompression. All of this is in `createFeedFetcher` in `apps/worker/src/feed/`, and nothing else may fetch a feed.
 - **Event content is untrusted.** Descriptions are shown as text; only `http(s)` links become clickable.
 - **Secrets in URLs.** Some ICS links contain a private token. Source URLs are visible only to people who may edit the source, are masked in logs down to the server name (`maskFeedUrl`), are not part of `FeedError` messages, and never appear in public output.
+- **Map.** In the map view the browser of a visitor loads the map from `tiles.openfreemap.org`. OpenFreeMap, and Cloudflare for it, then receives the IP address, the address of the website without path or filter, and which part of the map is shown, but no events. No other page does this, and the map view says so. Whoever runs an installation should name it in their own privacy notice. See [what OpenFreeMap stores](https://openfreemap.org/privacy/).
 - **Access.** See [login and rights](#login-and-rights). Changes by editors are written to the audit log.
 
 ## Login and rights

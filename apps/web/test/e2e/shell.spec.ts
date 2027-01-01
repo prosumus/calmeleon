@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
 import { logIn } from "./log-in.ts";
+import { replaceTiles } from "./map-tiles.ts";
 
 const desktop = { width: 1280, height: 800 };
 const phone = { width: 390, height: 800 };
@@ -28,12 +29,14 @@ async function expectAccessibleAndFitting(page: Page, path: string) {
 for (const path of [
   "/",
   "/?view=month",
+  "/?view=map",
   "/?unit=nowhere",
   "/login",
   "/login/password",
   "/nirgendwo",
 ]) {
   test(`${path} is accessible and fits on a phone`, async ({ page }) => {
+    await replaceTiles(page);
     await expectAccessibleAndFitting(page, path);
   });
 }

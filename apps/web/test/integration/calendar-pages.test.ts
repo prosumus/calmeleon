@@ -30,7 +30,14 @@ beforeAll(async () => {
   databaseServer = await startTestDatabase();
   database = openDatabase({ url: databaseServer.url });
   const { orgUnits, ruleSets } = database;
-  const city = await orgUnits.create({ slug: "stadt", name: "Stadt", parentId: null });
+  const city = await orgUnits.create({
+    slug: "stadt",
+    name: "Stadt",
+    parentId: null,
+    address: "Marktplatz 1",
+    latitude: 50.1,
+    longitude: 8.5,
+  });
   const school = await orgUnits.create({
     slug: "musikschule",
     name: "Musikschule",
@@ -120,6 +127,47 @@ test.each(["/events/1", "/events/00000000-0000-4000-8000-000000000000"])(
     expect(await read(path, 404)).toContain("nicht gefunden");
   },
 );
+
+test("the map shows each event once, at the nearest organisation with coordinates", async () => {
+  const all = await read("/?view=map");
+  expect(all).toContain("4 Veranstaltungen auf der Karte");
+  expect(all).toContain("Marktplatz 1");
+  expect(all.match(/Offenes Singen/g)).toHaveLength(1);
+  expect(all).toContain("und 4 weitere Termine");
+  expect(all).not.toContain("Nicht auf der Karte");
+  expect(all).not.toContain("Geheimes");
+
+  expect(await read("/?view=map&q=Ratssaal")).toContain("1 Veranstaltung auf der Karte");
+  expect(await read("/?view=map&q=nichts")).toContain("Zu diesem Filter stehen keine");
+});
+
+test("the map shows an event in a room where its building is", async () => {
+  const building = (await database.places.list()).find(({ name }) => name === "Rathaus")!;
+  await database.places.update(building.id, { latitude: 50.2, longitude: 8.6 });
+
+  const { content } = await loadCalendar(database, { view: "map", q: "Ratssaal" }, new Date());
+  expect(content).toMatchObject({
+    locations: [{ kind: "place", name: "Ratssaal, Rathaus, Musterstadt", latitude: 50.2 }],
+    missing: [],
+  });
+  expect(await read("/?view=map&q=Ratssaal")).not.toContain("Der Veranstaltungsort kann");
+});
+
+test("the map counts events without coordinates", async () => {
+  const unit = await database.orgUnits.create({ slug: "verein", name: "Verein", parentId: null });
+  const source = await addSource(database, "club", { ownerUnitId: unit.id });
+  await addEvent(database, source, {
+    uid: "trip",
+    title: "Ausflug",
+    time: { allDay: true, startsOn: dayFromNow(2), endsOn: dayFromNow(3) },
+  });
+  await publishEvents(database, new Date());
+
+  const html = await read("/?view=map&unit=verein");
+  expect(html).toContain("Nicht auf der Karte (1)");
+  expect(html).toContain("Ausflug");
+  expect(html).not.toContain("OpenFreeMap");
+});
 
 test("the month has whole weeks, and the list has pages", async () => {
   const now = new Date("2029-02-10T12:00:00Z");

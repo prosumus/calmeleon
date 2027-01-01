@@ -16,7 +16,14 @@ const port = Number(process.argv[2]);
 const environment = await startLoginEnvironment(`http://127.0.0.1:${port}`, { isSetUp: false });
 
 const { orgUnits } = environment.database;
-const city = await orgUnits.create({ slug: "stadt", name: "Stadt", parentId: null });
+const city = await orgUnits.create({
+  slug: "stadt",
+  name: "Stadt",
+  parentId: null,
+  address: "Marktplatz 1",
+  latitude: 50.1,
+  longitude: 8.5,
+});
 const school = await orgUnits.create({
   slug: "musikschule",
   name: "Musikschule",

@@ -1,3 +1,4 @@
+import { isAllowed } from "@calmeleon/core";
 import { connection } from "next/server";
 
 import { areaPage } from "../../../src/admin/area-access.tsx";
@@ -21,6 +22,14 @@ export default areaPage(
       listEvents(database, access, { text, selection, page }, new Date(), PAGE_SIZE),
       database.orgUnits.list(),
     ]);
-    return <EventList {...found} query={query} pageSize={PAGE_SIZE} units={unitLabels(units)} />;
+    return (
+      <EventList
+        {...found}
+        query={query}
+        pageSize={PAGE_SIZE}
+        seesUnassigned={isAllowed(access, "read", { type: "Event", unitId: null })}
+        units={unitLabels(units)}
+      />
+    );
   },
 );
