@@ -221,11 +221,12 @@ describe("a single event", () => {
 });
 
 test("units are listed with their paths", async () => {
+  const noAddress = { address: null, coordinates: null, mapUrl: null };
   const id = expect.any(String) as string;
   expect(await ask("/units", "/units")).toEqual({
     items: [
-      { id, path: "city", name: "City", parent: null },
-      { id, path: "city/music", name: "Music", parent: "city" },
+      { id, path: "city", name: "City", parent: null, ...noAddress },
+      { id, path: "city/music", name: "Music", parent: "city", ...noAddress },
     ],
   });
 });

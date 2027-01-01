@@ -1,0 +1,487 @@
+[
+  {
+    "id": "table.Place",
+    "label": "Create table \"Place\"",
+    "summary": "Creates table \"Place\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Place"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Place\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Place\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Place\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Place\"",
+        "sql": "CREATE TABLE \"public\".\"Place\" (\n  \"address\" text,\n  \"aliases\" text[] NOT NULL,\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"kind\" text NOT NULL,\n  \"latitude\" float8,\n  \"longitude\" float8,\n  \"mapUrl\" text,\n  \"name\" text NOT NULL,\n  \"parentId\" uuid,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"Place_aliases_elem_not_null_3676266c\" CHECK (array_position(\"aliases\", NULL) IS NULL),\n  CONSTRAINT \"Place_coordinates_f54f90a0\" CHECK ((latitude IS NULL) = (longitude IS NULL) AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180),\n  CONSTRAINT \"Place_country_at_top_5a536cef\" CHECK ((kind = 'country') = (\"parentId\" IS NULL)),\n  CONSTRAINT \"Place_kind_check_07730f28\" CHECK (\"kind\" IN ('country', 'city', 'building', 'floor', 'room', 'area')),\n  CONSTRAINT \"Place_not_own_parent_69575d14\" CHECK (\"parentId\" <> id)\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Place\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Place\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Place\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.OrgUnit.address",
+    "label": "Add column \"address\" to \"OrgUnit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "address",
+        "table": "OrgUnit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"address\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "address"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"address\" on \"OrgUnit\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"address\"",
+        "sql": "ALTER TABLE \"public\".\"OrgUnit\" ADD COLUMN \"address\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"address\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "address"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"address\" on \"OrgUnit\""
+        }
+      },
+      {
+        "description": "verify column \"address\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "address",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.OrgUnit.latitude",
+    "label": "Add column \"latitude\" to \"OrgUnit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "latitude",
+        "table": "OrgUnit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"latitude\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "latitude"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"latitude\" on \"OrgUnit\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"latitude\"",
+        "sql": "ALTER TABLE \"public\".\"OrgUnit\" ADD COLUMN \"latitude\" float8"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"latitude\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "latitude"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"latitude\" on \"OrgUnit\""
+        }
+      },
+      {
+        "description": "verify column \"latitude\" has type \"double precision\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "latitude",
+          "double precision"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.OrgUnit.longitude",
+    "label": "Add column \"longitude\" to \"OrgUnit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "longitude",
+        "table": "OrgUnit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"longitude\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "longitude"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"longitude\" on \"OrgUnit\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"longitude\"",
+        "sql": "ALTER TABLE \"public\".\"OrgUnit\" ADD COLUMN \"longitude\" float8"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"longitude\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "longitude"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"longitude\" on \"OrgUnit\""
+        }
+      },
+      {
+        "description": "verify column \"longitude\" has type \"double precision\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "longitude",
+          "double precision"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.OrgUnit.mapUrl",
+    "label": "Add column \"mapUrl\" to \"OrgUnit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "mapUrl",
+        "table": "OrgUnit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"mapUrl\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "mapUrl"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"mapUrl\" on \"OrgUnit\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"mapUrl\"",
+        "sql": "ALTER TABLE \"public\".\"OrgUnit\" ADD COLUMN \"mapUrl\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"mapUrl\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "mapUrl"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"mapUrl\" on \"OrgUnit\""
+        }
+      },
+      {
+        "description": "verify column \"mapUrl\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "mapUrl",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.OrgUnit.OrgUnit_coordinates_f54f90a0",
+    "label": "Add check constraint \"OrgUnit_coordinates_f54f90a0\" on \"OrgUnit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "OrgUnit_coordinates_f54f90a0",
+        "table": "OrgUnit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"OrgUnit_coordinates_f54f90a0\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "OrgUnit_coordinates_f54f90a0",
+          "public",
+          "\"public\".\"OrgUnit\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"OrgUnit_coordinates_f54f90a0\" on \"OrgUnit\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"OrgUnit_coordinates_f54f90a0\"",
+        "sql": "ALTER TABLE \"public\".\"OrgUnit\" ADD CONSTRAINT \"OrgUnit_coordinates_f54f90a0\" CHECK ((latitude IS NULL) = (longitude IS NULL) AND latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"OrgUnit_coordinates_f54f90a0\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "OrgUnit_coordinates_f54f90a0",
+          "public",
+          "\"public\".\"OrgUnit\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Place.Place_parentId_name_key",
+    "label": "Add unique constraint on \"Place\" (parentId, name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Place_parentId_name_key",
+        "table": "Place"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Place_parentId_name_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Place_parentId_name_key",
+          "public",
+          "\"public\".\"Place\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Place_parentId_name_key\" on \"Place\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Place_parentId_name_key\"",
+        "sql": "ALTER TABLE \"public\".\"Place\" ADD CONSTRAINT \"Place_parentId_name_key\" UNIQUE (\"parentId\", \"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Place_parentId_name_key\" exists on (parentId, name)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Place_parentId_name_key",
+          "public",
+          "\"public\".\"Place\"",
+          "u",
+          "[\"parentId\",\"name\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Place.Place_root_name_834b2e07",
+    "label": "Create index \"Place_root_name_834b2e07\" on \"Place\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Place_root_name_834b2e07",
+        "table": "Place"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Place_root_name_834b2e07\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Place_root_name_834b2e07\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Place_root_name_834b2e07\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Place_root_name_834b2e07\"",
+        "sql": "CREATE UNIQUE INDEX \"Place_root_name_834b2e07\" ON \"public\".\"Place\" (\"name\") WHERE (\"parentId\" IS NULL)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Place_root_name_834b2e07\" exists on \"Place\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND \"i\".\"indisunique\" AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Place_root_name_834b2e07\"",
+          "i",
+          "I",
+          "\"public\".\"Place\"",
+          "btree",
+          "[\"name\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Place.Place_parentId_fkey",
+    "label": "Add foreign key \"Place_parentId_fkey\" on \"Place\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Place_parentId_fkey",
+        "table": "Place"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Place_parentId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Place_parentId_fkey",
+          "public",
+          "\"public\".\"Place\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Place_parentId_fkey\" on \"Place\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Place_parentId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Place\"\nADD CONSTRAINT \"Place_parentId_fkey\"\nFOREIGN KEY (\"parentId\")\nREFERENCES \"public\".\"Place\" (\"id\")\nON DELETE RESTRICT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Place_parentId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Place_parentId_fkey",
+          "public",
+          "\"public\".\"Place\"",
+          "f",
+          "[\"parentId\"]",
+          "\"public\".\"Place\"",
+          "[\"id\"]",
+          "r",
+          "a"
+        ]
+      }
+    ]
+  }
+]

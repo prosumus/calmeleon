@@ -2,7 +2,7 @@
 
 calmeleon synchronises ICS calendars, applies rules for organisers and duplicates, and publishes the result.
 
-**Status: early development.** The workspace, the UI shell with login, rights and API tokens, the data model with its first repositories and the worker exist. The worker fetches the sources on schedule and stores their events (`apps/worker/src/sync/`), and then builds the published events from them (`packages/pipeline`). In the administration, editors maintain sources, organisation units and published calendars, correct published events and decide about possible duplicates, and admins edit the rules. A language model in the worker suggests organisations, categories and possible duplicates (`packages/ml`). The public website, the REST API and the ICS links show the published events. Features follow issue by issue.
+**Status: early development.** The workspace, the UI shell with login, rights and API tokens, the data model with its first repositories and the worker exist. The worker fetches the sources on schedule and stores their events (`apps/worker/src/sync/`), and then builds the published events from them (`packages/pipeline`). In the administration, editors maintain sources, organisation units and published calendars, correct published events and decide about possible duplicates, and admins edit the rules and maintain the places. A language model in the worker suggests organisations, categories and possible duplicates (`packages/ml`). The public website, the REST API and the ICS links show the published events. Features follow issue by issue.
 
 ## Commands
 
@@ -52,6 +52,7 @@ Node.js 26 and pnpm 12 (version in `package.json`). Run everything from the repo
 - **Language model:** open it only with `openEmbedder` from `@calmeleon/ml/embedder`, which switches off the reports of ONNX Runtime to Microsoft, and in the worker only in its own process (`startEmbedProcess`). `@calmeleon/ml` itself does not load it. What the model reads comes from `eventText`.
 - **Suggestions:** the worker alone makes them (`updateSuggestions`), and the website decides them only through `apps/web/src/server/suggestions.ts`, where accepting is a correction. Show a kind only if `isGoodEnough`. Measure on decisions by people, never on what rules assigned. Similar events (`updateSimilarEvents`) reach the review list only through `findDuplicates`, which puts rules and decisions first and never merges them.
 - **ICS output:** only through `writeFeed` in `packages/core/src/ics/`. Every change there needs a test that reads the result back with `parseFeed`.
+- **Places:** change them only through `apps/web/src/server/places.ts`. Which kind fits below which is decided in `packages/core/src/places/place-tree.ts`; a new kind also needs its value in `contract.prisma` and its name in `de.json`. Places and organisations share the address fields: `Address` in `packages/core`, `AddressFields` and `addressForm` in `apps/web/src/admin/address/`.
 - **Duplicates:** compare texts only through `comparableText` and `similarity` in `packages/core/src/duplicates/`.
 - Apps reach the database through `openDatabase()` from `@calmeleon/db` and its repositories, one file per model in `packages/db/src/`. Add methods there when a feature needs them. Writes that belong together go into `database.transaction((repositories) => …)`.
 

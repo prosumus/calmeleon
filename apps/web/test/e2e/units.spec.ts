@@ -31,11 +31,20 @@ test("an admin builds a tree, moves a part of it and deletes it", async ({ page 
 
   const rename = page
     .locator("form")
+    .filter({ has: page.getByLabel("Kurzname") })
     .filter({ has: page.getByRole("button", { name: "Speichern" }) });
   await rename.getByLabel("Name", { exact: true }).fill(`${sibling} neu`);
   await rename.getByRole("button", { name: "Speichern" }).click();
   await expect(rename.getByText("Gespeichert.")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: `${sibling} neu` })).toBeVisible();
+
+  const address = page.locator("form").filter({ has: page.getByLabel("Koordinaten") });
+  await address.getByLabel("Adresse").fill("Markt 1, 12345 Musterstadt");
+  await address.getByLabel("Koordinaten").fill("50.5, 11.25");
+  await address.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Adresse der Organisation geändert")).toBeVisible();
+  await page.reload();
+  await expect(address.getByLabel("Koordinaten")).toHaveValue("50.5, 11.25");
 
   // A unit with something below it stays.
   await page.goto("/admin/units");
@@ -70,7 +79,8 @@ test("an editor sees and changes only the own units", async ({ browser, page }) 
   await expect(main.getByRole("link")).toHaveText(["Stadt › Musikschule"]);
   await expect(editor.getByRole("button", { name: "Anlegen" })).toHaveCount(0);
   await main.getByRole("link").click();
-  await expect(editor.getByRole("button", { name: "Speichern" })).toBeVisible();
+  await expect(editor.getByLabel("Kurzname").first()).toBeVisible();
+  await expect(editor.getByLabel("Koordinaten")).toBeVisible();
   await expect(editor.getByRole("button", { name: "Verschieben" })).toHaveCount(0);
   await expect(editor.getByRole("button", { name: "Organisation löschen" })).toHaveCount(0);
 

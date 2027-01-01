@@ -1,19 +1,24 @@
 import { unitPaths } from "@calmeleon/core";
 import type { OrgUnit } from "@calmeleon/db";
 
-/** The names of a unit and everything above it, for lists: "City › Music school". */
-export function unitLabels(units: readonly OrgUnit[]): Map<string, string> {
-  const byId = new Map(units.map((unit) => [unit.id, unit]));
-  const label = (unit: OrgUnit): string => {
-    const parent = unit.parentId === null ? undefined : byId.get(unit.parentId);
-    return parent ? `${label(parent)} › ${unit.name}` : unit.name;
+type Named = Pick<OrgUnit, "id" | "name" | "parentId">;
+
+/** The names of an entry and everything above it, for lists: "Country › City › Town hall". */
+export function treeLabels(entries: readonly Named[]): Map<string, string> {
+  const byId = new Map(entries.map((entry) => [entry.id, entry]));
+  const label = (entry: Named): string => {
+    const parent = entry.parentId === null ? undefined : byId.get(entry.parentId);
+    return parent ? `${label(parent)} › ${entry.name}` : entry.name;
   };
   return new Map(
-    units
-      .map((unit): [string, string] => [unit.id, label(unit)])
+    entries
+      .map((entry): [string, string] => [entry.id, label(entry)])
       .toSorted(([, a], [, b]) => a.localeCompare(b, "de")),
   );
 }
+
+/** The names of units: "City › Music school". */
+export const unitLabels = (units: readonly OrgUnit[]): Map<string, string> => treeLabels(units);
 
 /** The same names by the path that rules use, such as `city/music-school`. */
 export function unitPathLabels(units: readonly OrgUnit[]): Map<string, string> {

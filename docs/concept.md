@@ -9,7 +9,8 @@ Related: [architecture](architecture.md) · [rules](rules.md) · [machine learni
 | Area | Included | Not included |
 |---|---|---|
 | Sources | ICS over HTTP(S), including `webcal://` links | CalDAV, Exchange, scraping websites |
-| Organisers | A tree of organisations and sub-units, assigned by rules | Importing the tree from a directory service |
+| Organisers | A tree of organisations and sub-units with addresses, assigned by rules | Importing the tree from a directory service |
+| Places | A tree of countries, cities, buildings, floors and rooms with addresses | Maps, routes, opening hours |
 | Duplicates | Automatic merging, a review list for uncertain cases, manual merge and split | Merging on the word of a model alone |
 | Machine learning | [Suggestions](machine-learning.md) for organisations, categories and duplicates, confirmed by people | Decisions without a person, external AI services, text generation |
 | Rules | Graphical rule editor; versioned rule sets with validation, preview and rollback; [CEL expressions](rules.md#custom-code-for-special-cases) for special cases; YAML import and export | Programs in rules beyond single expressions |
@@ -26,6 +27,7 @@ These were not specified. Changing one affects the parts named beside it.
 | Up to about 200 sources and 50,000 current events | One worker and PostgreSQL as the only data store |
 | Admins maintain rules in the UI, not in files in the repository | Rule sets live in the database; YAML import and export is available |
 | Published calendars are public; only administration needs a login | No visitor accounts |
+| Places are the same for all units; only admins change them | One tree of places; editors choose among them |
 | Rights on a unit include its sub-units; rules stay with admins | The permission check and the rule editor |
 | One installation serves one organisation tree | No multi-tenancy |
 | Admins create the users; nobody can register | No e-mail is sent; admins pass on the links for passwords themselves |
@@ -47,9 +49,10 @@ Editing rights are given to users **per organisation**. A right on an organisati
 | Event | The unit assigned to it | That unit; to move the event, also the new unit |
 | Source | The unit responsible for it | That unit; its default unit must be covered too |
 | Published calendar | The unit responsible for it | That unit; the filter may include events of any unit |
-| Organisation unit | Its parent | The unit itself to rename it, the parent to add, move or delete it |
+| Organisation unit | Its parent | The unit itself to rename it or change its address, the parent to add, move or delete it |
 | Possible duplicate | The units of both events | Both units; otherwise an admin decides. This also holds for undoing a decision |
 | Rule set | The whole installation | Admins only, because one rule can affect every unit |
+| Place | The whole installation | Admins only, because all units share the places |
 
 - Running a source gives no rights on its events if the rules assign them to another unit.
 - Unassigned events can be edited by admins only.
@@ -69,6 +72,7 @@ Each epic ends with something that can be used or demonstrated. Epics are [GitHu
 | M5 Administration | Editors maintain events, sources, calendars and duplicates of their organisations after logging in; admins maintain rules and rights |
 | M6 Operation | Installed on Kubernetes with its own database through a Helm chart, monitored, with a tested restore |
 | M7 Learning suggestions | The system suggests organisations, categories and possible duplicates, and shows how often it is right |
+| M8 Places | Events are assigned to managed places and can be filtered and published by place |
 
 M7 comes last because it learns from the decisions people make in M5. M3 should start with real feeds. Which fields the sources actually fill decides which rules are useful, and the similarity thresholds can only be set against real data.
 

@@ -1,0 +1,164 @@
+import { randomUUID } from "node:crypto";
+
+import { AccessDeniedError, type Access, createAccess } from "@calmeleon/core";
+import { type Database, type JobQueue, openDatabase } from "@calmeleon/db";
+import { startTestDatabase, type TestDatabase } from "@calmeleon/db/testing";
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from "vitest";
+
+import { listChanges } from "../../src/server/changes.ts";
+import {
+  NotFoundError,
+  PlaceInUseError,
+  PlaceMisfitError,
+  PlaceNameTakenError,
+} from "../../src/server/errors.ts";
+import {
+  createPlaces,
+  deletePlace,
+  getPlaceDetails,
+  listPlaces,
+  updatePlace,
+} from "../../src/server/places.ts";
+
+let server: TestDatabase;
+let db: Database;
+let admin: Access;
+
+const queue = {
+  requestSync: vi.fn<JobQueue["requestSync"]>(),
+  requestPublish: vi.fn<JobQueue["requestPublish"]>(),
+  requestSuggestions: vi.fn<JobQueue["requestSuggestions"]>(),
+  testFeed: vi.fn<JobQueue["testFeed"]>(),
+  close: vi.fn<JobQueue["close"]>(),
+} satisfies JobQueue;
+
+beforeAll(async () => {
+  server = await startTestDatabase();
+  db = openDatabase({ url: server.url });
+  const userId = await server.addUser({ name: "Ada", role: "admin" });
+  admin = createAccess({ userId, isAdmin: true, unitIds: [] });
+});
+afterAll(async () => {
+  await db?.close();
+  await server?.stop();
+});
+beforeEach(() => void vi.clearAllMocks());
+
+const add = async (
+  kind: "country" | "city" | "area" | "building" | "floor" | "room",
+  parentId: string | null,
+  name = `test-${randomUUID()}`,
+) => (await createPlaces(db, admin, queue, [{ kind, parentId, name }]))[0]!;
+
+async function createTown() {
+  const country = await add("country", null);
+  const city = await add("city", country.id);
+  const building = await add("building", city.id);
+  return { country, city, building };
+}
+
+const actionsOn = async (id: string) =>
+  (await db.auditLog.listByTarget("Place", id)).map(({ action }) => action);
+
+test("only admins see and change the places", async () => {
+  const { city, building } = await createTown();
+  const unit = await db.orgUnits.create({ slug: "unit", name: "Unit", parentId: null });
+  const editor = createAccess({ userId: randomUUID(), isAdmin: false, unitIds: [unit.id] });
+  for (const attempt of [
+    () => listPlaces(db, editor),
+    () => getPlaceDetails(db, editor, city.id),
+    () => createPlaces(db, editor, queue, [{ kind: "building", parentId: city.id, name: "X" }]),
+    () => updatePlace(db, editor, queue, building.id, { name: "X" }),
+    () => deletePlace(db, editor, queue, building.id),
+  ]) {
+    await expect(attempt()).rejects.toThrow(AccessDeniedError);
+  }
+  expect(await db.places.get(building.id)).toEqual(building);
+});
+
+test("several places are added at once, or none of them", async () => {
+  const { building } = await createTown();
+  const rooms = (...names: string[]) =>
+    names.map((name) => ({ kind: "room" as const, parentId: building.id, name }));
+  await createPlaces(db, admin, queue, rooms("Room 1", "Room 2"));
+  await expect(createPlaces(db, admin, queue, rooms("Room 3", "Room 1"))).rejects.toThrow(
+    PlaceNameTakenError,
+  );
+  const names = (await listPlaces(db, admin)).flatMap(({ parentId, name }) =>
+    parentId === building.id ? [name] : [],
+  );
+  expect(names).toEqual(["Room 1", "Room 2"]);
+});
+
+test("a place shows what it can become, where it can go and what happened", async () => {
+  const { country, city, building } = await createTown();
+  const other = await add("city", country.id);
+  const campus = await add("area", other.id);
+  await add("room", building.id);
+
+  const details = await getPlaceDetails(db, admin, building.id);
+  expect(details).toMatchObject({
+    place: building,
+    // An area can hold the room as well.
+    kinds: ["area", "building"],
+    kindsBelow: ["area", "floor", "room"],
+  });
+  expect(details?.moveTo).toEqual(expect.arrayContaining([other.id, campus.id]));
+  expect(details?.moveTo).not.toContain(city.id);
+  expect(details?.moveTo).not.toContain(country.id);
+  expect(details?.changes.map(({ entry }) => entry.action)).toEqual(["place.created"]);
+  expect(await getPlaceDetails(db, admin, randomUUID())).toBeNull();
+});
+
+test("changes are saved, logged and lead to a new run", async () => {
+  const { city, building } = await createTown();
+  vi.clearAllMocks();
+  const settings = {
+    name: "Town hall",
+    aliases: ["Old hall"],
+    address: "Markt 1",
+    latitude: 50.5,
+    longitude: 11,
+    mapUrl: "https://maps.example.org/1",
+  };
+  await updatePlace(db, admin, queue, building.id, settings);
+  expect(await db.places.get(building.id)).toMatchObject({ ...settings, parentId: city.id });
+  expect(queue.requestPublish).toHaveBeenCalledOnce();
+  await updatePlace(db, admin, queue, building.id, settings);
+  expect(await actionsOn(building.id)).toEqual(["place.created", "place.updated"]);
+  const latest = (await listChanges(db, admin)).find(({ entry }) => entry.targetId === building.id);
+  expect(latest?.target).toMatch(/ › Town hall$/);
+});
+
+test("a place cannot be where its kind does not fit", async () => {
+  const { country, city, building } = await createTown();
+  const [outer, room] = [await add("area", city.id), await add("room", building.id)];
+  const inner = await add("area", outer.id);
+  for (const [id, changes] of [
+    [building.id, { parentId: country.id }],
+    [building.id, { parentId: room.id }],
+    [building.id, { kind: "room" }],
+    [room.id, { address: "Markt 1" }],
+    // Two areas could otherwise be inside of each other.
+    [outer.id, { parentId: inner.id }],
+    [outer.id, { parentId: outer.id }],
+  ] as const) {
+    await expect(updatePlace(db, admin, queue, id, changes)).rejects.toThrow(PlaceMisfitError);
+  }
+  await expect(add("room", country.id)).rejects.toThrow(PlaceMisfitError);
+  await expect(add("city", randomUUID())).rejects.toThrow(NotFoundError);
+  await expect(updatePlace(db, admin, queue, randomUUID(), { name: "X" })).rejects.toThrow(
+    NotFoundError,
+  );
+});
+
+test("only an empty place is deleted", async () => {
+  const { city, building } = await createTown();
+  await expect(deletePlace(db, admin, queue, city.id)).rejects.toThrow(PlaceInUseError);
+  await deletePlace(db, admin, queue, building.id);
+  await deletePlace(db, admin, queue, city.id);
+  expect(await db.places.get(city.id)).toBeNull();
+  expect(await actionsOn(city.id)).toEqual(["place.created", "place.deleted"]);
+  const latest = (await listChanges(db, admin)).find(({ entry }) => entry.targetId === city.id);
+  expect(latest?.target).toBe(city.name);
+});

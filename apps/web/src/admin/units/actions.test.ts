@@ -1,15 +1,22 @@
-import { createAccess } from "@calmeleon/core";
+import { createAccess, NO_ADDRESS } from "@calmeleon/core";
 import { OrgUnitCycleError } from "@calmeleon/db";
 import { beforeEach, expect, test, vi } from "vitest";
 
 import { NameTakenError, UnitInRulesError, UnitInUseError } from "../../server/errors.ts";
-import { createUnitAction, deleteUnitAction, moveUnitAction, renameUnitAction } from "./actions.ts";
+import {
+  createUnitAction,
+  deleteUnitAction,
+  moveUnitAction,
+  renameUnitAction,
+  updateUnitAddressAction,
+} from "./actions.ts";
 
 const services = vi.hoisted(() => ({
   createUnit: vi.fn(),
   deleteUnit: vi.fn(),
   moveUnit: vi.fn(),
   renameUnit: vi.fn(),
+  updateUnit: vi.fn(),
 }));
 const session = vi.hoisted(() => ({ requireSession: vi.fn() }));
 const navigation = vi.hoisted(() => ({
@@ -69,6 +76,17 @@ test("names and places are passed on", async () => {
     unitId,
     parentId: null,
   });
+});
+
+test("an address is passed on, and empty fields remove it", async () => {
+  const mapUrl = "https://maps.example.org/markt";
+  const sent = { unitId, address: " Markt 1 ", coordinates: "50.5, 11.25", mapUrl };
+  await updateUnitAddressAction({}, form(sent));
+  const address = { address: "Markt 1", latitude: 50.5, longitude: 11.25, mapUrl };
+  expect(services.updateUnit).toHaveBeenLastCalledWith(database, access, queue, unitId, address);
+
+  await updateUnitAddressAction({}, form({ unitId, address: "", coordinates: "", mapUrl: "" }));
+  expect(services.updateUnit).toHaveBeenLastCalledWith(database, access, queue, unitId, NO_ADDRESS);
 });
 
 test("refused fields are named", async () => {

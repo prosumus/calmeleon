@@ -1,3 +1,4 @@
+import type { Position } from "@calmeleon/core";
 import type { PublishedCalendar, Source, SyncRun } from "@calmeleon/db";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 
@@ -201,7 +202,11 @@ export function createEditorApi(requireRuntime: () => Runtime): OpenAPIHono<Call
     }),
     async (c) => {
       const caller = c.get("caller");
-      const { id } = await createUnit(caller.database, caller.access, c.req.valid("json"));
+      const { id } = await createUnit(
+        caller.database,
+        caller.access,
+        withPosition(c.req.valid("json")),
+      );
       return c.json(await readUnit(caller, id), 201);
     },
   );
@@ -210,7 +215,7 @@ export function createEditorApi(requireRuntime: () => Runtime): OpenAPIHono<Call
       ...common,
       method: "patch",
       path: "/units/{id}",
-      summary: "Rename or move a unit",
+      summary: "Change or move a unit",
       description: "Only the fields that are sent change.",
       request: { params: byId, body: body(UnitChangesSchema) },
       responses: { 200: json(UnitSchema, "The changed unit"), ...writeErrors },
@@ -218,7 +223,7 @@ export function createEditorApi(requireRuntime: () => Runtime): OpenAPIHono<Call
     async (c) => {
       const caller = c.get("caller");
       const { id } = c.req.valid("param");
-      const changes = given(c.req.valid("json"));
+      const changes = withPosition(given(c.req.valid("json")));
       await updateUnit(caller.database, caller.access, caller.queue, id, changes);
       return c.json(await readUnit(caller, id), 200);
     },
@@ -326,6 +331,15 @@ async function readSource({ database, access }: Caller, id: string) {
   if (!source) throw new NotFoundError("The source does not exist");
   return toSource(source);
 }
+
+/** The database has latitude and longitude next to the other fields. */
+const withPosition = <T extends { coordinates?: Position | null | undefined }>({
+  coordinates,
+  ...fields
+}: T) => ({
+  ...fields,
+  ...(coordinates !== undefined && (coordinates ?? { latitude: null, longitude: null })),
+});
 
 async function readUnit({ database }: Caller, id: string) {
   const unit = (await listUnits(database)).get(id);
