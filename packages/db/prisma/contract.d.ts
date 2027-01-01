@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'2a29c8d2cbc37746b5204973b6805d1901b28c54e32eff4354fcd87f0a078000'>;
+  StorageHashBase<'27a052270d6f6211e13fa9f37764308c5a0ef4e5dec68bea8653c7bceab0c99f'>;
 export type ExecutionHash =
   ExecutionHashBase<'6149b9710b9f46f1e5de39640d9eade1b67fd26f3978f0110ed12f3e051f8575'>;
 export type ProfileHash =
@@ -726,7 +726,7 @@ export namespace Models {
     defaultPlace: public_Place | null;
     defaultUnit: public_OrgUnit | null;
     events: public_SourceEvent[];
-    ownerUnit: public_OrgUnit;
+    ownerUnit: public_OrgUnit | null;
     syncRuns: public_SyncRun[];
     readonly [RelationKeys]?: 'defaultPlace' | 'defaultUnit' | 'events' | 'ownerUnit' | 'syncRuns';
   };
@@ -2494,7 +2494,7 @@ type ContractBase = Omit<
                 readonly ownerUnitId: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly priority: {
@@ -4942,7 +4942,7 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly ownerUnitId: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
               readonly priority: {
@@ -5016,7 +5016,7 @@ type ContractBase = Omit<
                   readonly model: 'OrgUnit';
                 };
                 readonly cardinality: 'N:1';
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly on: {
                   readonly localFields: readonly ['ownerUnitId'];
                   readonly targetFields: readonly ['id'];
