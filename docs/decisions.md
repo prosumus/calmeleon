@@ -111,3 +111,6 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 103 | 2027-01-01 | The files of the model come from its authors, not from the conversion for transformers.js | Proposed | Only the original states its licence, and both were equally good in the trial |
 | 104 | 2027-01-01 | The language model runs in a process of its own that ends after the work | Proposed | It needs no memory while idle, and neither a crash nor its computing time affects syncs |
 | 105 | 2027-01-01 | The reports of ONNX Runtime to Microsoft are switched off in the code | Proposed | They are on by default, and nothing about the events or their use may leave the cluster |
+| 106 | 2027-01-01 | Suggestions come from the most similar events (a weighted vote), not from a trained classifier | Proposed | Every decision counts at once, new units need no training, and each suggestion can name its reasons |
+| 107 | 2027-01-01 | The quality of suggestions is measured only on decisions by people | Proposed | Measured on what rules assign, it would show how well the model copies the rules. Suggestions therefore start late |
+| 108 | 2027-01-01 | An accepted suggestion is stored as a correction | Proposed | It survives syncs, can be undone and is logged without a second mechanism |

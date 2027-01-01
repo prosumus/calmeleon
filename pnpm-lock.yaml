@@ -272,6 +272,9 @@ importers:
       '@calmeleon/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@calmeleon/ml':
+        specifier: workspace:*
+        version: link:../../packages/ml
       '@calmeleon/pipeline':
         specifier: workspace:*
         version: link:../../packages/pipeline

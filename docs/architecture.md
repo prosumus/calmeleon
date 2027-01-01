@@ -122,7 +122,7 @@ Steps 4 to 6 read only stored data. A rule change therefore re-runs them without
 
 The website calls the functions for rule sets through `apps/web/src/server/rule-sets.ts`, which checks that the user is an admin and writes the audit log. Both run within the request: with 50,000 source events a preview takes several seconds, and an activation that changes nearly every event up to a minute.
 
-After every run, a separate job computes the vectors for [suggestions](machine-learning.md#in-the-worker). If it fails or is switched off, syncs and published events are unaffected.
+After every run, a separate job computes the vectors and renews the [suggestions](machine-learning.md#how-it-works). If it fails or is switched off, syncs and published events are unaffected.
 
 `createSourceSync` in `apps/worker/src/sync/` does steps 1 to 3 for one source, and `planImport` in `packages/core` decides what changes.
 
@@ -224,13 +224,14 @@ Feeds often break the standard. What happens then:
 | `MatchDecision` | Editor's "same" or "different" for two source events | `firstId` + `secondId` (unique), `verdict`, `decidedBy` |
 | `EventEmbedding` | Vector of an event for [suggestions](machine-learning.md) | `eventId` + `model` (unique), `textHash`, `vector` |
 | `Suggestion` | Suggested unit, category or duplicate | `eventId` + `kind` + `value` (unique), `score`, `model`, `basedOn`, `status`, `decidedBy` |
+| `SuggestionSetting` | Whether a kind of suggestion is on, its limits and its last check | `kind` (unique), `isEnabled`, `requiredDecisions`, `requiredPrecision`, `checked`, `right`, `checkedAt` |
 | `RuleSet` | Version of the rules | `version`, `document`, `status`, `activatedAt` |
 | `PublishedCalendar` | A named filter with its own ICS link; any number of them | `ownerUnitId`, `slug`, `name`, `filter`, `enabled` |
 | `UnitMembership` | Editing right of a user on a unit and everything below it | `userId` + `unitId` (unique), `grantedBy` |
 | `User`, `Session`, `Account`, `Verification` | Users and login | `username` (unique), role, `lockedAt`, password hash, hash of a link |
 | `ApiToken`, `AuditLog` | Access for programs, traceability | token hash, actor, action |
 
-All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces. The model for suggestions has no repository yet; it gets one with the features that use it.
+All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces.
 
 - **Names in rules.** A unit's `slug` is unique below its parent, so a unit is named by its path, such as `example-org/music`. A source's `slug` is unique.
 - **Rule sets.** A version is never changed after it is saved. Activating one archives the version before it, and the database allows only one active version.
@@ -340,7 +341,7 @@ In a trial with 50,000 events, a feed with a thirtieth of them took 1 second and
 |---|---|
 | `events` | Published events with a search, and a page for each with its corrections |
 | `duplicates` | Duplicate review |
-| `suggestions` | Suggestions |
+| `suggestions` | Suggested organisations and categories, and for admins their quality and limits |
 | `calendars` | Published calendars |
 | `sources` | Sources and run history |
 | `units` | Organisation tree |

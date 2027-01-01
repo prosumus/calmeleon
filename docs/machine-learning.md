@@ -2,7 +2,7 @@
 
 Machine learning **suggests**, people decide. It helps where the rules give no answer: events without an organisation, missing categories, and duplicates that are worded differently. Rules stay in charge, and calmeleon works fully with machine learning switched off.
 
-> **So far** the worker computes and stores the vectors. Nothing uses them yet: suggestions follow with [#25](https://github.com/prosumus/calmeleon/issues/25), duplicates with [#26](https://github.com/prosumus/calmeleon/issues/26).
+> **So far** it suggests organisations and categories. Duplicates follow with [#26](https://github.com/prosumus/calmeleon/issues/26).
 
 ## Where it is used
 
@@ -62,6 +62,17 @@ The model runs in a process of its own (`apps/worker/src/embed.ts`), which the j
 
 **Changing the model.** Change revision, checksums and `id` in `packages/ml/src/model-files.ts` and the notice. All vectors are then computed again, because those of different models cannot be compared.
 
+### How a suggestion is made
+
+After the vectors, the same job checks and renews the suggestions (`apps/worker/src/embeddings/update-suggestions.ts`; the calculation is in `packages/ml/src/suggest.ts`). If nothing relevant changed since the last time, it stops there.
+
+1. **Who gets suggestions:** public events with a date still to come that have no unit, or no category. If an editor emptied the field on purpose, it stays empty.
+2. **Examples** are all public events that have a unit or category. Events with the same text and the same label count once, so that a weekly course does not outvote everything else.
+3. The ten most similar examples vote. The more similar, the more weight; an example that an editor decided counts three times as much as one from a rule or a source.
+4. The first suggestion needs at least half of the votes, each further one a fifth. There are at most three, and none if no example is similar enough.
+
+**Accepting** stores a [correction](architecture.md#corrections-by-editors), so it survives the next sync and can be undone on the page of the event. A category is added to those already there. **Rejecting** is remembered for this event and never suggested again.
+
 ## What a trial showed
 
 Ten made-up pairs were compared on 2027-01-01 with the model on Node.js 26. This is an illustration, not a measurement of quality.
@@ -75,12 +86,23 @@ Ten made-up pairs were compared on 2027-01-01 with the model on Node.js 26. This
 
 The model finds pairs that text comparison misses, but it rates some different events higher than real duplicates. No threshold separates the two groups, which is why it may only fill the review list.
 
+Organisations and categories were tried on 56 made-up events, each one held back in turn. **No real events were available** ([#11](https://github.com/prosumus/calmeleon/issues/11)), so these numbers say that the method works, not how good it will be.
+
+| First suggestion | Right, with place and description | Right, with the title only |
+|---|---|---|
+| Organisation | 49 of 52 | 25 of 33 |
+| Categories | 42 of 49 | 25 of 35 |
+
+For the remaining events there was no suggestion, because nothing was similar enough.
+
 ## When suggestions are shown
 
-- A kind of suggestion appears only after it was right in at least 90 % of cases on past decisions that were held back for checking, with at least 200 such decisions. Both values are settings and starting points.
-- Each suggestion names the similar events it is based on.
-- Each is stored with its model version and with whether it was accepted. The acceptance rate is a metric.
-- Admins can switch off each kind separately.
+- **Only if they are right often enough.** A kind appears after its first suggestion was right in at least 90 % of at least 200 past decisions. Admins change both values under *Vorschläge*.
+- **Only decisions by people count:** corrected units and categories, and rejected suggestions. What rules assign proves nothing about the model. Each decision is checked without using the event itself or others with the same text.
+- **So at first there are no suggestions.** They start after editors have corrected some 200 events, or earlier if an admin lowers the limit.
+- Each suggestion names the similar events it is based on. Events that the user may not edit are only counted.
+- Each is stored with its model version and with whether it was accepted. Admins see how many were accepted and rejected on the same page.
+- Admins can switch off each kind separately. Its open suggestions are then deleted; decisions stay.
 - People see suggestions only for events they may edit. Unassigned events therefore go to admins.
 
 If a kind of suggestion stays below the limit on real data, it is removed rather than tuned endlessly.

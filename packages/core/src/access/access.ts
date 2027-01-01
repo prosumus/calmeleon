@@ -17,6 +17,8 @@ export type ProtectedObject =
   /** Two events that may be the same, with the units of both. */
   | { type: "Duplicate"; firstUnitId: string | null; secondUnitId: string | null }
   | { type: "RuleSet" }
+  /** Which kinds of suggestions people see. The suggestions themselves follow their event. */
+  | { type: "SuggestionSetting" }
   /** Users, their role, their rights on units and the links for new passwords. */
   | { type: "User" }
   /** The password itself, which everybody chooses alone. */

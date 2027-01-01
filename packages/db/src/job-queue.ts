@@ -30,7 +30,7 @@ export async function queuePublish(boss: PgBoss): Promise<void> {
   await boss.send(PUBLISH_QUEUE);
 }
 
-/** Computes the vectors of published events whose text is new or has changed. */
+/** Computes missing vectors of published events, and from all of them the suggestions. */
 export const EMBEDDING_QUEUE = "embed-events";
 
 /** Queues a run, as `queuePublish` does. Without the language model, nobody does it. */
@@ -72,6 +72,8 @@ export interface JobQueue {
   requestSync(job: SyncJob): Promise<boolean>;
   /** See `queuePublish`. Call it after the transaction that changed something. */
   requestPublish(): Promise<void>;
+  /** See `queueEmbedding`. */
+  requestSuggestions(): Promise<void>;
   /** Waits for the answer. Without one in time, the error is `no-answer`. */
   testFeed(job: FeedTestJob): Promise<FeedTestResult>;
   close(): Promise<void>;
@@ -121,6 +123,8 @@ export function openJobQueue({ url, onError, testTimeoutMs = 45_000 }: JobQueueO
     requestSync: (job) => use((boss) => queueSync(boss, job)),
 
     requestPublish: () => use(queuePublish),
+
+    requestSuggestions: () => use(queueEmbedding),
 
     testFeed: (job) =>
       use(async (boss) => {
