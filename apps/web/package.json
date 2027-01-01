@@ -13,10 +13,8 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "catalog:",
-    "@types/oidc-provider": "^9.16.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "oidc-provider": "^9.16.4",
     "typescript": "catalog:"
   },
   "dependencies": {
@@ -26,8 +24,10 @@
     "@heroui/styles": "^3.2.9",
     "@internationalized/date": "^3.12.4",
     "better-auth": "~1.7.32",
+    "ipaddr.js": "^2.5.0",
     "next": "^16.5.3",
     "next-intl": "^4.17.5",
+    "rate-limiter-flexible": "^11.10.0",
     "react": "^19.3.1",
     "react-aria": "^3.54.0",
     "react-aria-components": "^1.23.0",

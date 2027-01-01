@@ -34,12 +34,14 @@
     "session": {
       "title": "Ihre Anmeldung",
       "user": "Angemeldet als {name}",
+      "password": "Kennwort ändern",
       "logout": "Abmelden"
     },
     "actionErrors": {
       "forbidden": "Dazu fehlt Ihnen das Recht.",
       "notFound": "Der Eintrag ist nicht mehr vorhanden. Laden Sie die Seite neu.",
-      "invalid": "Bitte prüfen Sie Ihre Eingaben."
+      "invalid": "Bitte prüfen Sie Ihre Eingaben.",
+      "usernameTaken": "Diesen Benutzernamen gibt es schon."
     },
     "groups": {
       "content": "Inhalte",
@@ -77,9 +79,22 @@
       },
       "users": {
         "title": "Benutzer und Rechte",
-        "description": "Festlegen, wer welche Organisation bearbeiten darf",
+        "description": "Benutzer anlegen und festlegen, wer welche Organisation bearbeiten darf",
         "admin": "Admin",
         "noRights": "Keine Rechte",
+        "locked": "Gesperrt",
+        "noPassword": "Noch kein Kennwort",
+        "create": {
+          "title": "Neuer Benutzer",
+          "name": "Name",
+          "username": "Benutzername",
+          "usernameHint": "3 bis 30 Zeichen: Buchstaben ohne Umlaute, Ziffern, Punkt, Binde- und Unterstrich",
+          "submit": "Benutzer anlegen"
+        },
+        "link": {
+          "description": "Geben Sie diesen Link an die Person weiter. Damit wählt sie ihr Kennwort. Er gilt 7 Tage und einmal, und er wird nicht noch einmal angezeigt.",
+          "label": "Link zum Festlegen des Kennworts"
+        },
         "rights": {
           "title": "Organisationen",
           "description": "Das Recht gilt auch für alle Untereinheiten.",
@@ -98,6 +113,20 @@
           "own": "Ihre eigenen Adminrechte kann nur ein anderer Admin ändern.",
           "promote": "Zum Admin machen",
           "demote": "Adminrechte entziehen"
+        },
+        "password": {
+          "title": "Kennwort",
+          "description": "Beim Zurücksetzen verliert das bisherige Kennwort sofort seine Gültigkeit, und die Person wird überall abgemeldet. Sie wählt mit einem Link ein neues.",
+          "missing": "Die Person hat noch kein Kennwort gewählt. Ein neuer Link macht den vorherigen ungültig.",
+          "reset": "Kennwort zurücksetzen",
+          "newLink": "Neuen Link erstellen"
+        },
+        "lock": {
+          "title": "Zugang",
+          "description": "Eine Sperre beendet alle Anmeldungen sofort. Auch die API-Schlüssel der Person funktionieren dann nicht mehr.",
+          "isLocked": "Der Zugang ist gesperrt. Auch die API-Schlüssel der Person funktionieren nicht.",
+          "lock": "Zugang sperren",
+          "unlock": "Sperre aufheben"
         }
       },
       "api-tokens": {
@@ -138,13 +167,44 @@
   "login": {
     "title": "Anmelden",
     "description": "Die Verwaltung ist nur mit Anmeldung zugänglich.",
+    "username": "Benutzername",
+    "password": "Kennwort",
     "submit": "Anmelden",
     "notConfigured": "Die Anmeldung ist auf diesem Server nicht eingerichtet.",
+    "setup": {
+      "title": "Erste Anmeldung",
+      "description": "Legen Sie das Kennwort für den ersten Admin fest. Danach ist diese Seite geschlossen.",
+      "code": "Einrichtungscode",
+      "codeHint": "Wer calmeleon installiert hat, findet ihn in den Einstellungen des Servers.",
+      "noCode": "Auf diesem Server ist kein Einrichtungscode hinterlegt. Ohne ihn lässt sich das erste Kennwort nicht festlegen.",
+      "submit": "Kennwort festlegen und anmelden"
+    },
+    "newPassword": {
+      "title": "Kennwort festlegen",
+      "description": "Wählen Sie Ihr Kennwort. Danach sind Sie angemeldet, und der Link gilt nicht mehr.",
+      "password": "Neues Kennwort",
+      "hint": "{min} bis {max} Zeichen",
+      "repeat": "Neues Kennwort wiederholen",
+      "submit": "Kennwort festlegen und anmelden"
+    },
+    "change": {
+      "title": "Kennwort ändern",
+      "description": "Auf allen anderen Geräten werden Sie dabei abgemeldet.",
+      "current": "Bisheriges Kennwort",
+      "submit": "Kennwort ändern",
+      "done": "Ihr Kennwort ist geändert."
+    },
     "errors": {
       "failed": "Die Anmeldung hat nicht geklappt. Versuchen Sie es noch einmal.",
-      "unavailable": "Der Anmeldedienst ist gerade nicht erreichbar. Versuchen Sie es später noch einmal.",
-      "email": "Der Anmeldedienst hat keine E-Mail-Adresse übermittelt. Bitte wenden Sie sich an Ihre Administration.",
-      "account": "Zu Ihrer E-Mail-Adresse gibt es schon ein anderes Benutzerkonto. Bitte wenden Sie sich an Ihre Administration."
+      "wrongLogin": "Benutzername oder Kennwort stimmt nicht.",
+      "wrongPassword": "Das bisherige Kennwort stimmt nicht.",
+      "wrongCode": "Der Einrichtungscode stimmt nicht.",
+      "locked": "Ihr Zugang ist gesperrt. Bitte wenden Sie sich an einen Admin.",
+      "tooMany": "Es gab zu viele Fehlversuche. Versuchen Sie es in 15 Minuten noch einmal.",
+      "link": "Dieser Link ist nicht gültig oder wurde schon verwendet. Bitten Sie einen Admin um einen neuen.",
+      "length": "Das Kennwort muss {min} bis {max} Zeichen lang sein.",
+      "mismatch": "Die beiden Kennwörter stimmen nicht überein.",
+      "alreadySetUp": "Das erste Kennwort ist schon festgelegt. Laden Sie die Seite neu, um sich anzumelden."
     }
   }
 }

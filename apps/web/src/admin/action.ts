@@ -2,7 +2,7 @@ import { AccessDeniedError } from "@calmeleon/core";
 import { ZodError } from "zod";
 
 import type messages from "../../messages/de.json";
-import { NotFoundError } from "../server/errors.ts";
+import { NotFoundError, UsernameTakenError } from "../server/errors.ts";
 
 /** Key of the message in `admin.actionErrors`. */
 export type ActionError = keyof (typeof messages)["admin"]["actionErrors"];
@@ -20,6 +20,7 @@ export async function runAction<Result>(work: () => Promise<Result>): Promise<Ac
   } catch (error) {
     if (error instanceof AccessDeniedError) return { error: "forbidden" };
     if (error instanceof NotFoundError) return { error: "notFound" };
+    if (error instanceof UsernameTakenError) return { error: "usernameTaken" };
     if (error instanceof ZodError) return { error: "invalid" };
     throw error;
   }
