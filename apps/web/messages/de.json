@@ -16,7 +16,8 @@
     "views": {
       "label": "Ansicht",
       "list": "Liste",
-      "month": "Monat"
+      "month": "Monat",
+      "map": "Karte"
     },
     "filter": {
       "label": "Filter",
@@ -43,6 +44,31 @@
       "tooMany": "Es werden nur die ersten {count, number, integer} Termine angezeigt. Schränken Sie den Filter ein, um alle zu sehen.",
       "more": "+{count} weitere",
       "cancelled": "Abgesagt: {title}"
+    },
+    "map": {
+      "label": "Karte der Veranstaltungen",
+      "empty": "Zu keiner der anstehenden Veranstaltungen ist eine Adresse mit Koordinaten bekannt.",
+      "tooMany": "Die Karte berücksichtigt nur die nächsten {count, number, integer} Termine. Schränken Sie den Filter ein, um alle zu sehen.",
+      "privacy": "Die Karte kommt von OpenFreeMap. Ihr Browser lädt sie direkt von dort und überträgt dabei Ihre IP-Adresse.",
+      "privacyLink": "Datenschutzerklärung von OpenFreeMap",
+      "legend": "Gefüllte Kreise zeigen Veranstaltungsorte, weiße Kreise die Adresse der Organisation. Die Zahl nennt die Veranstaltungen dort.",
+      "failed": "Die Karte kann gerade nicht angezeigt werden. Alle Veranstaltungen stehen in der Liste.",
+      "count": "{count, plural, =0 {Keine Veranstaltungen} one {# Veranstaltung} other {# Veranstaltungen}} auf der Karte",
+      "chosen": "{count, plural, one {# Veranstaltung} other {# Veranstaltungen}} an der gewählten Stelle",
+      "showAll": "Alle Stellen zeigen",
+      "organisation": "Adresse der Organisation. Der Veranstaltungsort kann ein anderer sein.",
+      "missing": "Nicht auf der Karte ({count, number, integer})",
+      "missingHint": "Zu diesen Veranstaltungen ist weder ein Ort noch eine Adresse der Organisation mit Koordinaten bekannt.",
+      "more": "{count, plural, one {und # weiterer Termin} other {und # weitere Termine}}",
+      "controls": {
+        "attribution": "Quellen der Karte ein- oder ausblenden",
+        "north": "Karte nach Norden ausrichten",
+        "zoomIn": "Vergrößern",
+        "zoomOut": "Verkleinern",
+        "windowsHelp": "Zum Vergrößern Strg gedrückt halten und scrollen",
+        "macHelp": "Zum Vergrößern ⌘ gedrückt halten und scrollen",
+        "mobileHelp": "Die Karte mit zwei Fingern verschieben"
+      }
     },
     "times": {
       "allDay": "Ganztägig",
