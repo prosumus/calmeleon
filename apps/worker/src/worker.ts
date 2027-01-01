@@ -1,24 +1,69 @@
 import { DEFAULT_TIME_ZONE } from "@calmeleon/core";
+import { openDatabase } from "@calmeleon/db";
+import { PgBoss } from "pg-boss";
 import type { Logger } from "pino";
 
+import { createFeedFetcher, type FetchFeed } from "./feed/fetch-feed.ts";
+import { startSyncJobs } from "./sync/sync-jobs.ts";
+import { createSourceSync } from "./sync/sync-source.ts";
+
 export interface Worker {
-  /** Finishes running work and releases everything. Safe to call more than once. */
+  /**
+   * Stops downloads, whose jobs go back to the queue, lets everything else finish and releases all
+   * connections. Safe to call more than once.
+   */
   stop(): Promise<void>;
 }
 
-/** Starts the worker. It has no jobs yet and only stays alive until it is stopped. */
-export function startWorker({ logger }: { logger: Logger }): Worker {
-  const keepAlive = setInterval(() => undefined, 60_000);
-  let stopped: Promise<void> | undefined;
-  logger.info({ defaultTimeZone: DEFAULT_TIME_ZONE }, "worker started");
+export interface WorkerOptions {
+  logger: Logger;
+  databaseUrl: string;
+  fetchFeed?: FetchFeed;
+  /** How often the queue is checked for jobs. */
+  pollingIntervalSeconds?: number;
+}
 
-  return {
-    stop() {
-      stopped ??= Promise.resolve().then(() => {
-        clearInterval(keepAlive);
-        logger.info("worker stopped");
-      });
-      return stopped;
-    },
-  };
+/** Less than the 30 seconds Kubernetes gives a container to end. */
+const STOP_TIMEOUT_MS = 20_000;
+
+/** Connects to the database and starts to work on jobs. */
+export async function startWorker({
+  logger,
+  databaseUrl,
+  fetchFeed = createFeedFetcher(),
+  pollingIntervalSeconds,
+}: WorkerOptions): Promise<Worker> {
+  const database = openDatabase({ url: databaseUrl, log: logger });
+  // pg-boss creates and updates its tables itself, in the schema "pgboss".
+  const boss = new PgBoss({ connectionString: databaseUrl, application_name: "calmeleon-worker" });
+  // Without a listener, a short interruption of the database would end the process.
+  boss.on("error", (error) => logger.error({ err: error }, "job queue failed"));
+  boss.on("warning", (warning) => logger.warn({ warning }, "job queue warns"));
+
+  const stopping = new AbortController();
+  let stopped: Promise<void> | undefined;
+  const stop = () =>
+    (stopped ??= (async () => {
+      stopping.abort();
+      await boss.stop({ timeout: STOP_TIMEOUT_MS });
+      await database.close();
+      logger.info("worker stopped");
+    })());
+
+  try {
+    await boss.start();
+    await startSyncJobs({
+      boss,
+      database,
+      syncSource: createSourceSync({ database, fetchFeed, logger }),
+      logger,
+      signal: stopping.signal,
+      ...(pollingIntervalSeconds !== undefined && { pollingIntervalSeconds }),
+    });
+  } catch (error) {
+    await stop();
+    throw error;
+  }
+  logger.info({ defaultTimeZone: DEFAULT_TIME_ZONE }, "worker started");
+  return { stop };
 }
