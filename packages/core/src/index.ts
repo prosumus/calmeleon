@@ -11,6 +11,13 @@ export type {
   SourceEvent,
   TimedEventTime,
 } from "./events/source-event.ts";
+export {
+  planImport,
+  type ImportInput,
+  type ImportPlan,
+  type KnownEvent,
+  type ReceivedEvent,
+} from "./import/plan-import.ts";
 export { DEFAULT_TIME_ZONE } from "./time-zone.ts";
 export { parseFeed, type ParseFeedOptions } from "./ics/parse-feed.ts";
 export {

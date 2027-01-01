@@ -3,12 +3,14 @@ import { createOrgUnitRepository, type OrgUnitRepository } from "./org-units.ts"
 import { createRuleSetRepository, type RuleSetRepository } from "./rule-sets.ts";
 import { createSourceEventRepository, type SourceEventRepository } from "./source-events.ts";
 import { createSourceRepository, type SourceRepository } from "./sources.ts";
+import { createSyncRunRepository, type SyncRunRepository } from "./sync-runs.ts";
 
 export interface Repositories {
   orgUnits: OrgUnitRepository;
   sources: SourceRepository;
   sourceEvents: SourceEventRepository;
   ruleSets: RuleSetRepository;
+  syncRuns: SyncRunRepository;
 }
 
 export interface Database extends Repositories {
@@ -24,6 +26,7 @@ function createRepositories(db: Queries): Repositories {
     sources: createSourceRepository(db),
     sourceEvents: createSourceEventRepository(db),
     ruleSets: createRuleSetRepository(db),
+    syncRuns: createSyncRunRepository(db),
   };
 }
 

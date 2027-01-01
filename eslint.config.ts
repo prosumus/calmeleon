@@ -13,6 +13,7 @@ const pureLibraries = [
   "fuzzball",
   "ical.js",
   "re2js",
+  "rrule-temporal",
   "windows-iana",
   "yaml",
   "zod",

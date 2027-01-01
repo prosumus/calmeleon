@@ -1,7 +1,7 @@
 /**
  * Turns the bytes of a feed into text. ICS files are UTF-8 by standard, but some servers send
  * older encodings or announce the wrong one. Bytes that are valid UTF-8 are therefore read as
- * such, whatever the server says.
+ * such, whatever the server says. NUL characters are left out.
  */
 export function decodeFeed(bytes: Uint8Array, contentType?: string): string {
   const utf16 = (["utf-16le", "utf-16be"] as const).find((encoding) =>
@@ -11,13 +11,14 @@ export function decodeFeed(bytes: Uint8Array, contentType?: string): string {
   );
   const announced = /;\s*charset\s*=\s*"?([^\s;"]+)/i.exec(contentType ?? "")?.[1];
 
-  return (
+  const text =
     (utf16 && tryDecode(bytes, utf16)) ??
     tryDecode(bytes, "utf-8") ??
     tryDecode(unfold(bytes), "utf-8") ??
     (announced && tryDecode(bytes, announced)) ??
-    new TextDecoder("windows-1252").decode(bytes)
-  );
+    new TextDecoder("windows-1252").decode(bytes);
+  // PostgreSQL cannot store this character, so a single one would block the whole feed.
+  return text.replaceAll("\0", "");
 }
 
 /** `undefined` if the encoding is unknown or the bytes do not fit it. */

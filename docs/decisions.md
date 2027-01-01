@@ -18,7 +18,7 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 10 | 2027-01-01 | Keep source events unchanged and derive published events from them | Proposed | Rule changes, previews and undoing merges need the original |
 | 11 | 2027-01-01 | Rule sets in the database, edited as YAML in the UI | Replaced by 31 | Rules can change without a deployment; a form can follow on the same format |
 | 12 | 2027-01-01 | TypeScript 6.0 instead of 7 | Proposed | `typescript-eslint` does not accept 7 yet; revisit when it does |
-| 13 | 2027-01-01 | ical.js for reading, recurrence and writing | Proposed | One library for all three; correct across daylight saving in a trial |
+| 13 | 2027-01-01 | ical.js for reading, recurrence and writing | Replaced by 50 for recurrence | One library for all three; correct across daylight saving in a trial |
 | 14 | 2027-01-01 | next-intl from the start, with German only | Proposed | Extracting texts afterwards costs more than keeping them apart from day one |
 | 15 | 2027-01-01 | Login through OpenID Connect with Better Auth | Proposed | No own passwords; the combination with Prisma 8 must be proven first |
 | 16 | 2027-01-01 | Helm chart, PostgreSQL outside the chart | Replaced by 17 | Others can install it with their own values and database |
@@ -55,6 +55,8 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 47 | 2027-01-01 | Source events are stored as delivered text plus the parsed fields as JSON, not in one column per field | Proposed | They are read only as a whole, and a new parsed field needs no migration |
 | 48 | 2027-01-01 | Published events always have instants; all-day events also have dates, which are the truth | Proposed | One column sorts and filters all events without shifting all-day events |
 | 49 | 2027-01-01 | Accept `postgres` and `tweetnacl` (Unlicense) | Proposed | The licence puts them in the public domain without conditions; only the Prisma CLI and the tests use them |
-| 50 | 2027-01-01 | `containsWord` as an additional operator for whole words | Proposed | `contains` finds "intern" in "Internationales", and `\b` in RE2 syntax does not know umlauts |
-| 51 | 2027-01-01 | Expressions may use only a list of functions, and repeat only over `categories` without nesting | Proposed | The CEL library limits the size of an expression but not its running time or memory |
-| 52 | 2027-01-01 | A failed expression makes the whole condition unknown instead of false | Proposed | With false, `not` would turn a mistake into a match and could drop events |
+| 50 | 2027-01-01 | `rrule-temporal` for the dates of recurring events | Proposed | With a rule that never matches, such as 30 February, ical.js runs forever and would block the worker; `rrule-temporal` stops, and it calculates with `Temporal` and time zones |
+| 51 | 2027-01-01 | A held run stores nothing, and a confirmation is only valid up to the number of removals the editor saw | Proposed | Storing only the new events would show them twice when a server renames all of them |
+| 52 | 2027-01-01 | `containsWord` as an additional operator for whole words | Proposed | `contains` finds "intern" in "Internationales", and `\b` in RE2 syntax does not know umlauts |
+| 53 | 2027-01-01 | Expressions may use only a list of functions, and repeat only over `categories` without nesting | Proposed | The CEL library limits the size of an expression but not its running time or memory |
+| 54 | 2027-01-01 | A failed expression makes the whole condition unknown instead of false | Proposed | With false, `not` would turn a mistake into a match and could drop events |

@@ -1,0 +1,38 @@
+import type { Scalars } from "@prisma/orm-postgres/components/runtime";
+
+import type { Models } from "../prisma/contract.d.ts";
+import type { Queries } from "./client.ts";
+
+/** Log entry of one sync. */
+export type SyncRun = Scalars<Models.public_SyncRun>;
+
+export type SyncCounts = Pick<SyncRun, "received" | "added" | "changed" | "removed" | "skipped">;
+
+export type SyncResult =
+  | ({ outcome: "succeeded" | "held" } & SyncCounts)
+  | { outcome: "unchanged" }
+  /** `error` starts with a stable code. It must not contain the source's URL. */
+  | { outcome: "failed"; error: string };
+
+export function createSyncRunRepository(db: Queries) {
+  const runs = db.orm.public.SyncRun;
+
+  return {
+    start: (sourceId: string, startedAt: Date): Promise<SyncRun> =>
+      runs.create({ sourceId, startedAt }),
+
+    /** Ends a run. Returns `null` if it was deleted together with its source. */
+    finish: (id: string, result: SyncResult, finishedAt: Date): Promise<SyncRun | null> =>
+      runs.where({ id }).updateFirst({ ...result, finishedAt }),
+
+    /** The latest runs of a source, newest first. */
+    listBySource: async (sourceId: string, limit = 50): Promise<SyncRun[]> =>
+      await runs
+        .where({ sourceId })
+        .orderBy((run) => run.startedAt.desc())
+        .limit(limit)
+        .all(),
+  };
+}
+
+export type SyncRunRepository = ReturnType<typeof createSyncRunRepository>;
