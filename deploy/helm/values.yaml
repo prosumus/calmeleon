@@ -88,6 +88,23 @@ worker:
     requests: { cpu: 100m, memory: 256Mi }
     limits: { memory: 1Gi }
 
+# Installs new versions by itself. Needs backup, because one is made before every update.
+autoUpdate:
+  enabled: false
+  # When to look for one
+  schedule: "*/5 * * * *"
+  # Tag of the newest version
+  tag: main
+  helmImage: docker.io/alpine/helm:4.3.3
+
+# Metrics and alerts for the Prometheus Operator, which must be installed
+monitoring:
+  enabled: false
+  # What your Prometheus selects by, such as {release: kube-prometheus-stack}
+  labels: {}
+  # Who may read the metrics, as "from" entries of a NetworkPolicy. Empty: everybody in the cluster.
+  from: []
+
 networkPolicy:
   # Needs a network plugin that enforces policies
   enabled: true

@@ -73,7 +73,7 @@ Use a maintained library wherever one does the job; the criteria are in [CONTRIB
 | Forms | `react-hook-form` | no |
 | Finding hard-coded UI texts, missing and unused message keys | `eslint-plugin-i18next`, `@lingual/i18n-check` | yes |
 | Backups in S3 | `@aws-sdk/client-s3` | yes |
-| Logs, metrics | `pino`, `@prometheus-io/client` | `pino` only |
+| Logs, metrics | `pino`, `@prometheus-io/client` | yes |
 | Import boundaries between packages | `eslint-plugin-boundaries` | yes |
 
 **What remains own code**, because it is the product itself or only a few lines:
@@ -417,7 +417,8 @@ The chart in `deploy/helm` installs calmeleon together with its own PostgreSQL; 
 | StatefulSet `postgresql` | Official PostgreSQL 18 image, 1 replica, persistent volume, kept when the release is uninstalled. The application owns its database but is not a superuser |
 | CronJob `backup` | Off by default. Daily `pg_dump`, 14 copies, stored in an S3 bucket |
 | CronJob `restore` | Comes with `backup`, always suspended. A Job made from it restores a backup, then applies the migrations |
-| Job `migrate` | One per revision: waits for the database, then applies the migrations. New `web` and `worker` pods wait for them in an init container |
+| CronJob `update` | Off by default. Installs the newest published version with Helm. Only it has rights in Kubernetes, and only in its namespace |
+| Job `migrate` | One per revision: waits for the database, makes a backup if they are on, then applies the migrations. New `web` and `worker` pods wait for them in an init container |
 | Service and `HTTPRoute` or `Ingress` | Selectable, neither by default; the chart assumes no specific controller, since [ingress-nginx was retired in March 2026](https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/) |
 | Secret | Generated at the first installation, then kept, also when the release is uninstalled; or an existing Secret |
 | NetworkPolicy | Only the worker may reach the internet, and no private addresses. The website reaches only the database. Backup and restore reach every host on the port of the storage, because a policy cannot name a host. Only calmeleon's own pods reach the database |
@@ -432,4 +433,5 @@ The chart in `deploy/helm` installs calmeleon together with its own PostgreSQL; 
 - Migrations must work with the previous application version, because both run during an upgrade. Removing a column takes two releases.
 - All web replicas get the same `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` from the Secret, because the key in the public image is known to everybody. The build sets the commit as [`deploymentId`](https://nextjs.org/docs/app/guides/self-hosting#version-skew). Calendar pages and feeds are rendered per request, so no shared cache is needed in version 1.
 - The web process gets the [settings of the login](../README.md#setting-up-the-login); `AUTH_SECRET` and `SETUP_CODE` come from the Secret.
-- Planned: Prometheus metrics, and alerts for sources that keep failing or have not been synchronised for a day.
+- **Updates** come from inside the cluster, so that GitHub needs no access to it. The image contains the chart (`chart/`) and its own tag (`version`). An init container copies both from the tag `main`, and Helm installs them. CI moves that tag only forward, and only after all checks.
+- **Metrics.** The worker answers `/metrics` next to `/health` (`apps/worker/src/metrics.ts`). The state of the sources and the queue is read from the database at each request, so nothing is lost when the worker restarts. Alerts are in `deploy/helm/templates/monitoring.yaml`. Those for backups rely on kube-state-metrics, because the worker knows nothing about the CronJob.

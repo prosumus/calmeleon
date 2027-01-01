@@ -4,6 +4,7 @@ import { PgBoss } from "pg-boss";
 import type { Logger } from "pino";
 
 import { createFeedFetcher, type FetchFeed } from "./feed/fetch-feed.ts";
+import { createMetrics, type Metrics } from "./metrics.ts";
 import { startOccurrenceJobs } from "./occurrences/occurrence-jobs.ts";
 import { startFeedTestJobs } from "./sync/feed-test-jobs.ts";
 import { startPublishJobs } from "./publish/publish-jobs.ts";
@@ -16,6 +17,7 @@ export interface Worker {
    * connections. Safe to call more than once.
    */
   stop(): Promise<void>;
+  readMetrics: Metrics["read"];
 }
 
 export interface WorkerOptions {
@@ -43,6 +45,9 @@ export async function startWorker({
   boss.on("error", (error) => logger.error({ err: error }, "job queue failed"));
   boss.on("warning", (warning) => logger.warn({ warning }, "job queue warns"));
 
+  const metrics = createMetrics({ database, boss });
+  const syncSource = createSourceSync({ database, fetchFeed, logger });
+
   const stopping = new AbortController();
   let stopped: Promise<void> | undefined;
   const stop = () =>
@@ -65,7 +70,11 @@ export async function startWorker({
     await startPublishJobs(shared);
     await startSyncJobs({
       ...shared,
-      syncSource: createSourceSync({ database, fetchFeed, logger }),
+      syncSource: async (...job) => {
+        const run = await syncSource(...job);
+        if (run) metrics.countRun(run);
+        return run;
+      },
       onChange: () => queuePublish(boss),
     });
     await startFeedTestJobs({ ...shared, fetchFeed });
@@ -75,5 +84,5 @@ export async function startWorker({
     throw error;
   }
   logger.info({ defaultTimeZone: DEFAULT_TIME_ZONE }, "worker started");
-  return { stop };
+  return { stop, readMetrics: () => metrics.read() };
 }

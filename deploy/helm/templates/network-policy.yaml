@@ -27,6 +27,14 @@ spec:
   podSelector:
     matchLabels: {{- include "calmeleon.selector" (list . "worker") | nindent 6 }}
   policyTypes: [Ingress, Egress]
+  {{- if .Values.monitoring.enabled }}
+  ingress:
+    - ports:
+        - { port: health }
+      {{- with .Values.monitoring.from }}
+      from: {{- toYaml . | nindent 8 }}
+      {{- end }}
+  {{- end }}
   egress:
     {{- include "calmeleon.egressToDnsAndDatabase" . | nindent 4 }}
     # The calendars: anywhere on the internet, on any port, but not inside the cluster or its network
@@ -51,8 +59,10 @@ spec:
   policyTypes: [Ingress, Egress]
   egress:
     {{- include "calmeleon.egressToDnsAndDatabase" . | nindent 4 }}
+    {{- if .Values.backup.enabled }}
+    {{- include "calmeleon.egressToStorage" . | nindent 4 }}
+    {{- end }}
 {{- if .Values.backup.enabled }}
-{{- $endpoint := urlParse .Values.backup.s3.endpoint }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -69,9 +79,26 @@ spec:
   policyTypes: [Ingress, Egress]
   egress:
     {{- include "calmeleon.egressToDnsAndDatabase" . | nindent 4 }}
-    # The storage, which can also be inside the cluster or its network. A policy cannot name a host.
+    {{- include "calmeleon.egressToStorage" . | nindent 4 }}
+{{- end }}
+{{- if .Values.autoUpdate.enabled }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-update
+  labels: {{- include "calmeleon.labels" (list . "update") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "calmeleon.selector" (list . "update") | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  egress:
+    # The API of Kubernetes
     - ports:
-        - { port: {{ regexFind "[0-9]+$" (regexFind ":[0-9]+$" $endpoint.host) | default (ternary 80 443 (eq $endpoint.scheme "http")) }} }
+        - { port: 53, protocol: UDP }
+        - { port: 53, protocol: TCP }
+        - { port: 443 }
+        - { port: 6443 }
 {{- end }}
 {{- if .Values.postgresql.enabled }}
 ---

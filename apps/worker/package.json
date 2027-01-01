@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1200.0",
+    "@prometheus-io/client": "^0.16.1",
     "got": "^16.3.2",
     "pg-boss": "catalog:",
     "pino": "^10.4.0",

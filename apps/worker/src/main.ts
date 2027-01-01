@@ -13,7 +13,9 @@ process.on("SIGINT", requestStop);
 
 const worker = await startWorker({ logger, databaseUrl: readDatabaseUrl(process.env) });
 const healthPort = Number(process.env["HEALTH_PORT"] ?? 0);
-const health = healthPort ? await startHealthServer(healthPort) : undefined;
+const health = healthPort
+  ? await startHealthServer(healthPort, worker.readMetrics, logger)
+  : undefined;
 const signal = await stopRequested;
 logger.info({ signal }, "stopping");
 await worker.stop();

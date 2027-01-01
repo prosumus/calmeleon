@@ -194,7 +194,7 @@
         },
         "restoreFrom": {
           "type": "string",
-          "pattern": "^(calmeleon-.+\\.dump)?$"
+          "pattern": "^((updates/)?calmeleon-.+\\.dump)?$"
         }
       }
     },
@@ -217,6 +217,37 @@
       "properties": {
         "resources": {
           "$ref": "#/definitions/resources"
+        }
+      }
+    },
+    "autoUpdate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "schedule": { "type": "string", "minLength": 1 },
+        "tag": { "type": "string", "minLength": 1 },
+        "helmImage": { "type": "string", "minLength": 1 }
+      }
+    },
+    "monitoring": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "labels": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "from": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
         }
       }
     },

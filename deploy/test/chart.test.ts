@@ -97,10 +97,11 @@ describe("defaults", () => {
   });
 
   test("every pod runs without root, rights and a writable file system", () => {
-    const all = pods(render({ backup }));
-    expect(all).toHaveLength(6);
+    const all = pods(render({ backup, autoUpdate: { enabled: true } }));
+    expect(all).toHaveLength(7);
+    // Only the update talks to Kubernetes.
+    expect(all.filter((pod) => pod.automountServiceAccountToken)).toHaveLength(1);
     for (const pod of all) {
-      expect(pod.automountServiceAccountToken).toBe(false);
       expect(pod.securityContext).toMatchObject({
         runAsNonRoot: true,
         seccompProfile: { type: "RuntimeDefault" },
@@ -285,6 +286,73 @@ describe("backup", () => {
   });
 });
 
+describe("automatic updates", () => {
+  const autoUpdate = { enabled: true };
+
+  test("are off by default, and nothing has rights in the cluster", () => {
+    const resources = render({ backup });
+    expect(names(resources, "CronJob")).not.toContain("calmeleon-update");
+    expect(names(resources, "RoleBinding")).toEqual([]);
+    expect(names(resources, "ServiceAccount")).toEqual([]);
+  });
+
+  test("take the chart from the newest image and have rights only in the namespace", () => {
+    const resources = render({ backup, autoUpdate });
+    const [pod] = pods([find(resources, "CronJob", "calmeleon-update")!]);
+    expect(pod!.initContainers![0]!.image).toBe("ghcr.io/prosumus/calmeleon:main");
+    expect(env(pod!.containers[0]!)["INSTALLED"]).toBe("1");
+    expect(names(resources, "RoleBinding")).toEqual(["calmeleon-update"]);
+    expect(names(resources, "ClusterRoleBinding")).toEqual([]);
+  });
+
+  test("a backup of its own is made before every update", () => {
+    const migrate = (values: Values) =>
+      find(render(values), "Job", "calmeleon-migrate-1")!.spec.template!.spec;
+    expect(migrate({}).initContainers).toBeUndefined();
+    const [, upload] = migrate({ backup }).initContainers!;
+    expect(env(upload!)["S3_PREFIX"]).toBe("updates/");
+  });
+});
+
+describe("monitoring", () => {
+  const workerPolicy = (resources: Resource[]) =>
+    find(resources, "NetworkPolicy", "calmeleon-worker")!.spec["ingress"];
+  const alerts = (resources: Resource[]) => {
+    const { groups } = find(resources, "PrometheusRule", "calmeleon")!.spec as unknown as {
+      groups: { rules: { alert: string; expr: string }[] }[];
+    };
+    return Object.fromEntries(groups[0]!.rules.map(({ alert, expr }) => [alert, expr]));
+  };
+
+  test("is off by default, and nobody reaches the worker", () => {
+    const resources = render();
+    expect(names(resources, "PodMonitor")).toEqual([]);
+    expect(names(resources, "PrometheusRule")).toEqual([]);
+    expect(workerPolicy(resources)).toBeUndefined();
+  });
+
+  test("lets Prometheus read the metrics", () => {
+    const from = [{ namespaceSelector: { matchLabels: { name: "monitoring" } } }];
+    const resources = render({ monitoring: { enabled: true, labels: { release: "a" }, from } });
+    expect(find(resources, "PodMonitor", "calmeleon")!.metadata).toMatchObject({
+      labels: { release: "a" },
+    });
+    expect(workerPolicy(resources)).toEqual([{ ports: [{ port: "health" }], from }]);
+  });
+
+  test("has alerts for sources, and for backups only if they are on", () => {
+    const withoutBackup = alerts(render({ monitoring: { enabled: true } }));
+    expect(withoutBackup["CalmeleonSourceFailing"]).toBe(
+      'calmeleon_source_failures{namespace="default",pod=~"calmeleon-worker-.*"} >= 3',
+    );
+    expect(withoutBackup).not.toHaveProperty("CalmeleonBackupFailed");
+
+    const withBackup = alerts(render({ monitoring: { enabled: true }, backup }));
+    expect(withBackup["CalmeleonBackupFailed"]).toContain('job_name=~"calmeleon-backup-.*"');
+    expect(withBackup["CalmeleonBackupOld"]).toContain('cronjob="calmeleon-backup"');
+  });
+});
+
 test("a Secret of one's own replaces the generated one", () => {
   const resources = render({ secrets: { existingSecret: "mine" } });
 
@@ -329,6 +397,7 @@ test.each<[string, Values]>([
   ["parentRefs", { httpRoute: { enabled: true } }],
   ["externalDatabase.url", { postgresql: { enabled: false } }],
   ["backup.s3.bucket", { backup: { enabled: true } }],
+  ["backup.enabled=true", { autoUpdate: { enabled: true } }],
   ["/backup/copies", { backup: { ...backup, copies: 0 } }],
   ["postgresql.enabled=false", { externalDatabase: { url: "postgresql://db/a" } }],
   [

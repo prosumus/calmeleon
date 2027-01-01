@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,6 +13,7 @@ import { createPreviousVersion } from "../../packages/db/test/support/previous-v
 /** Kubernetes version to test with. */
 const NODE_IMAGE = "kindest/node:v1.34.11";
 const POSTGRES_IMAGE = "docker.io/library/postgres:18-trixie";
+const HELM_IMAGE = "docker.io/alpine/helm:4.3.3";
 const S3_IMAGE = "docker.io/versity/versitygw:v1.12.0";
 
 const chart = fileURLToPath(new URL("../helm", import.meta.url));
@@ -80,6 +81,17 @@ async function buildPreviousImage(): Promise<void> {
   }
 }
 
+/** The newest version as CI publishes it: the same image under two tags. */
+async function buildNewestImage(): Promise<void> {
+  const context = join(directory, "newest");
+  await mkdir(context);
+  await writeFile(
+    join(context, "Dockerfile"),
+    "FROM calmeleon:test\nUSER 0\nRUN echo newest > version\nUSER 1000:1000\n",
+  );
+  await run("docker", "build", "--tag", "calmeleon:main", "--tag", "calmeleon:newest", context);
+}
+
 /** Copies images into the cluster, which then needs no registry. */
 async function loadImages(...images: string[]): Promise<void> {
   const archive = join(directory, "images.tar");
@@ -101,9 +113,19 @@ beforeAll(async () => {
     ),
     run("docker", "pull", POSTGRES_IMAGE),
     run("docker", "pull", S3_IMAGE),
+    run("docker", "pull", HELM_IMAGE),
     buildPreviousImage(),
+    buildNewestImage(),
   ]);
-  await loadImages("calmeleon:test", "calmeleon:previous", POSTGRES_IMAGE, S3_IMAGE);
+  await loadImages(
+    "calmeleon:test",
+    "calmeleon:previous",
+    "calmeleon:main",
+    "calmeleon:newest",
+    POSTGRES_IMAGE,
+    S3_IMAGE,
+    HELM_IMAGE,
+  );
   await run("kubectl", "create", "namespace", namespace);
   // The strictest standard of Kubernetes: a pod that violates it is refused.
   await run(
@@ -270,6 +292,35 @@ test("a backup goes to S3 and comes back", async () => {
   await kubectl("rollout", "status", "deployment/calmeleon-web", "--timeout=2m");
   await kubectl("rollout", "status", "deployment/calmeleon-worker", "--timeout=2m");
   await start("backup", "backup-2", "Complete");
+});
+
+test("installs a new version by itself", async () => {
+  await install("test", "--reuse-values", "--set", "autoUpdate.enabled=true");
+  const installed = () =>
+    kubectl(
+      ...["get", "deployment/calmeleon-web", "--output"],
+      "jsonpath={.spec.template.spec.containers[0].image}",
+    );
+  const update = async (name: string) => {
+    const job = await kubectl(
+      ...["create", "job", "--from=cronjob/calmeleon-update", name],
+      ...["--dry-run=client", "--output", "json"],
+    );
+    const file = join(directory, `${name}.json`);
+    // The cluster of the test has no registry.
+    await writeFile(file, job.replace('"Always"', '"IfNotPresent"'));
+    await kubectl("apply", "--filename", file);
+    await kubectl("wait", "--for=condition=Complete", `job/${name}`, "--timeout=3m");
+    return kubectl("logs", `job/${name}`);
+  };
+
+  expect(await update("update-1")).toContain("Updated to newest");
+  expect(await installed()).toBe("docker.io/library/calmeleon:newest");
+  expect(await sql(`SELECT name FROM "OrgUnit"`)).toBe("Kept");
+  expect(await update("update-2")).toContain("newest is the newest version");
+
+  // The next tests continue without it.
+  await install("test", "--reuse-values", "--set", "autoUpdate.enabled=false");
 });
 
 test("the data survives a restart of the database", async () => {

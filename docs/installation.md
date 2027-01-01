@@ -61,6 +61,8 @@ All settings with their defaults are in [`values.yaml`](../deploy/helm/values.ya
 | `tls.enabled` | `false` for a trial without https |
 | `postgresql.storage.size`, `postgresql.storage.className` | Volume of the database. Most classes cannot make it smaller, some not larger; Helm cannot change either afterwards |
 | `backup.enabled`, `backup.s3`, `backup.copies` | Daily [backups](#backup) to S3 |
+| `autoUpdate.enabled` | Install [new versions by itself](#automatic-updates) |
+| `monitoring.enabled`, `monitoring.labels` | [Metrics and alerts](#monitoring) for Prometheus |
 | `web.replicas` | Website pods, 2 by default |
 | `nodeSelector`, `tolerations`, `affinity` | Where the pods run, including the database. A volume of the class `local-path` stays on the node where the database started first |
 | `networkPolicy.webFrom` | Who may reach the website pods directly, such as only the namespace of the Ingress controller |
@@ -99,7 +101,7 @@ Encode special characters in the password as in any URL. Turning `postgresql` of
 
 ## Update
 
-[Back up](#backup) first. Then fetch the new commit, set its ID in `image.tag`, and run the command from step 3 again. The Job `calmeleon-migrate-<revision>` updates the database, and the new pods wait for it. Until then the previous ones keep working. If something goes wrong:
+If [backups](#backup) are on, one is made before each update; otherwise [do it by hand](#by-hand). Then fetch the new commit, set its ID in `image.tag`, and run the command from step 3 again. The Job `calmeleon-migrate-<revision>` updates the database, and the new pods wait for it. Until then the previous ones keep working. If something goes wrong:
 
 ```sh
 kubectl --namespace calmeleon get pods,jobs
@@ -108,11 +110,20 @@ kubectl --namespace calmeleon logs job/calmeleon-migrate-<revision>
 
 A failed migration changes nothing. `helm rollback calmeleon` returns to the previous version. The database keeps its new schema, with which the previous version also works, but not older ones.
 
+### Automatic updates
+
+With `autoUpdate.enabled: true`, the CronJob `calmeleon-update` looks every five minutes for the newest version of `main` that passed all checks, and installs it with your settings. This needs the [backups](#backup).
+
+- Settings that you change with Helm are kept. Without a new `image.tag` in your file, Helm would go back to the version named there: add `--reset-then-reuse-values` and leave out `image.tag`.
+- A version that does not start is tried only once. The previous pods keep running, and the next version is installed as usual. The reason is in `kubectl --namespace calmeleon logs job/<name>` of the failed Job and in the pods.
+- To stay on a version, or to go back with `helm rollback`, turn the updates off first.
+- The Job has the rights of the role `admin`, but only in the namespace of calmeleon. Use a namespace that contains nothing else. Everybody who can write to `main` of this repository decides what runs in your cluster.
+
 The chart never moves the database to another major version of PostgreSQL. Do not change `postgresql.image` to another major version or another operating system: both need a dump and a restore.
 
 ## Backup
 
-Once a day the CronJob `calmeleon-backup` dumps the database, checks that the file can be read, and stores it in an S3 bucket, at Amazon or any other provider. Then it deletes all but the newest 14 copies. Other files in the bucket are left alone.
+Once a day the CronJob `calmeleon-backup` dumps the database, checks that the file can be read, and stores it in an S3 bucket, at Amazon or any other provider. Then it deletes all but the newest 14 copies. Other files in the bucket are left alone. A backup is also made before every update and every change of the settings. These are in the folder `updates/`, with 14 copies of their own; if one fails, the database is not changed.
 
 1. Create a bucket that is **not public**, if possible at another provider or place than the cluster. The files contain everything in the database, also unpublished events and private addresses of calendars. Use a key that can only list, read, write and delete in this bucket.
 2. Store the key in the cluster. Typed like this, it does not stay in the history of the shell:
@@ -143,7 +154,7 @@ Once a day the CronJob `calmeleon-backup` dumps the database, checks that the fi
    kubectl --namespace calmeleon logs job/backup-now --all-containers
    ```
 
-If the provider expects the name of the bucket in the host name, set `backup.s3.pathStyle: false`. The time is set with `backup.schedule` and `backup.timeZone`. There is no alert yet when a backup fails; `kubectl --namespace calmeleon get cronjob calmeleon-backup` shows the last run.
+If the provider expects the name of the bucket in the host name, set `backup.s3.pathStyle: false`. The time is set with `backup.schedule` and `backup.timeZone`. To be told when a backup fails, turn on the [monitoring](#monitoring); `kubectl --namespace calmeleon get cronjob calmeleon-backup` shows the last run.
 
 The backup does not contain the Secret `calmeleon`. Without it, a new installation generates other secrets, and everybody has to log in again.
 
@@ -151,7 +162,7 @@ The backup does not contain the Secret `calmeleon`. Without it, a new installati
 
 Restoring replaces everything in the database. It happens in one transaction, so if it fails, the database stays as it was. After the loss of the cluster, first [install](#install) calmeleon with the same `backup` settings.
 
-1. To restore another backup than the newest, set its file name without the prefix in `backup.restoreFrom` and run the command of the installation again.
+1. To restore another backup than the newest, set its file name without the prefix in `backup.restoreFrom`, such as `updates/calmeleon-….dump`, and run the command of the installation again.
 2. Stop the website and the worker. While they run, the Job refuses to work:
 
    ```sh
@@ -187,6 +198,39 @@ Without S3, such as before an update:
 kubectl --namespace calmeleon exec calmeleon-postgresql-0 -- \
   pg_dump --username postgres --format custom calmeleon > calmeleon.dump
 ```
+
+## Monitoring
+
+With the [Prometheus Operator](https://prometheus-operator.dev/) in the cluster, for example from `kube-prometheus-stack`, the chart adds what Prometheus needs to collect the metrics of the worker, and some alerts:
+
+```yaml
+monitoring:
+  enabled: true
+  labels:
+    release: kube-prometheus-stack # what your Prometheus selects by
+```
+
+| Alert | Meaning |
+|---|---|
+| `CalmeleonWorkerDown` | The worker has not reported for 10 minutes |
+| `CalmeleonSourceFailing` | A source failed three times in a row |
+| `CalmeleonSourceStale` | A source had no good sync for a day, or for twice its interval if that is longer |
+| `CalmeleonSourceHeld` | Many events vanished from a source, and an editor has to decide |
+| `CalmeleonUpdateFailed` | An automatic update failed. Needs kube-state-metrics, too |
+| `CalmeleonBackupFailed`, `CalmeleonBackupOld` | A backup failed, or the last good one is older than a day. Both need [kube-state-metrics](https://github.com/kubernetes/kube-state-metrics), which comes with `kube-prometheus-stack`, and expect a daily backup |
+
+Where the alerts go is set in the Alertmanager. Without the operator, let your own Prometheus read `/metrics` on port 8080 of the worker pod and copy the alerts from [`monitoring.yaml`](../deploy/helm/templates/monitoring.yaml). With network policies, that also needs a policy of your own that allows it.
+
+| Metric | Meaning |
+|---|---|
+| `calmeleon_source_last_success_timestamp_seconds` | Start of the last sync of a `source` that did not fail; 0 if there was none |
+| `calmeleon_source_failures` | Syncs that failed since then |
+| `calmeleon_source_interval_seconds` | How often it is synchronised |
+| `calmeleon_source_held` | 1 if the last sync waits for the decision of an editor |
+| `calmeleon_sync_runs_total` | Finished syncs by `outcome` since the worker started |
+| `calmeleon_queue_jobs` | Jobs by `queue` and `state` |
+
+The usual metrics of a Node.js process come with them. The metrics contain the short names of the sources, but never their addresses.
 
 ## Uninstall
 

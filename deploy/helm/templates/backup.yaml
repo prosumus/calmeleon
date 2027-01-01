@@ -23,21 +23,9 @@ spec:
           {{- include "calmeleon.podSettings" . | nindent 10 }}
           {{- include "calmeleon.podSecurity" 1000 | nindent 10 }}
           restartPolicy: Never
-          initContainers:
-            - name: dump
-              {{- include "calmeleon.databaseTool" . | nindent 14 }}
-              command:
-                - sh
-                - -ec
-                - |
-                  {{- include "calmeleon.waitForDatabase" . | nindent 18 }}
-                  pg_dump --dbname="$DATABASE_URL" --format=custom --file=/backup/dump
-                  # Checks that the file can be read.
-                  pg_restore --list /backup/dump > /dev/null
+          initContainers: {{- include "calmeleon.dumpContainer" . | nindent 12 }}
           containers:
-            - name: upload
-              {{- include "calmeleon.backupTool" . | nindent 14 }}
-              command: [node, worker/dist/backup.js, upload, /backup/dump]
+            {{- include "calmeleon.uploadContainer" (list . "") | nindent 12 }}
           volumes:
             - name: backup
               emptyDir: {}
@@ -64,7 +52,7 @@ spec:
           restartPolicy: Never
           initContainers:
             - name: download
-              {{- include "calmeleon.backupTool" . | nindent 14 }}
+              {{- include "calmeleon.backupTool" (list . "") | nindent 14 }}
               command: [node, worker/dist/backup.js, download, /backup/dump]
             - name: restore
               {{- include "calmeleon.databaseTool" . | nindent 14 }}

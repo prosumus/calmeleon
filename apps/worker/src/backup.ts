@@ -21,6 +21,8 @@ try {
     logger.info({ backup }, "backup downloaded");
   }
 } catch (error) {
-  logger.fatal({ err: error }, `${action} failed`);
+  // Errors of the storage also carry the ID of the key and the signed request.
+  const { name, message } = error as Error;
+  logger.fatal({ error: `${name}: ${message}` }, `${action} failed`);
   process.exitCode = 1;
 }

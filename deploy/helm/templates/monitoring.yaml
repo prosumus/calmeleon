@@ -1,0 +1,78 @@
+{{- if .Values.monitoring.enabled }}
+{{- $name := include "calmeleon.fullname" . }}
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "calmeleon.labels" (list . "worker") | nindent 4 }}
+    {{- with .Values.monitoring.labels }}{{ toYaml . | nindent 4 }}{{ end }}
+spec:
+  selector:
+    matchLabels: {{- include "calmeleon.selector" (list . "worker") | nindent 6 }}
+  podMetricsEndpoints:
+    - { port: health, path: /metrics, interval: 60s, scrapeTimeout: 20s }
+---
+{{- $worker := printf `namespace="%s",pod=~"%s-worker-.*"` .Release.Namespace $name }}
+{{- $backup := printf `namespace="%s",cronjob="%s-backup"` .Release.Namespace $name }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "calmeleon.labels" (list . "worker") | nindent 4 }}
+    {{- with .Values.monitoring.labels }}{{ toYaml . | nindent 4 }}{{ end }}
+spec:
+  groups:
+    - name: {{ $name }}
+      rules:
+        - alert: CalmeleonWorkerDown
+          expr: absent(calmeleon_queue_jobs{ {{- $worker -}} })
+          for: 10m
+          labels: { severity: critical }
+          annotations:
+            summary: The worker of calmeleon does not report. Calendars may not be synchronised.
+        - alert: CalmeleonSourceFailing
+          expr: calmeleon_source_failures{ {{- $worker -}} } >= 3
+          labels: { severity: warning }
+          annotations:
+            summary: {{ `The source {{ $labels.source }} failed {{ $value }} times in a row.` | quote }}
+        - alert: CalmeleonSourceStale
+          expr: >-
+            time() - calmeleon_source_last_success_timestamp_seconds{ {{- $worker -}} }
+            > clamp_min(2 * calmeleon_source_interval_seconds{ {{- $worker -}} }, 86400)
+          # A new source has no success yet.
+          for: 1h
+          labels: { severity: warning }
+          annotations:
+            summary: {{ `The source {{ $labels.source }} was not synchronised for more than a day.` | quote }}
+        - alert: CalmeleonSourceHeld
+          expr: calmeleon_source_held{ {{- $worker -}} } == 1
+          for: 1h
+          labels: { severity: info }
+          annotations:
+            summary: {{ `Many events vanished from the source {{ $labels.source }}. An editor has to decide.` | quote }}
+        {{- if .Values.backup.enabled }}
+        # These two need kube-state-metrics.
+        - alert: CalmeleonBackupFailed
+          expr: kube_job_failed{namespace={{ .Release.Namespace | quote }},job_name=~"{{ $name }}-backup-.*",condition="true"} == 1
+          labels: { severity: critical }
+          annotations:
+            summary: {{ `The backup {{ $labels.job_name }} failed.` | quote }}
+        - alert: CalmeleonBackupOld
+          # An hour more than a day, because a backup needs some time.
+          expr: >-
+            time() - (kube_cronjob_status_last_successful_time{ {{- $backup -}} }
+            or kube_cronjob_created{ {{- $backup -}} }) > 90000
+          labels: { severity: critical }
+          annotations:
+            summary: The last good backup of calmeleon is older than a day.
+        {{- end }}
+        {{- if .Values.autoUpdate.enabled }}
+        - alert: CalmeleonUpdateFailed
+          expr: kube_job_failed{namespace={{ .Release.Namespace | quote }},job_name=~"{{ $name }}-update-.*",condition="true"} == 1
+          labels: { severity: warning }
+          annotations:
+            summary: A new version of calmeleon could not be installed.
+        {{- end }}
+{{- end }}
