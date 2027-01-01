@@ -198,7 +198,7 @@ Feeds often break the standard. What happens then:
 | `User`, `Session`, `Account`, `Verification` | Login, written by Better Auth | role, identity at the provider |
 | `ApiToken`, `AuditLog` | Access for programs, traceability | token hash, actor, action |
 
-All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces. The models for published events, calendars and suggestions have no repositories yet; they get them with the features that use them.
+All models are defined in [`contract.prisma`](../packages/db/prisma/contract.prisma), together with the checks the database enforces. Apart from `EventOccurrence`, the models for published events, calendars and suggestions have no repositories yet; they get them with the features that use them.
 
 - **Names in rules.** A unit's `slug` is unique below its parent, so a unit is named by its path, such as `example-org/music`. A source's `slug` is unique.
 - **Rule sets.** A version is never changed after it is saved. Activating one archives the version before it, and the database allows only one active version.
