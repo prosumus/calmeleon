@@ -301,6 +301,8 @@ model MatchDecision {
   secondId    Uuid
   second      SourceEvent  @relation("SecondSourceEvent", fields: [secondId], references: [id], onDelete: Cascade)
   verdict     MatchVerdict
+  /// Why the pair was on the list of possible duplicates. Shows what each way of finding is worth.
+  reason      PossibleDuplicateReason?
   decidedById Uuid?
   decidedBy   User?        @relation(fields: [decidedById], references: [id], onDelete: SetNull)
   +Timestamps
@@ -319,6 +321,8 @@ enum PossibleDuplicateReason {
   Dates = "dates"
   /// A rule would merge them, but one does not fit all others that were merged with the other.
   Group = "group"
+  /// No rule fits, but the language model finds that their texts mean the same.
+  Meaning = "meaning"
 }
 
 /// Two source events that may be the same and wait for an editor. Derived: each run of the
@@ -330,7 +334,7 @@ model PossibleDuplicate {
   secondId   Uuid
   second     SourceEvent             @relation("SecondPossibleDuplicate", fields: [secondId], references: [id], onDelete: Cascade)
   reason     PossibleDuplicateReason
-  /// Name of the rule that applied.
+  /// Name of the rule that applied. Empty for the reason `meaning`.
   rule       String
   /// Of the titles, from 0 to 1.
   similarity Float

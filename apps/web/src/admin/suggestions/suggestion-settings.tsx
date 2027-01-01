@@ -18,15 +18,16 @@ export function SuggestionSettings({ state }: { state: SuggestionState }) {
       : checkedAt === null
         ? "unchecked"
         : "hidden";
+  const isDuplicate = kind === "duplicate";
   return (
     <Section title={t(`title.${kind}`)}>
-      <p>{t(status)}</p>
+      <p>{t(status === "shown" && isDuplicate ? "onReviewList" : status)}</p>
       {checkedAt !== null && (
         <p>
           {checked === 0 ? t("noQuality") : t("quality", { checked, precision: right / checked })}
         </p>
       )}
-      <p>{t("decided", { accepted, rejected })}</p>
+      <p>{t(isDuplicate ? "decidedPairs" : "decided", { accepted, rejected })}</p>
       <EditForm action={setLimitsAction} values={{ kind }} submit={t("submit")}>
         <SelectField
           label={t("isEnabled")}
@@ -37,21 +38,25 @@ export function SuggestionSettings({ state }: { state: SuggestionState }) {
             { id: "false", label: t("disabled") },
           ]}
         />
-        <TextInput
-          label={t("requiredDecisions")}
-          hint={t("requiredDecisionsHint")}
-          name="requiredDecisions"
-          inputMode="numeric"
-          isRequired
-          defaultValue={String(state.requiredDecisions)}
-        />
-        <TextInput
-          label={t("requiredPercent")}
-          name="requiredPercent"
-          inputMode="numeric"
-          isRequired
-          defaultValue={String(Math.round(state.requiredPrecision * 100))}
-        />
+        {!isDuplicate && (
+          <>
+            <TextInput
+              label={t("requiredDecisions")}
+              hint={t("requiredDecisionsHint")}
+              name="requiredDecisions"
+              inputMode="numeric"
+              isRequired
+              defaultValue={String(state.requiredDecisions)}
+            />
+            <TextInput
+              label={t("requiredPercent")}
+              name="requiredPercent"
+              inputMode="numeric"
+              isRequired
+              defaultValue={String(Math.round(state.requiredPrecision * 100))}
+            />
+          </>
+        )}
       </EditForm>
     </Section>
   );

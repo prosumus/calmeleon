@@ -8,7 +8,7 @@ import { decideSuggestionAction, setLimitsAction } from "./actions.ts";
 const services = vi.hoisted(() => ({
   decideSuggestion: vi.fn(),
   setSuggestionLimits: vi.fn(),
-  suggestionKinds: ["unit", "category"],
+  suggestionKinds: ["unit", "category", "duplicate"],
 }));
 const session = vi.hoisted(() => ({ requireSession: vi.fn() }));
 vi.mock("../../server/suggestions.ts", () => services);
@@ -64,6 +64,14 @@ test("saves the limits and asks for new suggestions, if the worker can be reache
   });
   expect(queue.requestSuggestions).toHaveBeenCalledOnce();
   consoleError.mockRestore();
+});
+
+test("duplicates can only be switched on or off", async () => {
+  await setLimitsAction({}, form({ kind: "duplicate", isEnabled: "false" }));
+  expect(services.setSuggestionLimits).toHaveBeenCalledWith(database, access, {
+    kind: "duplicate",
+    isEnabled: false,
+  });
 });
 
 test.each([

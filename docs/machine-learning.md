@@ -2,8 +2,6 @@
 
 Machine learning **suggests**, people decide. It helps where the rules give no answer: events without an organisation, missing categories, and duplicates that are worded differently. Rules stay in charge, and calmeleon works fully with machine learning switched off.
 
-> **So far** it suggests organisations and categories. Duplicates follow with [#26](https://github.com/prosumus/calmeleon/issues/26).
-
 ## Where it is used
 
 | Task | What the model adds | What happens with it |
@@ -71,6 +69,16 @@ After the vectors, the same job checks and renews the suggestions (`apps/worker/
 3. The ten most similar examples vote. The more similar, the more weight; an example that an editor decided counts three times as much as one from a rule or a source.
 4. The first suggestion needs at least half of the votes, each further one a fifth. There are at most three, and none if no example is similar enough.
 
+### How differently worded duplicates are found
+
+The same job then looks for pairs (`update-similar-events.ts`, `packages/ml/src/similar-pairs.ts`): public events from different sources with a common start still to come whose similarity is at least 0.88, at most three pairs for an event. If the pairs changed, it has the published events built again, because the [pipeline](rules.md#review-list) decides what becomes of them:
+
+1. Decisions of editors and verdicts of the rules come first. The model counts only where neither says anything about the two events.
+2. Titles whose numbers or levels differ, such as A1 and B1, are left out.
+3. What remains goes to the review list with the reason `meaning`. **The model never merges anything.**
+
+### Accepting and rejecting
+
 **Accepting** stores a [correction](architecture.md#corrections-by-editors), so it survives the next sync and can be undone on the page of the event. A category is added to those already there. **Rejecting** is remembered for this event and never suggested again.
 
 ## What a trial showed
@@ -86,6 +94,15 @@ Ten made-up pairs were compared on 2027-01-01 with the model on Node.js 26. This
 
 The model finds pairs that text comparison misses, but it rates some different events higher than real duplicates. No threshold separates the two groups, which is why it may only fill the review list.
 
+For the limit of 0.88, 38 made-up pairs were compared.
+
+| Limit | Found of 16 pairs that are the same | Found of 22 that are different |
+|---|---|---|
+| 0.86 | 11 | 10 |
+| **0.88** | **10** | **7** |
+
+The titles of most of the 16 pairs reach only 0.3 to 0.55 in the text comparison, so usual rules miss them. The model therefore adds pairs on these examples, at the price of some wrong ones on the review list. **Whether that is worth it on real events is open**: the comparison with decisions by editors needs real calendars and follows with [#70](https://github.com/prosumus/calmeleon/issues/70).
+
 Organisations and categories were tried on 56 made-up events, each one held back in turn. **No real events were available** ([#11](https://github.com/prosumus/calmeleon/issues/11)), so these numbers say that the method works, not how good it will be.
 
 | First suggestion | Right, with place and description | Right, with the title only |
@@ -97,6 +114,8 @@ For the remaining events there was no suggestion, because nothing was similar en
 
 ## When suggestions are shown
 
+For organisations and categories:
+
 - **Only if they are right often enough.** A kind appears after its first suggestion was right in at least 90 % of at least 200 past decisions. Admins change both values under *Vorschläge*.
 - **Only decisions by people count:** corrected units and categories, and rejected suggestions. What rules assign proves nothing about the model. Each decision is checked without using the event itself or others with the same text.
 - **So at first there are no suggestions.** They start after editors have corrected some 200 events, or earlier if an admin lowers the limit.
@@ -104,5 +123,7 @@ For the remaining events there was no suggestion, because nothing was similar en
 - Each is stored with its model version and with whether it was accepted. Admins see how many were accepted and rejected on the same page, and Prometheus gets the numbers as `calmeleon_suggestions_decided`.
 - Admins can switch off each kind separately. Its open suggestions are then deleted; decisions stay.
 - People see suggestions only for events they may edit. Unassigned events therefore go to admins.
+
+Duplicates have no such limit. They only fill a list that people work through anyway, and the decisions there are the only way to measure them. Each decision stores the reason why the pair was listed. Under *Vorschläge*, admins see how many of the pairs that only the model found were the same event, which is exactly what it adds to the rules. They can switch it off there.
 
 If a kind of suggestion stays below the limit on real data, it is removed rather than tuned endlessly.

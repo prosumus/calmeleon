@@ -191,6 +191,10 @@
               {
                 "name": "Group",
                 "value": "group"
+              },
+              {
+                "name": "Meaning",
+                "value": "meaning"
               }
             ]
           },
@@ -1473,6 +1477,19 @@
                   "kind": "scalar"
                 }
               },
+              "reason": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PossibleDuplicateReason",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "secondId": {
                 "nullable": false,
                 "type": {
@@ -1567,6 +1584,9 @@
                 },
                 "id": {
                   "column": "id"
+                },
+                "reason": {
+                  "column": "reason"
                 },
                 "secondId": {
                   "column": "secondId"
@@ -4820,6 +4840,11 @@
                   "prefix": "MatchDecision_ordered_pair"
                 },
                 {
+                  "expression": "\"reason\" IN ('rule', 'numbers', 'dates', 'group', 'meaning')",
+                  "name": "MatchDecision_reason_check_203d6260",
+                  "prefix": "MatchDecision_reason_check"
+                },
+                {
                   "expression": "\"verdict\" IN ('same', 'different')",
                   "name": "MatchDecision_verdict_check_c3176072",
                   "prefix": "MatchDecision_verdict_check"
@@ -4848,6 +4873,17 @@
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
                   "nullable": false
+                },
+                "reason": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PossibleDuplicateReason",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "secondId": {
                   "codecId": "pg/uuid@1",
@@ -5237,8 +5273,8 @@
                   "prefix": "PossibleDuplicate_ordered_pair"
                 },
                 {
-                  "expression": "\"reason\" IN ('rule', 'numbers', 'dates', 'group')",
-                  "name": "PossibleDuplicate_reason_check_72e9d15c",
+                  "expression": "\"reason\" IN ('rule', 'numbers', 'dates', 'group', 'meaning')",
+                  "name": "PossibleDuplicate_reason_check_203d6260",
                   "prefix": "PossibleDuplicate_reason_check"
                 }
               ],
@@ -6775,7 +6811,8 @@
                 "rule",
                 "numbers",
                 "dates",
-                "group"
+                "group",
+                "meaning"
               ]
             },
             "RuleSetStatus": {
@@ -6825,7 +6862,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "c8488948a87bb710c166bf26b60d418c819d423d43d812e2bd7c6ff6a912f28e"
+    "storageHash": "84289fe80a42e34ebf2a99b3deea479165ca8872ef9aea06da6a7d1cbc5e5909"
   },
   "execution": {
     "executionHash": "84645aad0146fd09c06dec4d27d3351ca84345c8b137afdf88c430c0898dabf0",

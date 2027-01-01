@@ -11,6 +11,8 @@ export interface MatchDecisionInput {
   /** IDs of the two source events, in any order. */
   sourceEventIds: [string, string];
   verdict: MatchDecision["verdict"];
+  /** Why the pair was on the list, if it was. */
+  reason?: MatchDecision["reason"];
   /** `null` if the user does not exist any more. */
   decidedById: string | null;
 }
@@ -31,14 +33,30 @@ export function createMatchDecisionRepository(db: Queries) {
     async decide({
       sourceEventIds,
       verdict,
+      reason = null,
       decidedById,
     }: MatchDecisionInput): Promise<MatchDecision> {
       const pair = orderedPair(sourceEventIds);
       return decisions.upsert({
-        create: { ...pair, verdict, decidedById },
-        update: { verdict, decidedById },
+        create: { ...pair, verdict, reason, decidedById },
+        update: { verdict, reason, decidedById },
         conflictOn: ["firstId", "secondId"],
       });
+    },
+
+    /** How often editors agreed with what was found for this reason. */
+    async countByReason(
+      reason: NonNullable<MatchDecision["reason"]>,
+    ): Promise<{ same: number; different: number }> {
+      const [row] = await db.query(
+        db.raw.sql`
+          SELECT count(*) FILTER (WHERE verdict = 'same')::int AS same,
+            count(*) FILTER (WHERE verdict = 'different')::int AS different
+          FROM "MatchDecision" WHERE reason = ${reason}::text`
+          .returnsRow({ same: "pg/int4@1", different: "pg/int4@1" })
+          .build(),
+      );
+      return row ?? { same: 0, different: 0 };
     },
 
     /** Leaves the pair to the rules again. Returns `false` if there was no decision. */

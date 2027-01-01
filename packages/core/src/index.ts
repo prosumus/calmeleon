@@ -1,4 +1,8 @@
-export { type Decision, type PossibleDuplicate } from "./duplicates/find-duplicates.ts";
+export {
+  type Decision,
+  type PossibleDuplicate,
+  type SimilarPair,
+} from "./duplicates/find-duplicates.ts";
 export type { PossibleDuplicateReason } from "./duplicates/compare.ts";
 export { assignEventIds, type KnownPublished } from "./pipeline/assign-ids.ts";
 export type { DerivedChange, DerivedEvent, EventContent } from "./pipeline/merge.ts";

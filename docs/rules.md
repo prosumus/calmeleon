@@ -116,7 +116,7 @@ Within one source, `UID` plus `RECURRENCE-ID` identifies an event. Across source
 | `review` | Both stay published and the pair goes to the review list |
 | `distinct` | Never merged |
 
-If no rule fits, both stay published and nothing is reported. Without `duplicates` rules nothing is merged.
+If no rule fits, both stay published and nothing is reported, unless the [language model](machine-learning.md#how-differently-worded-duplicates-are-found) finds them similar. Without `duplicates` rules nothing is merged.
 
 - An editor can decide on a pair if they have rights on the units of both events; otherwise an admin does.
 - An editor's decision always overrides the rules and survives later syncs. It can also join events that no rule would compare, such as two from one source or at different times.
@@ -152,6 +152,7 @@ A pair gets there for one of these reasons, which are stored with it:
 | `numbers` | A rule would merge them, but their titles differ in a number or level |
 | `dates` | A rule would merge them, but they share only some of their dates |
 | `group` | A rule would merge them, but one does not fit all events that were merged with the other |
+| `meaning` | No rule fits, but the [language model](machine-learning.md#how-differently-worded-duplicates-are-found) finds that the texts mean the same |
 
 The list has one pair for any two published events, the one with the most similar titles. Any decision between the two takes it off the list. Every run rebuilds the list; a pair that is still uncertain keeps its ID.
 

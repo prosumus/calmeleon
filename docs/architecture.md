@@ -223,7 +223,7 @@ Feeds often break the standard. What happens then:
 | `EventCorrection` | Editor's value for one field of an event | `eventId` + `field` (unique), `value`, `sourceValue`, `editedBy` |
 | `EventOccurrence` | Expanded date of an event | `eventId` + `startsAt` (unique), `endsAt`, `startsOn`, `endsOn` |
 | `PossibleDuplicate` | Pair of source events that waits for an editor | `firstId` + `secondId` (unique), `reason`, `rule`, `similarity` |
-| `MatchDecision` | Editor's "same" or "different" for two source events | `firstId` + `secondId` (unique), `verdict`, `decidedBy` |
+| `MatchDecision` | Editor's "same" or "different" for two source events | `firstId` + `secondId` (unique), `verdict`, `reason`, `decidedBy` |
 | `EventEmbedding` | Vector of an event for [suggestions](machine-learning.md) | `eventId` + `model` (unique), `textHash`, `vector` |
 | `Suggestion` | Suggested unit, category or duplicate | `eventId` + `kind` + `value` (unique), `score`, `model`, `basedOn`, `status`, `decidedBy` |
 | `SuggestionSetting` | Whether a kind of suggestion is on, its limits and its last check | `kind` (unique), `isEnabled`, `requiredDecisions`, `requiredPrecision`, `checked`, `right`, `checkedAt` |

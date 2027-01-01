@@ -10,7 +10,7 @@ export interface Metrics {
 }
 
 export interface MetricsDependencies {
-  database: Pick<Database, "sources" | "suggestions">;
+  database: Pick<Database, "sources" | "suggestions" | "matchDecisions">;
   boss: Pick<PgBoss, "getQueues" | "getQueueStats">;
 }
 
@@ -81,6 +81,9 @@ export function createMetrics({ database, boss }: MetricsDependencies): Metrics 
       decided.set({ kind, verdict: "accepted" }, accepted);
       decided.set({ kind, verdict: "rejected" }, rejected);
     }
+    const { same, different } = await database.matchDecisions.countByReason("meaning");
+    decided.set({ kind: "duplicate", verdict: "accepted" }, same);
+    decided.set({ kind: "duplicate", verdict: "rejected" }, different);
   }
 
   return {
