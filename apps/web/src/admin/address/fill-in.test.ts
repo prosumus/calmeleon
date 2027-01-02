@@ -4,6 +4,8 @@ import { fillIn } from "./fill-in.ts";
 
 const found = {
   label: "Markt 1, 12345 Oldtown",
+  city: "Musterstadt",
+  country: "DE",
   street: "Markt 1",
   position: { latitude: 50.5, longitude: 11.25 },
   googlePlaceId: "ChIJ-1",

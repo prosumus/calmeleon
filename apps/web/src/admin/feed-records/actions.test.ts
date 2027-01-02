@@ -3,7 +3,11 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { NotFoundError } from "../../server/errors.ts";
 import { linkFeedRecordAction } from "./actions.ts";
 
-const services = vi.hoisted(() => ({ linkFeedPlace: vi.fn(), linkFeedOrganizer: vi.fn() }));
+const services = vi.hoisted(() => ({
+  linkFeedPlace: vi.fn(),
+  linkFeedOrganizer: vi.fn(),
+  linkFeedOrganizerPlace: vi.fn(),
+}));
 const session = vi.hoisted(() => ({ requireSession: vi.fn() }));
 vi.mock("../../server/feed-records.ts", () => services);
 vi.mock("../../server/current-user.ts", () => session);
@@ -37,6 +41,14 @@ test("links a place, and removes the link of an organiser", async () => {
     "db",
     "access",
     { id, targetId: null },
+    expect.any(Date),
+  );
+  await send({ kind: "organizerPlace", id, targetId });
+  expect(session.requireSession).toHaveBeenLastCalledWith("/admin/units");
+  expect(services.linkFeedOrganizerPlace).toHaveBeenCalledWith(
+    "db",
+    "access",
+    { id, targetId },
     expect.any(Date),
   );
 });

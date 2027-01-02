@@ -8,6 +8,10 @@
       "model": "Account",
       "namespace": "public"
     },
+    "AddressQuery": {
+      "model": "AddressQuery",
+      "namespace": "public"
+    },
     "ApiToken": {
       "model": "ApiToken",
       "namespace": "public"
@@ -140,6 +144,23 @@
               {
                 "name": "Confidential",
                 "value": "confidential"
+              }
+            ]
+          },
+          "FeedLink": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "Matched",
+                "value": "matched"
+              },
+              {
+                "name": "Created",
+                "value": "created"
+              },
+              {
+                "name": "Decided",
+                "value": "decided"
               }
             ]
           },
@@ -469,6 +490,86 @@
               },
               "namespaceId": "public",
               "table": "Account"
+            }
+          },
+          "AddressQuery": {
+            "fields": {
+              "answer": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/jsonb@1",
+                  "kind": "scalar"
+                }
+              },
+              "answeredAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "query": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "answer": {
+                  "column": "answer"
+                },
+                "answeredAt": {
+                  "column": "answeredAt"
+                },
+                "createdAt": {
+                  "column": "createdAt"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "query": {
+                  "column": "query"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                }
+              },
+              "namespaceId": "public",
+              "table": "AddressQuery"
             }
           },
           "ApiToken": {
@@ -1504,6 +1605,13 @@
           },
           "FeedOrganizer": {
             "fields": {
+              "address": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -1556,6 +1664,26 @@
                   "kind": "scalar"
                 }
               },
+              "placeId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "placeLink": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "FeedLink",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "shortName": {
                 "nullable": true,
                 "type": {
@@ -1577,6 +1705,19 @@
                   "kind": "scalar"
                 }
               },
+              "unitLink": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "FeedLink",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "updatedAt": {
                 "nullable": false,
                 "type": {
@@ -1586,9 +1727,32 @@
                     "precision": 3
                   }
                 }
+              },
+              "url": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
               }
             },
             "relations": {
+              "place": {
+                "cardinality": "N:1",
+                "nullable": true,
+                "on": {
+                  "localFields": [
+                    "placeId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Place",
+                  "namespace": "public"
+                }
+              },
               "unit": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -1608,6 +1772,9 @@
             },
             "storage": {
               "fields": {
+                "address": {
+                  "column": "address"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -1629,6 +1796,12 @@
                 "phone": {
                   "column": "phone"
                 },
+                "placeId": {
+                  "column": "placeId"
+                },
+                "placeLink": {
+                  "column": "placeLink"
+                },
                 "shortName": {
                   "column": "shortName"
                 },
@@ -1638,8 +1811,14 @@
                 "unitId": {
                   "column": "unitId"
                 },
+                "unitLink": {
+                  "column": "unitLink"
+                },
                 "updatedAt": {
                   "column": "updatedAt"
+                },
+                "url": {
+                  "column": "url"
                 }
               },
               "namespaceId": "public",
@@ -1705,6 +1884,19 @@
                 "type": {
                   "codecId": "pg/uuid@1",
                   "kind": "scalar"
+                }
+              },
+              "placeLink": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "FeedLink",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               },
               "shortName": {
@@ -1775,6 +1967,9 @@
                 },
                 "placeId": {
                   "column": "placeId"
+                },
+                "placeLink": {
+                  "column": "placeLink"
                 },
                 "shortName": {
                   "column": "shortName"
@@ -1974,6 +2169,13 @@
                   }
                 }
               },
+              "email": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "googlePlaceId": {
                 "nullable": true,
                 "type": {
@@ -2023,6 +2225,13 @@
                   "kind": "scalar"
                 }
               },
+              "phone": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "slug": {
                 "nullable": false,
                 "type": {
@@ -2038,6 +2247,13 @@
                   "typeParams": {
                     "precision": 3
                   }
+                }
+              },
+              "website": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
                 }
               }
             },
@@ -2175,6 +2391,9 @@
                 "createdAt": {
                   "column": "createdAt"
                 },
+                "email": {
+                  "column": "email"
+                },
                 "googlePlaceId": {
                   "column": "googlePlaceId"
                 },
@@ -2196,11 +2415,17 @@
                 "parentId": {
                   "column": "parentId"
                 },
+                "phone": {
+                  "column": "phone"
+                },
                 "slug": {
                   "column": "slug"
                 },
                 "updatedAt": {
                   "column": "updatedAt"
+                },
+                "website": {
+                  "column": "website"
                 }
               },
               "namespaceId": "public",
@@ -2241,6 +2466,13 @@
                   "typeParams": {
                     "precision": 3
                   }
+                }
+              },
+              "email": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
                 }
               },
               "googlePlaceId": {
@@ -2305,6 +2537,13 @@
                   "kind": "scalar"
                 }
               },
+              "phone": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "updatedAt": {
                 "nullable": false,
                 "type": {
@@ -2313,6 +2552,13 @@
                   "typeParams": {
                     "precision": 3
                   }
+                }
+              },
+              "website": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
                 }
               }
             },
@@ -2377,6 +2623,21 @@
                   "namespace": "public"
                 }
               },
+              "feedOrganizers": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "placeId"
+                  ]
+                },
+                "to": {
+                  "model": "FeedOrganizer",
+                  "namespace": "public"
+                }
+              },
               "feedPlaces": {
                 "cardinality": "1:N",
                 "on": {
@@ -2423,6 +2684,9 @@
                 "createdAt": {
                   "column": "createdAt"
                 },
+                "email": {
+                  "column": "email"
+                },
                 "googlePlaceId": {
                   "column": "googlePlaceId"
                 },
@@ -2447,8 +2711,14 @@
                 "parentId": {
                   "column": "parentId"
                 },
+                "phone": {
+                  "column": "phone"
+                },
                 "updatedAt": {
                   "column": "updatedAt"
+                },
+                "website": {
+                  "column": "website"
                 }
               },
               "namespaceId": "public",
@@ -4666,6 +4936,72 @@
                 }
               ]
             },
+            "AddressQuery": {
+              "columns": {
+                "answer": {
+                  "codecId": "pg/jsonb@1",
+                  "dataType": "pg/jsonb",
+                  "nullable": true
+                },
+                "answeredAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "createdAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "query": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "answeredAt"
+                  ],
+                  "name": "AddressQuery_answeredAt_idx_6ba8226f",
+                  "prefix": "AddressQuery_answeredAt_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "query"
+                  ]
+                }
+              ]
+            },
             "ApiToken": {
               "columns": {
                 "createdAt": {
@@ -5508,7 +5844,24 @@
               ]
             },
             "FeedOrganizer": {
+              "checks": [
+                {
+                  "expression": "\"placeLink\" IN ('matched', 'created', 'decided')",
+                  "name": "FeedOrganizer_placeLink_check_70d65784",
+                  "prefix": "FeedOrganizer_placeLink_check"
+                },
+                {
+                  "expression": "\"unitLink\" IN ('matched', 'created', 'decided')",
+                  "name": "FeedOrganizer_unitLink_check_f7d97e44",
+                  "prefix": "FeedOrganizer_unitLink_check"
+                }
+              ],
               "columns": {
+                "address": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -5547,6 +5900,22 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "placeId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": true
+                },
+                "placeLink": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "FeedLink",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
                 "shortName": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -5562,6 +5931,17 @@
                   "dataType": "pg/uuid",
                   "nullable": true
                 },
+                "unitLink": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "FeedLink",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -5569,9 +5949,34 @@
                   "typeParams": {
                     "precision": 3
                   }
+                },
+                "url": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 }
               },
               "foreignKeys": [
+                {
+                  "index": {
+                    "name": "FeedOrganizer_placeId_idx_918e92e1"
+                  },
+                  "onDelete": "setNull",
+                  "source": {
+                    "columns": [
+                      "placeId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "FeedOrganizer"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Place"
+                  }
+                },
                 {
                   "index": {
                     "name": "FeedOrganizer_unitId_idx_be785412"
@@ -5596,6 +6001,14 @@
               "indexes": [
                 {
                   "columns": [
+                    "placeId"
+                  ],
+                  "name": "FeedOrganizer_placeId_idx_918e92e1",
+                  "prefix": "FeedOrganizer_placeId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "unitId"
                   ],
                   "name": "FeedOrganizer_unitId_idx_be785412",
@@ -5617,6 +6030,13 @@
               ]
             },
             "FeedPlace": {
+              "checks": [
+                {
+                  "expression": "\"placeLink\" IN ('matched', 'created', 'decided')",
+                  "name": "FeedPlace_placeLink_check_70d65784",
+                  "prefix": "FeedPlace_placeLink_check"
+                }
+              ],
               "columns": {
                 "accuracy": {
                   "codecId": "pg/text@1",
@@ -5660,6 +6080,17 @@
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
                   "nullable": true
+                },
+                "placeLink": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "FeedLink",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "shortName": {
                   "codecId": "pg/text@1",
@@ -5935,6 +6366,11 @@
                     "precision": 3
                   }
                 },
+                "email": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "googlePlaceId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -5970,6 +6406,11 @@
                   "dataType": "pg/uuid",
                   "nullable": true
                 },
+                "phone": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "slug": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -5982,6 +6423,11 @@
                   "typeParams": {
                     "precision": 3
                   }
+                },
+                "website": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 }
               },
               "foreignKeys": [
@@ -6087,6 +6533,11 @@
                     "precision": 3
                   }
                 },
+                "email": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "googlePlaceId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -6133,6 +6584,11 @@
                   "dataType": "pg/uuid",
                   "nullable": true
                 },
+                "phone": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -6140,6 +6596,11 @@
                   "typeParams": {
                     "precision": 3
                   }
+                },
+                "website": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 }
               },
               "foreignKeys": [
@@ -7867,6 +8328,14 @@
                 "confidential"
               ]
             },
+            "FeedLink": {
+              "kind": "valueSet",
+              "values": [
+                "matched",
+                "created",
+                "decided"
+              ]
+            },
             "MatchVerdict": {
               "kind": "valueSet",
               "values": [
@@ -7942,10 +8411,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "cc71e243a3243ac0d832f1131c6cdbb85ae1802b1b6614f4f007e78614f5682c"
+    "storageHash": "28f73b26ae89d11bcab6b614cd2a20aba19b839541ed008aaa89e67f5fb90e24"
   },
   "execution": {
-    "executionHash": "2c5d192dd50074a2d4f24e7191c62e1ebcaf9b61435336d0d4d6397e519748aa",
+    "executionHash": "14d120f5debd54c52e2c0d45c68afbf5768975c3f391b4e7df915139a347813a",
     "mutations": {
       "defaults": [
         {
@@ -7990,6 +8459,52 @@
           },
           "ref": {
             "entry": "Account",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "AddressQuery",
+            "field": "createdAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "AddressQuery",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "AddressQuery",
             "field": "updatedAt",
             "namespace": "public"
           }

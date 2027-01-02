@@ -24,6 +24,13 @@ test("says what was done to what, and by whom", () => {
   expect(html).toContain(texts.unknownActor);
 });
 
+test("what calmeleon made from a feed is not by an unknown person", () => {
+  const entry = auditRow({ action: "place.created", actorId: null, details: { uid: "p1" } });
+  const html = renderHtml(<ChangeList changes={[{ entry, actor: null, target: null }]} />);
+  expect(html).toContain(texts.automatic);
+  expect(html).not.toContain(texts.unknownActor);
+});
+
 test.each([
   ["Source", "source.updated", { url: "x", unknown: "x" }, "ICS-Link, unknown"],
   ["Event", "event.corrected", { title: "x", unitId: "x" }, "Titel, Organisation"],

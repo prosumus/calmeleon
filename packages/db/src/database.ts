@@ -1,5 +1,6 @@
 import { prismaAdapter } from "@prisma/orm-better-auth";
 
+import { type AddressQueryRepository, createAddressQueryRepository } from "./address-queries.ts";
 import { createApiTokenRepository, type ApiTokenRepository } from "./api-tokens.ts";
 import { createAuditLogRepository, type AuditLogRepository } from "./audit-log.ts";
 import { createClient, type ClientOptions, type Queries } from "./client.ts";
@@ -57,6 +58,7 @@ export interface Repositories {
   orgUnits: OrgUnitRepository;
   places: PlaceRepository;
   placeDecisions: PlaceDecisionRepository;
+  addressQueries: AddressQueryRepository;
   feedPlaces: FeedPlaceRepository;
   feedOrganizers: FeedOrganizerRepository;
   sources: SourceRepository;
@@ -96,6 +98,7 @@ function createRepositories(db: Queries): Repositories {
     orgUnits: createOrgUnitRepository(db),
     places: createPlaceRepository(db),
     placeDecisions: createPlaceDecisionRepository(db),
+    addressQueries: createAddressQueryRepository(db),
     feedPlaces: createFeedPlaceRepository(db),
     feedOrganizers: createFeedOrganizerRepository(db),
     sources: createSourceRepository(db),

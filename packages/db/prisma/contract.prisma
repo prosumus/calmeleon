@@ -34,6 +34,10 @@ model OrgUnit {
   coordinatesFromGoogle Boolean @default(false)
   /// What Google calls the address. May be kept without a limit.
   googlePlaceId    String?
+  /// Contact data, for admins and editors only.
+  email            String?
+  phone            String?
+  website          String?
   +Timestamps
 
   children         OrgUnit[]
@@ -82,6 +86,10 @@ model Place {
   coordinatesFromGoogle Boolean @default(false)
   /// What Google calls the place. May be kept without a limit.
   googlePlaceId String?
+  /// Contact data, for the administration only.
+  email     String?
+  phone     String?
+  website   String?
   parentId  Uuid?
   parent    Place?    @relation(fields: [parentId], references: [id], index: false, onDelete: Restrict)
   +Timestamps
@@ -91,6 +99,7 @@ model Place {
   events    Event[]
   decisions PlaceDecision[]
   feedPlaces FeedPlace[]
+  feedOrganizers FeedOrganizer[]
 
   @@unique([parentId, name])
   @@index([name], unique: true, where: sql`"parentId" IS NULL`, name: "Place_root_name")
@@ -213,8 +222,19 @@ model SourceEvent {
   @@unique([sourceId, uid, recurrenceId])
 }
 
+/// How a place or an organiser from a feed came to its managed place or unit.
+enum FeedLink {
+  @@type("pg/text@1")
+  /// calmeleon found an existing one.
+  Matched = "matched"
+  /// calmeleon made a new one.
+  Created = "created"
+  /// An admin decided, also if it is linked to nothing.
+  Decided = "decided"
+}
+
 /// A place that feeds name by a UID, with everything they say about it. Only the pipeline writes
-/// it, except `placeId`, which an admin sets.
+/// it, except what an admin links.
 model FeedPlace {
   id        Uuid    @id @onCreate(uuid())
   /// The same UID means the same place in all sources.
@@ -229,11 +249,14 @@ model FeedPlace {
   /// The managed place that events with this UID get.
   placeId   Uuid?
   place     Place?  @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  /// How it came to `placeId`. Once set, calmeleon leaves the link alone, also if the place is
+  /// deleted.
+  placeLink FeedLink?
   +Timestamps
 }
 
 /// An organiser or co-organiser that feeds name by a UID. E-mail and phone are not for
-/// publication. Only the pipeline writes it, except `unitId`, which an admin sets.
+/// publication. Only the pipeline writes it, except what an admin links.
 model FeedOrganizer {
   id        Uuid     @id @onCreate(uuid())
   /// The same UID means the same organiser in all sources.
@@ -242,12 +265,32 @@ model FeedOrganizer {
   shortName String?
   email     String?
   phone     String?
+  url       String?
+  address   String?
   latitude  Float?
   longitude Float?
   /// The unit that events of this organiser get if no rule assigns one.
   unitId    Uuid?
   unit      OrgUnit? @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  /// As `FeedPlace.placeLink`.
+  unitLink  FeedLink?
+  /// Where the organiser is. Its events do not get this place.
+  placeId   Uuid?
+  place     Place?   @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  placeLink FeedLink?
   +Timestamps
+}
+
+/// An address or a position from a feed that the worker looks up once.
+model AddressQuery {
+  id         Uuid      @id @onCreate(uuid())
+  query      String    @unique
+  answeredAt DateTime?
+  /// `LookedUpAddress` of packages/core. Empty if nothing certain was found.
+  answer     Jsonb?
+  +Timestamps
+
+  @@index([answeredAt])
 }
 
 // Published events

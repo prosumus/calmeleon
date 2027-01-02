@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'cc71e243a3243ac0d832f1131c6cdbb85ae1802b1b6614f4f007e78614f5682c'>;
+  StorageHashBase<'28f73b26ae89d11bcab6b614cd2a20aba19b839541ed008aaa89e67f5fb90e24'>;
 export type ExecutionHash =
-  ExecutionHashBase<'2c5d192dd50074a2d4f24e7191c62e1ebcaf9b61435336d0d4d6397e519748aa'>;
+  ExecutionHashBase<'14d120f5debd54c52e2c0d45c68afbf5768975c3f391b4e7df915139a347813a'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -303,6 +303,22 @@ type FieldTypeOverrides = {
           readonly input: 'public' | 'private' | 'confidential';
         };
       };
+      readonly FeedOrganizer: {
+        readonly placeLink: {
+          readonly output: 'matched' | 'created' | 'decided';
+          readonly input: 'matched' | 'created' | 'decided';
+        };
+        readonly unitLink: {
+          readonly output: 'matched' | 'created' | 'decided';
+          readonly input: 'matched' | 'created' | 'decided';
+        };
+      };
+      readonly FeedPlace: {
+        readonly placeLink: {
+          readonly output: 'matched' | 'created' | 'decided';
+          readonly input: 'matched' | 'created' | 'decided';
+        };
+      };
       readonly MatchDecision: {
         readonly reason: {
           readonly output: 'rule' | 'numbers' | 'dates' | 'group' | 'meaning';
@@ -385,6 +401,22 @@ type ColumnTypeOverrides = {
       readonly visibility: {
         readonly output: 'public' | 'private' | 'confidential';
         readonly input: 'public' | 'private' | 'confidential';
+      };
+    };
+    readonly FeedOrganizer: {
+      readonly placeLink: {
+        readonly output: 'matched' | 'created' | 'decided';
+        readonly input: 'matched' | 'created' | 'decided';
+      };
+      readonly unitLink: {
+        readonly output: 'matched' | 'created' | 'decided';
+        readonly input: 'matched' | 'created' | 'decided';
+      };
+    };
+    readonly FeedPlace: {
+      readonly placeLink: {
+        readonly output: 'matched' | 'created' | 'decided';
+        readonly input: 'matched' | 'created' | 'decided';
       };
     };
     readonly MatchDecision: {
@@ -474,6 +506,15 @@ export namespace Models {
     userId: FieldOutputTypes['public']['Account']['userId'];
     user: public_User;
     readonly [RelationKeys]?: 'user';
+  };
+  export type public_AddressQuery = {
+    answer: FieldOutputTypes['public']['AddressQuery']['answer'];
+    answeredAt: FieldOutputTypes['public']['AddressQuery']['answeredAt'];
+    createdAt: FieldOutputTypes['public']['AddressQuery']['createdAt'];
+    id: FieldOutputTypes['public']['AddressQuery']['id'];
+    query: FieldOutputTypes['public']['AddressQuery']['query'];
+    updatedAt: FieldOutputTypes['public']['AddressQuery']['updatedAt'];
+    readonly [RelationKeys]?: never;
   };
   export type public_ApiToken = {
     createdAt: FieldOutputTypes['public']['ApiToken']['createdAt'];
@@ -584,6 +625,7 @@ export namespace Models {
     readonly [RelationKeys]?: 'event';
   };
   export type public_FeedOrganizer = {
+    address: FieldOutputTypes['public']['FeedOrganizer']['address'];
     createdAt: FieldOutputTypes['public']['FeedOrganizer']['createdAt'];
     email: FieldOutputTypes['public']['FeedOrganizer']['email'];
     id: FieldOutputTypes['public']['FeedOrganizer']['id'];
@@ -591,12 +633,17 @@ export namespace Models {
     longitude: FieldOutputTypes['public']['FeedOrganizer']['longitude'];
     name: FieldOutputTypes['public']['FeedOrganizer']['name'];
     phone: FieldOutputTypes['public']['FeedOrganizer']['phone'];
+    placeId: FieldOutputTypes['public']['FeedOrganizer']['placeId'];
+    placeLink: FieldOutputTypes['public']['FeedOrganizer']['placeLink'];
     shortName: FieldOutputTypes['public']['FeedOrganizer']['shortName'];
     uid: FieldOutputTypes['public']['FeedOrganizer']['uid'];
     unitId: FieldOutputTypes['public']['FeedOrganizer']['unitId'];
+    unitLink: FieldOutputTypes['public']['FeedOrganizer']['unitLink'];
     updatedAt: FieldOutputTypes['public']['FeedOrganizer']['updatedAt'];
+    url: FieldOutputTypes['public']['FeedOrganizer']['url'];
+    place: public_Place | null;
     unit: public_OrgUnit | null;
-    readonly [RelationKeys]?: 'unit';
+    readonly [RelationKeys]?: 'place' | 'unit';
   };
   export type public_FeedPlace = {
     accuracy: FieldOutputTypes['public']['FeedPlace']['accuracy'];
@@ -607,6 +654,7 @@ export namespace Models {
     longitude: FieldOutputTypes['public']['FeedPlace']['longitude'];
     name: FieldOutputTypes['public']['FeedPlace']['name'];
     placeId: FieldOutputTypes['public']['FeedPlace']['placeId'];
+    placeLink: FieldOutputTypes['public']['FeedPlace']['placeLink'];
     shortName: FieldOutputTypes['public']['FeedPlace']['shortName'];
     uid: FieldOutputTypes['public']['FeedPlace']['uid'];
     updatedAt: FieldOutputTypes['public']['FeedPlace']['updatedAt'];
@@ -631,6 +679,7 @@ export namespace Models {
     address: FieldOutputTypes['public']['OrgUnit']['address'];
     coordinatesFromGoogle: FieldOutputTypes['public']['OrgUnit']['coordinatesFromGoogle'];
     createdAt: FieldOutputTypes['public']['OrgUnit']['createdAt'];
+    email: FieldOutputTypes['public']['OrgUnit']['email'];
     googlePlaceId: FieldOutputTypes['public']['OrgUnit']['googlePlaceId'];
     id: FieldOutputTypes['public']['OrgUnit']['id'];
     latitude: FieldOutputTypes['public']['OrgUnit']['latitude'];
@@ -638,8 +687,10 @@ export namespace Models {
     mapUrl: FieldOutputTypes['public']['OrgUnit']['mapUrl'];
     name: FieldOutputTypes['public']['OrgUnit']['name'];
     parentId: FieldOutputTypes['public']['OrgUnit']['parentId'];
+    phone: FieldOutputTypes['public']['OrgUnit']['phone'];
     slug: FieldOutputTypes['public']['OrgUnit']['slug'];
     updatedAt: FieldOutputTypes['public']['OrgUnit']['updatedAt'];
+    website: FieldOutputTypes['public']['OrgUnit']['website'];
     calendars: public_PublishedCalendar[];
     children: public_OrgUnit[];
     defaultOfSources: public_Source[];
@@ -663,6 +714,7 @@ export namespace Models {
     aliases: FieldOutputTypes['public']['Place']['aliases'];
     coordinatesFromGoogle: FieldOutputTypes['public']['Place']['coordinatesFromGoogle'];
     createdAt: FieldOutputTypes['public']['Place']['createdAt'];
+    email: FieldOutputTypes['public']['Place']['email'];
     googlePlaceId: FieldOutputTypes['public']['Place']['googlePlaceId'];
     id: FieldOutputTypes['public']['Place']['id'];
     kind: FieldOutputTypes['public']['Place']['kind'];
@@ -671,15 +723,24 @@ export namespace Models {
     mapUrl: FieldOutputTypes['public']['Place']['mapUrl'];
     name: FieldOutputTypes['public']['Place']['name'];
     parentId: FieldOutputTypes['public']['Place']['parentId'];
+    phone: FieldOutputTypes['public']['Place']['phone'];
     updatedAt: FieldOutputTypes['public']['Place']['updatedAt'];
+    website: FieldOutputTypes['public']['Place']['website'];
     children: public_Place[];
     decisions: public_PlaceDecision[];
     defaultOfSources: public_Source[];
     events: public_Event[];
+    feedOrganizers: public_FeedOrganizer[];
     feedPlaces: public_FeedPlace[];
     parent: public_Place | null;
     readonly [RelationKeys]?:
-      'children' | 'decisions' | 'defaultOfSources' | 'events' | 'feedPlaces' | 'parent';
+      | 'children'
+      | 'decisions'
+      | 'defaultOfSources'
+      | 'events'
+      | 'feedOrganizers'
+      | 'feedPlaces'
+      | 'parent';
   };
   export type public_PlaceDecision = {
     createdAt: FieldOutputTypes['public']['PlaceDecision']['createdAt'];
@@ -901,6 +962,7 @@ export namespace Models {
 export declare const models: {
   public: {
     Account: Models.public_Account;
+    AddressQuery: Models.public_AddressQuery;
     ApiToken: Models.public_ApiToken;
     AuditLog: Models.public_AuditLog;
     Event: Models.public_Event;
@@ -1055,6 +1117,60 @@ type ContractBase = Omit<
                   };
                 },
               ];
+            };
+            readonly AddressQuery: {
+              columns: {
+                readonly answer: {
+                  readonly dataType: 'pg/jsonb';
+                  readonly codecId: 'pg/jsonb@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly answeredAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly createdAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly query: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updatedAt: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['query'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'AddressQuery_answeredAt_idx_6ba8226f';
+                  readonly prefix: 'AddressQuery_answeredAt_idx';
+                  readonly columns: readonly ['answeredAt'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [];
             };
             readonly ApiToken: {
               columns: {
@@ -1716,6 +1832,12 @@ type ContractBase = Omit<
             };
             readonly FeedOrganizer: {
               columns: {
+                readonly address: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -1759,6 +1881,18 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly placeId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly placeLink: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly shortName: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -1777,6 +1911,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly unitLink: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly updatedAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -1784,10 +1924,22 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly url: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [{ readonly columns: readonly ['uid'] }];
               indexes: readonly [
+                {
+                  readonly name: 'FeedOrganizer_placeId_idx_918e92e1';
+                  readonly prefix: 'FeedOrganizer_placeId_idx';
+                  readonly columns: readonly ['placeId'];
+                  readonly unique: false;
+                },
                 {
                   readonly name: 'FeedOrganizer_unitId_idx_be785412';
                   readonly prefix: 'FeedOrganizer_unitId_idx';
@@ -1796,6 +1948,18 @@ type ContractBase = Omit<
                 },
               ];
               foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'FeedOrganizer';
+                    readonly columns: readonly ['placeId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'Place';
+                    readonly columns: readonly ['id'];
+                  };
+                },
                 {
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
@@ -1858,6 +2022,12 @@ type ContractBase = Omit<
                 readonly placeId: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly placeLink: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                   readonly many: false;
                 };
@@ -2039,6 +2209,12 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly email: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly googlePlaceId: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -2081,6 +2257,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly phone: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly slug: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -2092,6 +2274,12 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
                   readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly website: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
               };
@@ -2152,6 +2340,12 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly email: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly googlePlaceId: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -2200,11 +2394,23 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly phone: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly updatedAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
                   readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly website: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
               };
@@ -3543,6 +3749,10 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['public', 'private', 'confidential'];
             };
+            readonly FeedLink: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['matched', 'created', 'decided'];
+            };
             readonly MatchVerdict: {
               readonly kind: 'valueSet';
               readonly values: readonly ['same', 'different'];
@@ -3587,6 +3797,10 @@ type ContractBase = Omit<
   readonly targetFamily: 'sql';
   readonly roots: {
     readonly Account: { readonly namespace: 'public' & NamespaceId; readonly model: 'Account' };
+    readonly AddressQuery: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'AddressQuery';
+    };
     readonly ApiToken: { readonly namespace: 'public' & NamespaceId; readonly model: 'ApiToken' };
     readonly AuditLog: { readonly namespace: 'public' & NamespaceId; readonly model: 'AuditLog' };
     readonly Event: { readonly namespace: 'public' & NamespaceId; readonly model: 'Event' };
@@ -3754,6 +3968,59 @@ type ContractBase = Omit<
                 readonly scope: { readonly column: 'scope' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
                 readonly userId: { readonly column: 'userId' };
+              };
+            };
+          };
+          readonly AddressQuery: {
+            readonly fields: {
+              readonly answer: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/jsonb@1' };
+              };
+              readonly answeredAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly query: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'AddressQuery';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly answer: { readonly column: 'answer' };
+                readonly answeredAt: { readonly column: 'answeredAt' };
+                readonly createdAt: { readonly column: 'createdAt' };
+                readonly id: { readonly column: 'id' };
+                readonly query: { readonly column: 'query' };
+                readonly updatedAt: { readonly column: 'updatedAt' };
               };
             };
           };
@@ -4398,6 +4665,10 @@ type ContractBase = Omit<
           };
           readonly FeedOrganizer: {
             readonly fields: {
+              readonly address: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -4430,6 +4701,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly placeId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly placeLink: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly shortName: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -4442,6 +4721,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly unitLink: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly updatedAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -4450,8 +4733,24 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly url: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
             };
             readonly relations: {
+              readonly place: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Place';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['placeId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
               readonly unit: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -4469,6 +4768,7 @@ type ContractBase = Omit<
               readonly table: 'FeedOrganizer';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly address: { readonly column: 'address' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly email: { readonly column: 'email' };
                 readonly id: { readonly column: 'id' };
@@ -4476,10 +4776,14 @@ type ContractBase = Omit<
                 readonly longitude: { readonly column: 'longitude' };
                 readonly name: { readonly column: 'name' };
                 readonly phone: { readonly column: 'phone' };
+                readonly placeId: { readonly column: 'placeId' };
+                readonly placeLink: { readonly column: 'placeLink' };
                 readonly shortName: { readonly column: 'shortName' };
                 readonly uid: { readonly column: 'uid' };
                 readonly unitId: { readonly column: 'unitId' };
+                readonly unitLink: { readonly column: 'unitLink' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly url: { readonly column: 'url' };
               };
             };
           };
@@ -4520,6 +4824,10 @@ type ContractBase = Omit<
               readonly placeId: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly placeLink: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly shortName: {
                 readonly nullable: true;
@@ -4564,6 +4872,7 @@ type ContractBase = Omit<
                 readonly longitude: { readonly column: 'longitude' };
                 readonly name: { readonly column: 'name' };
                 readonly placeId: { readonly column: 'placeId' };
+                readonly placeLink: { readonly column: 'placeLink' };
                 readonly shortName: { readonly column: 'shortName' };
                 readonly uid: { readonly column: 'uid' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
@@ -4681,6 +4990,10 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly email: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly googlePlaceId: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -4709,6 +5022,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly phone: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly slug: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -4720,6 +5037,10 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly typeParams: { readonly precision: 3 };
                 };
+              };
+              readonly website: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
             };
             readonly relations: {
@@ -4820,6 +5141,7 @@ type ContractBase = Omit<
                 readonly address: { readonly column: 'address' };
                 readonly coordinatesFromGoogle: { readonly column: 'coordinatesFromGoogle' };
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly email: { readonly column: 'email' };
                 readonly googlePlaceId: { readonly column: 'googlePlaceId' };
                 readonly id: { readonly column: 'id' };
                 readonly latitude: { readonly column: 'latitude' };
@@ -4827,8 +5149,10 @@ type ContractBase = Omit<
                 readonly mapUrl: { readonly column: 'mapUrl' };
                 readonly name: { readonly column: 'name' };
                 readonly parentId: { readonly column: 'parentId' };
+                readonly phone: { readonly column: 'phone' };
                 readonly slug: { readonly column: 'slug' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly website: { readonly column: 'website' };
               };
             };
           };
@@ -4854,6 +5178,10 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly typeParams: { readonly precision: 3 };
                 };
+              };
+              readonly email: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly googlePlaceId: {
                 readonly nullable: true;
@@ -4887,6 +5215,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly phone: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly updatedAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -4894,6 +5226,10 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly typeParams: { readonly precision: 3 };
                 };
+              };
+              readonly website: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
             };
             readonly relations: {
@@ -4941,6 +5277,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['placeId'];
                 };
               };
+              readonly feedOrganizers: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'FeedOrganizer';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['placeId'];
+                };
+              };
               readonly feedPlaces: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -4973,6 +5320,7 @@ type ContractBase = Omit<
                 readonly aliases: { readonly column: 'aliases' };
                 readonly coordinatesFromGoogle: { readonly column: 'coordinatesFromGoogle' };
                 readonly createdAt: { readonly column: 'createdAt' };
+                readonly email: { readonly column: 'email' };
                 readonly googlePlaceId: { readonly column: 'googlePlaceId' };
                 readonly id: { readonly column: 'id' };
                 readonly kind: { readonly column: 'kind' };
@@ -4981,7 +5329,9 @@ type ContractBase = Omit<
                 readonly mapUrl: { readonly column: 'mapUrl' };
                 readonly name: { readonly column: 'name' };
                 readonly parentId: { readonly column: 'parentId' };
+                readonly phone: { readonly column: 'phone' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly website: { readonly column: 'website' };
               };
             };
           };
@@ -6296,6 +6646,14 @@ type ContractBase = Omit<
               { readonly name: 'Confidential'; readonly value: 'confidential' },
             ];
           };
+          readonly FeedLink: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'Matched'; readonly value: 'matched' },
+              { readonly name: 'Created'; readonly value: 'created' },
+              { readonly name: 'Decided'; readonly value: 'decided' },
+            ];
+          };
           readonly MatchVerdict: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -6376,6 +6734,11 @@ type ContractBase = Omit<
             { readonly name: 'Public'; readonly value: 'public' },
             { readonly name: 'Private'; readonly value: 'private' },
             { readonly name: 'Confidential'; readonly value: 'confidential' },
+          ];
+          readonly FeedLink: readonly [
+            { readonly name: 'Matched'; readonly value: 'matched' },
+            { readonly name: 'Created'; readonly value: 'created' },
+            { readonly name: 'Decided'; readonly value: 'decided' },
           ];
           readonly MatchVerdict: readonly [
             { readonly name: 'Same'; readonly value: 'same' },
@@ -6489,6 +6852,43 @@ type ContractBase = Omit<
           };
           readonly ref: {
             readonly entry: 'Account';
+            readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'AddressQuery';
+            readonly field: 'createdAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'AddressQuery';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'AddressQuery';
             readonly field: 'updatedAt';
             readonly namespace: 'public';
           };

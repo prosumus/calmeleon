@@ -16,6 +16,7 @@ import type { Scalars } from "@prisma/orm-postgres/components/runtime";
 import type { Models } from "../prisma/contract.d.ts";
 import { chunks } from "./chunks.ts";
 import type { Queries } from "./client.ts";
+import { toWebAddress } from "./web-address.ts";
 import { toInstant, toTime } from "./event-occurrences.ts";
 import { createOrgUnitRepository } from "./org-units.ts";
 import { createPlaceRepository } from "./places.ts";
@@ -406,12 +407,6 @@ function toPublicEvent(row: Row, places: PlaceDirectory | undefined): PublicEven
     recurrenceId: row.recurrenceId,
     updatedAt: row.updatedAt,
   };
-}
-
-/** Feeds can contain anything here, such as `javascript:`. */
-function toWebAddress(url: string | null): string | null {
-  const parsed = url === null ? null : URL.parse(url);
-  return parsed && /^https?:$/.test(parsed.protocol) ? parsed.href : null;
 }
 
 const toOccurrence = ({

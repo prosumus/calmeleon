@@ -11,11 +11,13 @@ export const conditionFields = [
   "organizerUid",
   "organizerEmail",
   "organizerPhone",
+  "organizerUrl",
   "coOrganizer",
   "coOrganizerShort",
   "coOrganizerUid",
   "coOrganizerEmail",
   "coOrganizerPhone",
+  "coOrganizerUrl",
   "locationShort",
   "locationUid",
   "locationAddress",
@@ -59,11 +61,13 @@ const fieldOfProperty: Readonly<Record<string, ConditionField>> = {
   "X-ORGANIZER-UID": "organizerUid",
   "X-ORGANIZER-EMAIL": "organizerEmail",
   "X-ORGANIZER-PHONE": "organizerPhone",
+  "X-ORGANIZER-URL": "organizerUrl",
   "X-CO-ORGANIZER": "coOrganizer",
   "X-CO-ORGANIZER-SHORT": "coOrganizerShort",
   "X-CO-ORGANIZER-UID": "coOrganizerUid",
   "X-CO-ORGANIZER-EMAIL": "coOrganizerEmail",
   "X-CO-ORGANIZER-PHONE": "coOrganizerPhone",
+  "X-CO-ORGANIZER-URL": "coOrganizerUrl",
   "X-LOCATION-SHORT": "locationShort",
   "X-LOCATION-UID": "locationUid",
   "X-LOCATION-ADDRESS": "locationAddress",
@@ -106,6 +110,8 @@ export function fieldValues({ event, source }: RuleInput, field: ConditionField)
       return present(event.organizerDetails.email);
     case "organizerPhone":
       return present(event.organizerDetails.phone);
+    case "organizerUrl":
+      return present(event.organizerDetails.url);
     case "coOrganizer":
       return present(...event.coOrganizers.map(({ name }) => name));
     case "coOrganizerShort":
@@ -116,6 +122,8 @@ export function fieldValues({ event, source }: RuleInput, field: ConditionField)
       return present(...event.coOrganizers.map(({ email }) => email));
     case "coOrganizerPhone":
       return present(...event.coOrganizers.map(({ phone }) => phone));
+    case "coOrganizerUrl":
+      return present(...event.coOrganizers.map(({ url }) => url));
     case "locationShort":
       return present(event.locationDetails.shortName);
     case "locationUid":
@@ -139,6 +147,7 @@ export const listFields = [
   "coOrganizerUid",
   "coOrganizerEmail",
   "coOrganizerPhone",
+  "coOrganizerUrl",
 ] as const satisfies readonly ConditionField[];
 type ListField = (typeof listFields)[number];
 type TextField = Exclude<ConditionField, ListField> | "organizerAddress";

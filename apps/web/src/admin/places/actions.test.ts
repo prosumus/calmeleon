@@ -54,7 +54,8 @@ test("checked values are passed on", async () => {
     { parentId, kind: "room", name: "B" },
   ]);
 
-  const settings = { name: "Rathaus", kind: "building", aliases: "Hall" };
+  const contact = { email: "a@example.org", phone: "1", website: "https://example.org" };
+  const settings = { name: "Rathaus", kind: "building", aliases: "Hall", ...contact };
   expect(await updatePlaceAction({}, form({ placeId: id, ...settings }))).toEqual(done);
   expect(services.updatePlace).toHaveBeenLastCalledWith(database, access, queue, id, {
     ...settings,

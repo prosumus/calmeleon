@@ -5,6 +5,7 @@ import { PageHeader } from "../../components/page-header.tsx";
 import { SelectField } from "../../components/select-field.tsx";
 import type { UnitDetails } from "../../server/units.ts";
 import { AddressFields } from "../address/address-fields.tsx";
+import { ContactFields } from "../address/contact-fields.tsx";
 import { adminAreaPath } from "../areas.ts";
 import { ChangeSection } from "../changes/change-section.tsx";
 import { DeleteForm } from "../delete-form.tsx";
@@ -63,9 +64,10 @@ export function UnitPage({
             <AddressFields
               canLookUp={canLookUp}
               address={unit}
-              label={t("address.title")}
+              label={t("address.label")}
               hint={t("address.hint")}
             />
+            <ContactFields contact={unit} />
           </EditForm>
         </Section>
         <Section title={t("children.title")}>

@@ -23,6 +23,7 @@ const coOrganizerDetails = {
   uid: `${CO_ORGANIZER}-UID`,
   email: `${CO_ORGANIZER}-EMAIL`,
   phone: `${CO_ORGANIZER}-PHONE`,
+  url: `${CO_ORGANIZER}-URL`,
 } as const;
 type Detail = keyof typeof coOrganizerDetails;
 const details = Object.keys(coOrganizerDetails) as Detail[];
@@ -34,6 +35,7 @@ const withOwnField = new Set([
   "X-ORGANIZER-UID",
   "X-ORGANIZER-EMAIL",
   "X-ORGANIZER-PHONE",
+  "X-ORGANIZER-URL",
   CO_ORGANIZER,
   ...Object.values(coOrganizerDetails),
   "X-LOCATION-SHORT",
@@ -72,6 +74,7 @@ export function readFurtherFields(component: ICAL.Component): FurtherFields {
       uid: first("X-ORGANIZER-UID"),
       email: withoutScheme(first("X-ORGANIZER-EMAIL")),
       phone: withoutScheme(first("X-ORGANIZER-PHONE")),
+      url: first("X-ORGANIZER-URL"),
     },
     coOrganizers: readCoOrganizers(all),
     locationDetails: {
@@ -145,6 +148,7 @@ function readCoOrganizers(all: readonly NamedProperty[]): CoOrganizer[] {
       uid: detailOf("uid", index),
       email: detailOf("email", index),
       phone: detailOf("phone", index),
+      url: detailOf("url", index),
     }))
     .filter((organizer) => Object.values(organizer).some((value) => value !== null));
 }

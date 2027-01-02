@@ -44,7 +44,7 @@ duplicates:
 
 | Fields | `title`, `description`, `location`, `organizer` (name and address), `contact`, `categories`, `url`, `source` |
 |---|---|
-| Further fields | `organizerShort`, `organizerUid`, `organizerEmail`, `organizerPhone`, the same five with `coOrganizer` in front (`coOrganizer` is the name), `locationShort`, `locationUid`, `locationAddress`, `geo`, `geoAccuracy`; see [below](#further-fields-of-a-feed) |
+| Further fields | `organizerShort`, `organizerUid`, `organizerEmail`, `organizerPhone`, `organizerUrl`, the same six with `coOrganizer` in front (`coOrganizer` is the name), `locationShort`, `locationUid`, `locationAddress`, `geo`, `geoAccuracy`; see [below](#further-fields-of-a-feed) |
 | Any other | `property`, with the name of an ICS property |
 | Operators | `equals`, `contains`, `containsWord`, `matches` (regular expression, [RE2 syntax](https://github.com/google/re2/wiki/Syntax)), `exists` (`true` or `false`) |
 | Combination | `all`, `any`, `not` |
@@ -63,8 +63,8 @@ Some feeds say more than the standard asks for. These fields are empty in all ot
 
 | ICS property | Field |
 |---|---|
-| `X-ORGANIZER-SHORT`, `-UID`, `-EMAIL`, `-PHONE` | `organizerShort`, `organizerUid`, `organizerEmail`, `organizerPhone` |
-| `X-CO-ORGANIZER`, and with `-SHORT`, `-UID`, `-EMAIL`, `-PHONE` | `coOrganizer`, `coOrganizerShort`, `coOrganizerUid`, `coOrganizerEmail`, `coOrganizerPhone` |
+| `X-ORGANIZER-SHORT`, `-UID`, `-EMAIL`, `-PHONE`, `-URL` | `organizerShort`, `organizerUid`, `organizerEmail`, `organizerPhone`, `organizerUrl` |
+| `X-CO-ORGANIZER`, and with `-SHORT`, `-UID`, `-EMAIL`, `-PHONE`, `-URL` | `coOrganizer`, `coOrganizerShort`, `coOrganizerUid`, `coOrganizerEmail`, `coOrganizerPhone`, `coOrganizerUrl` |
 | `X-LOCATION-SHORT`, `-UID`, `-ADDRESS` | `locationShort`, `locationUid`, `locationAddress` |
 | `GEO` | `geo`, as `latitude;longitude` |
 | `X-GEO-ACCURACY` | `geoAccuracy`: `EXACT` (address of the place), `CITY` (centre of its town) or `ORGANIZER` |
@@ -136,7 +136,7 @@ These limits apply:
 
 ## Assigning organisers
 
-Rules are tried from top to bottom and the first match wins. A rule whose unit does not exist (any more) or whose expression fails is reported and skipped. If none matches, the organisation counts that an admin has linked to the UID of the event's organiser (`X-ORGANIZER-UID`), and then the source's default unit. Without one the event stays unassigned. It is published without an organisation, and admins find it in the list of events under "Ohne Organisation".
+Rules are tried from top to bottom and the first match wins. A rule whose unit does not exist (any more) or whose expression fails is reported and skipped. If none matches, the organisation counts that belongs to the UID of the event's organiser (`X-ORGANIZER-UID`), which calmeleon finds or creates by itself, and then the source's default unit. Without one the event stays unassigned. It is published without an organisation, and admins find it in the list of events under "Ohne Organisation".
 
 Rules can look at more than `ORGANIZER` because many feeds leave it out or fill in the person who created the entry.
 

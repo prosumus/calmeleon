@@ -19,6 +19,7 @@ import type {
   Repositories,
 } from "@calmeleon/db";
 
+import { createFromFeeds } from "./create-from-feeds.ts";
 import { toColumns, toUncorrected } from "./event-row.ts";
 import { loadInput, type StoredInput } from "./load-input.ts";
 import { updateFeedRecords } from "./update-feed-records.ts";
@@ -53,8 +54,9 @@ export async function publishWithin(
   now: Date,
 ): Promise<PublishSummary> {
   await repositories.events.lock();
-  const input = await loadInput(repositories, now);
+  let input = await loadInput(repositories, now);
   await updateFeedRecords(repositories, input);
+  if (await createFromFeeds(repositories, input)) input = await loadInput(repositories, now);
   const result = runPipeline({ ...input, ruleSet: input.activeRuleSet });
   const all = await repositories.events.listAll();
   const { wanted, links } = planEvents(

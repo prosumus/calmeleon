@@ -269,6 +269,51 @@ test("the website can have an address looked up, if the worker has a key", async
   }
 });
 
+test("the worker looks up an unclear address of a feed once, and a place follows", async () => {
+  const asked: string[] = [];
+  await using google = await startFeedServer((request, response) => {
+    asked.push(new URL(request.url!, "http://localhost").searchParams.get("address")!);
+    const component = (type: string, long_name: string, short_name = long_name) => ({
+      ...{ long_name, short_name },
+      types: [type],
+    });
+    const found = {
+      ...{ formatted_address: "Weg 4, 12345 Oldtown", place_id: "g" },
+      address_components: [
+        component("locality", "Oldtown"),
+        component("country", "Deutschland", "DE"),
+      ],
+      geometry: { location: { lat: 50, lng: 11 } },
+    };
+    response.end(JSON.stringify({ status: "OK", results: [found] }));
+  });
+  await using web = await startFeedServer((_, response) => {
+    const event = FEED.replace(
+      "END:VEVENT",
+      [
+        "LOCATION:Library",
+        "X-LOCATION-UID:p1",
+        "X-LOCATION-ADDRESS:Weg 4\\, 12345 Oldtown",
+        "END:VEVENT",
+      ].join("\r\n"),
+    );
+    response.end(event);
+  });
+  await createSources(web.origin, 1);
+  const worker = await start({
+    geocoding: { apiKey: "key", keepCoordinates: false, endpoint: google.origin },
+  });
+  try {
+    await waitFor(async () => {
+      const names = (await database.places.list()).map(({ name }) => name);
+      expect(names.toSorted()).toEqual(["Deutschland", "Library", "Oldtown"]);
+    });
+    expect(asked).toEqual(["Weg 4, 12345 Oldtown"]);
+  } finally {
+    await worker.stop();
+  }
+});
+
 test("a worker without a database does not start", async () => {
   const unused = createServer().listen(0, "127.0.0.1");
   await once(unused, "listening");

@@ -151,7 +151,7 @@ describe("merging", () => {
   describe("with links of admins", () => {
     const links = { places: new Map([["p", "linked"]]), units: new Map([["o", "org/music"]]) };
     const locationDetails = { uid: "p", shortName: null, address: null };
-    const organizerDetails = { uid: "o", shortName: null, email: null, phone: null };
+    const organizerDetails = { uid: "o", shortName: null, email: null, phone: null, url: null };
     const sources = [source("low", { defaultUnit: "org", defaultPlace: "hall" })];
     const only = (changes: Partial<SourceEvent>, input: Partial<PipelineInput> = {}) =>
       run({ sources, links, events: [event("low-1", changes)], ...input }).events[0];

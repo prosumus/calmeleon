@@ -337,14 +337,20 @@ test("keeps places and organisers with a UID, and uses what admins linked", asyn
     location: "Hall",
     locationDetails: { uid: "p1", shortName: "H", address: "Market 1" },
     organizer: { name: "Choir", address: null },
-    organizerDetails: { uid: "o1", shortName: null, email: "choir@example.org", phone: "123" },
+    organizerDetails: {
+      uid: "o1",
+      shortName: null,
+      email: "choir@example.org",
+      phone: "123",
+      url: null,
+    },
   };
   const a = await store(source, "a", details);
   await publish();
   const [place] = await database.feedPlaces.list();
   const [organizer] = await database.feedOrganizers.list();
   expect(place).toMatchObject({ uid: "p1", name: "Hall", address: "Market 1", placeId: null });
-  expect(organizer).toMatchObject({ uid: "o1", name: "Choir", phone: "123", unitId: null });
+  expect(organizer).toMatchObject({ uid: "o1", name: "Choir", phone: "123", unitLink: "created" });
   await publish();
   expect(await database.feedPlaces.list()).toEqual([place]);
 
@@ -352,8 +358,8 @@ test("keeps places and organisers with a UID, and uses what admins linked", asyn
     ...{ kind: "country", name: "Linked", parentId: null, aliases: [] },
     ...NO_ADDRESS,
   });
-  await database.feedPlaces.link(place!.id, country.id);
-  await database.feedOrganizers.link(organizer!.id, unitId);
+  await database.feedPlaces.link(place!.id, { placeId: country.id, placeLink: "decided" });
+  await database.feedOrganizers.link(organizer!.id, { unitId, unitLink: "decided" });
   await store(source, "a", {
     ...details,
     organizerDetails: { ...details.organizerDetails, phone: "456" },

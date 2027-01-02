@@ -13,7 +13,7 @@ const on = (startsOn: string): SourceEvent["time"] => ({
   startsOn,
   endsOn: Temporal.PlainDate.from(startsOn).add({ days: 1 }).toString(),
 });
-const details = { shortName: null, uid: null, email: null, phone: null };
+const details = { shortName: null, uid: null, email: null, phone: null, url: null };
 const placeDetails = { shortName: null, uid: null, address: null };
 
 test("keeps everything that is known about a place and its organisers", () => {
@@ -22,7 +22,14 @@ test("keeps everything that is known about a place and its organisers", () => {
     locationDetails: { shortName: "TH", uid: "p1", address: "Market 1" },
     position: { latitude: 50, longitude: 11, accuracy: "EXACT" },
     organizer: { name: "Music school", address: "mailto:music@example.org" },
-    organizerDetails: { ...details, shortName: "MS", uid: "o1", phone: "123" },
+    organizerDetails: {
+      ...details,
+      shortName: "MS",
+      uid: "o1",
+      phone: "123",
+      url: "https://example.org",
+    },
+    properties: { "X-ORGANIZER-ADDRESS": ["Weg 4\nOldtown"] },
     coOrganizers: [
       { name: "Choir", ...details, uid: "o2", email: "choir@example.org" },
       { name: "Without UID", ...details },
@@ -47,6 +54,8 @@ test("keeps everything that is known about a place and its organisers", () => {
         shortName: "MS",
         email: "music@example.org",
         phone: "123",
+        url: "https://example.org",
+        address: "Weg 4\nOldtown",
         latitude: null,
         longitude: null,
       },
@@ -56,6 +65,8 @@ test("keeps everything that is known about a place and its organisers", () => {
         shortName: null,
         email: "choir@example.org",
         phone: null,
+        url: null,
+        address: null,
         latitude: null,
         longitude: null,
       },

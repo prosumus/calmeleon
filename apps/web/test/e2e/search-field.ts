@@ -8,6 +8,7 @@ export async function searchAndChoose(field: Locator, typed: string, option: str
   const page = field.page();
   await field.click();
   // While the list is open, everything else is hidden from roles, also the field.
+  await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type(typed);
   await expect(page.getByRole("option")).toHaveText([option]);
   await page.keyboard.press("ArrowDown");

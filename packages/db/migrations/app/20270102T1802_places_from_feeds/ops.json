@@ -1,0 +1,1110 @@
+[
+  {
+    "id": "table.AddressQuery",
+    "label": "Create table \"AddressQuery\"",
+    "summary": "Creates table \"AddressQuery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "AddressQuery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"AddressQuery\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"AddressQuery\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"AddressQuery\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"AddressQuery\"",
+        "sql": "CREATE TABLE \"public\".\"AddressQuery\" (\n  \"answer\" jsonb,\n  \"answeredAt\" timestamptz(3),\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"query\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"AddressQuery\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"AddressQuery\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"AddressQuery\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.FeedOrganizer.address",
+    "label": "Add column \"address\" to \"FeedOrganizer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "address",
+        "table": "FeedOrganizer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"address\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "FeedOrganizer",
+          "address"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"address\" on \"FeedOrganizer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"address\"",
+        "sql": "ALTER TABLE \"public\".\"FeedOrganizer\" ADD COLUMN \"address\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"address\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "FeedOrganizer",
+          "address"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"address\" on \"FeedOrganizer\""
+        }
+      },
+      {
+        "description": "verify column \"address\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "FeedOrganizer",
+          "address",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.FeedOrganizer.placeId",
+    "label": "Add column \"placeId\" to \"FeedOrganizer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "placeId",
+        "table": "FeedOrganizer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"placeId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "FeedOrganizer",
+          "placeId"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"placeId\" on \"FeedOrganizer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"placeId\"",
+        "sql": "ALTER TABLE \"public\".\"FeedOrganizer\" ADD COLUMN \"placeId\" uuid"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"placeId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "FeedOrganizer",
+          "placeId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"placeId\" on \"FeedOrganizer\""
+        }
+      },
+      {
+        "description": "verify column \"placeId\" has type \"uuid\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "FeedOrganizer",
+          "placeId",
+          "uuid"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.FeedOrganizer.placeLink",
+    "label": "Add column \"placeLink\" to \"FeedOrganizer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "placeLink",
+        "table": "FeedOrganizer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"placeLink\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "FeedOrganizer",
+          "placeLink"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"placeLink\" on \"FeedOrganizer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"placeLink\"",
+        "sql": "ALTER TABLE \"public\".\"FeedOrganizer\" ADD COLUMN \"placeLink\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"placeLink\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "FeedOrganizer",
+          "placeLink"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"placeLink\" on \"FeedOrganizer\""
+        }
+      },
+      {
+        "description": "verify column \"placeLink\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "FeedOrganizer",
+          "placeLink",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.FeedOrganizer.unitLink",
+    "label": "Add column \"unitLink\" to \"FeedOrganizer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "unitLink",
+        "table": "FeedOrganizer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"unitLink\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "FeedOrganizer",
+          "unitLink"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"unitLink\" on \"FeedOrganizer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"unitLink\"",
+        "sql": "ALTER TABLE \"public\".\"FeedOrganizer\" ADD COLUMN \"unitLink\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"unitLink\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "FeedOrganizer",
+          "unitLink"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"unitLink\" on \"FeedOrganizer\""
+        }
+      },
+      {
+        "description": "verify column \"unitLink\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "FeedOrganizer",
+          "unitLink",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.FeedOrganizer.url",
+    "label": "Add column \"url\" to \"FeedOrganizer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "url",
+        "table": "FeedOrganizer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"url\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "FeedOrganizer",
+          "url"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"url\" on \"FeedOrganizer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"url\"",
+        "sql": "ALTER TABLE \"public\".\"FeedOrganizer\" ADD COLUMN \"url\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"url\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "FeedOrganizer",
+          "url"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"url\" on \"FeedOrganizer\""
+        }
+      },
+      {
+        "description": "verify column \"url\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "FeedOrganizer",
+          "url",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.FeedPlace.placeLink",
+    "label": "Add column \"placeLink\" to \"FeedPlace\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "placeLink",
+        "table": "FeedPlace"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"placeLink\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "FeedPlace",
+          "placeLink"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"placeLink\" on \"FeedPlace\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"placeLink\"",
+        "sql": "ALTER TABLE \"public\".\"FeedPlace\" ADD COLUMN \"placeLink\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"placeLink\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "FeedPlace",
+          "placeLink"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"placeLink\" on \"FeedPlace\""
+        }
+      },
+      {
+        "description": "verify column \"placeLink\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "FeedPlace",
+          "placeLink",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.OrgUnit.email",
+    "label": "Add column \"email\" to \"OrgUnit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "email",
+        "table": "OrgUnit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"email\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "email"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"email\" on \"OrgUnit\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"email\"",
+        "sql": "ALTER TABLE \"public\".\"OrgUnit\" ADD COLUMN \"email\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"email\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "email"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"email\" on \"OrgUnit\""
+        }
+      },
+      {
+        "description": "verify column \"email\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "email",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.OrgUnit.phone",
+    "label": "Add column \"phone\" to \"OrgUnit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "phone",
+        "table": "OrgUnit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"phone\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "phone"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"phone\" on \"OrgUnit\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"phone\"",
+        "sql": "ALTER TABLE \"public\".\"OrgUnit\" ADD COLUMN \"phone\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"phone\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "phone"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"phone\" on \"OrgUnit\""
+        }
+      },
+      {
+        "description": "verify column \"phone\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "phone",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.OrgUnit.website",
+    "label": "Add column \"website\" to \"OrgUnit\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "website",
+        "table": "OrgUnit"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"website\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "website"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"website\" on \"OrgUnit\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"website\"",
+        "sql": "ALTER TABLE \"public\".\"OrgUnit\" ADD COLUMN \"website\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"website\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "website"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"website\" on \"OrgUnit\""
+        }
+      },
+      {
+        "description": "verify column \"website\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "OrgUnit",
+          "website",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Place.email",
+    "label": "Add column \"email\" to \"Place\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "email",
+        "table": "Place"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"email\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Place",
+          "email"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"email\" on \"Place\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"email\"",
+        "sql": "ALTER TABLE \"public\".\"Place\" ADD COLUMN \"email\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"email\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Place",
+          "email"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"email\" on \"Place\""
+        }
+      },
+      {
+        "description": "verify column \"email\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Place",
+          "email",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Place.phone",
+    "label": "Add column \"phone\" to \"Place\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "phone",
+        "table": "Place"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"phone\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Place",
+          "phone"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"phone\" on \"Place\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"phone\"",
+        "sql": "ALTER TABLE \"public\".\"Place\" ADD COLUMN \"phone\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"phone\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Place",
+          "phone"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"phone\" on \"Place\""
+        }
+      },
+      {
+        "description": "verify column \"phone\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Place",
+          "phone",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Place.website",
+    "label": "Add column \"website\" to \"Place\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "website",
+        "table": "Place"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"website\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Place",
+          "website"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"website\" on \"Place\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"website\"",
+        "sql": "ALTER TABLE \"public\".\"Place\" ADD COLUMN \"website\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"website\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Place",
+          "website"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"website\" on \"Place\""
+        }
+      },
+      {
+        "description": "verify column \"website\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Place",
+          "website",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.AddressQuery.AddressQuery_query_key",
+    "label": "Add unique constraint on \"AddressQuery\" (query)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "AddressQuery_query_key",
+        "table": "AddressQuery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"AddressQuery_query_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "AddressQuery_query_key",
+          "public",
+          "\"public\".\"AddressQuery\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"AddressQuery_query_key\" on \"AddressQuery\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"AddressQuery_query_key\"",
+        "sql": "ALTER TABLE \"public\".\"AddressQuery\" ADD CONSTRAINT \"AddressQuery_query_key\" UNIQUE (\"query\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"AddressQuery_query_key\" exists on (query)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "AddressQuery_query_key",
+          "public",
+          "\"public\".\"AddressQuery\"",
+          "u",
+          "[\"query\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.FeedOrganizer.FeedOrganizer_placeLink_check_70d65784",
+    "label": "Add check constraint \"FeedOrganizer_placeLink_check_70d65784\" on \"FeedOrganizer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "FeedOrganizer_placeLink_check_70d65784",
+        "table": "FeedOrganizer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"FeedOrganizer_placeLink_check_70d65784\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "FeedOrganizer_placeLink_check_70d65784",
+          "public",
+          "\"public\".\"FeedOrganizer\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"FeedOrganizer_placeLink_check_70d65784\" on \"FeedOrganizer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"FeedOrganizer_placeLink_check_70d65784\"",
+        "sql": "ALTER TABLE \"public\".\"FeedOrganizer\" ADD CONSTRAINT \"FeedOrganizer_placeLink_check_70d65784\" CHECK (\"placeLink\" IN ('matched', 'created', 'decided'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"FeedOrganizer_placeLink_check_70d65784\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "FeedOrganizer_placeLink_check_70d65784",
+          "public",
+          "\"public\".\"FeedOrganizer\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.FeedOrganizer.FeedOrganizer_unitLink_check_f7d97e44",
+    "label": "Add check constraint \"FeedOrganizer_unitLink_check_f7d97e44\" on \"FeedOrganizer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "FeedOrganizer_unitLink_check_f7d97e44",
+        "table": "FeedOrganizer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"FeedOrganizer_unitLink_check_f7d97e44\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "FeedOrganizer_unitLink_check_f7d97e44",
+          "public",
+          "\"public\".\"FeedOrganizer\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"FeedOrganizer_unitLink_check_f7d97e44\" on \"FeedOrganizer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"FeedOrganizer_unitLink_check_f7d97e44\"",
+        "sql": "ALTER TABLE \"public\".\"FeedOrganizer\" ADD CONSTRAINT \"FeedOrganizer_unitLink_check_f7d97e44\" CHECK (\"unitLink\" IN ('matched', 'created', 'decided'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"FeedOrganizer_unitLink_check_f7d97e44\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "FeedOrganizer_unitLink_check_f7d97e44",
+          "public",
+          "\"public\".\"FeedOrganizer\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.FeedPlace.FeedPlace_placeLink_check_70d65784",
+    "label": "Add check constraint \"FeedPlace_placeLink_check_70d65784\" on \"FeedPlace\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "FeedPlace_placeLink_check_70d65784",
+        "table": "FeedPlace"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"FeedPlace_placeLink_check_70d65784\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "FeedPlace_placeLink_check_70d65784",
+          "public",
+          "\"public\".\"FeedPlace\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"FeedPlace_placeLink_check_70d65784\" on \"FeedPlace\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"FeedPlace_placeLink_check_70d65784\"",
+        "sql": "ALTER TABLE \"public\".\"FeedPlace\" ADD CONSTRAINT \"FeedPlace_placeLink_check_70d65784\" CHECK (\"placeLink\" IN ('matched', 'created', 'decided'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"FeedPlace_placeLink_check_70d65784\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "FeedPlace_placeLink_check_70d65784",
+          "public",
+          "\"public\".\"FeedPlace\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.AddressQuery.AddressQuery_answeredAt_idx_6ba8226f",
+    "label": "Create index \"AddressQuery_answeredAt_idx_6ba8226f\" on \"AddressQuery\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "AddressQuery_answeredAt_idx_6ba8226f",
+        "table": "AddressQuery"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"AddressQuery_answeredAt_idx_6ba8226f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"AddressQuery_answeredAt_idx_6ba8226f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"AddressQuery_answeredAt_idx_6ba8226f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"AddressQuery_answeredAt_idx_6ba8226f\"",
+        "sql": "CREATE INDEX \"AddressQuery_answeredAt_idx_6ba8226f\" ON \"public\".\"AddressQuery\" (\"answeredAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"AddressQuery_answeredAt_idx_6ba8226f\" exists on \"AddressQuery\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"AddressQuery_answeredAt_idx_6ba8226f\"",
+          "i",
+          "I",
+          "\"public\".\"AddressQuery\"",
+          "btree",
+          "[\"answeredAt\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.FeedOrganizer.FeedOrganizer_placeId_idx_918e92e1",
+    "label": "Create index \"FeedOrganizer_placeId_idx_918e92e1\" on \"FeedOrganizer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "FeedOrganizer_placeId_idx_918e92e1",
+        "table": "FeedOrganizer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"FeedOrganizer_placeId_idx_918e92e1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"FeedOrganizer_placeId_idx_918e92e1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"FeedOrganizer_placeId_idx_918e92e1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"FeedOrganizer_placeId_idx_918e92e1\"",
+        "sql": "CREATE INDEX \"FeedOrganizer_placeId_idx_918e92e1\" ON \"public\".\"FeedOrganizer\" (\"placeId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"FeedOrganizer_placeId_idx_918e92e1\" exists on \"FeedOrganizer\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"FeedOrganizer_placeId_idx_918e92e1\"",
+          "i",
+          "I",
+          "\"public\".\"FeedOrganizer\"",
+          "btree",
+          "[\"placeId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.FeedOrganizer.FeedOrganizer_placeId_fkey",
+    "label": "Add foreign key \"FeedOrganizer_placeId_fkey\" on \"FeedOrganizer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "FeedOrganizer_placeId_fkey",
+        "table": "FeedOrganizer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"FeedOrganizer_placeId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "FeedOrganizer_placeId_fkey",
+          "public",
+          "\"public\".\"FeedOrganizer\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"FeedOrganizer_placeId_fkey\" on \"FeedOrganizer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"FeedOrganizer_placeId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"FeedOrganizer\"\nADD CONSTRAINT \"FeedOrganizer_placeId_fkey\"\nFOREIGN KEY (\"placeId\")\nREFERENCES \"public\".\"Place\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"FeedOrganizer_placeId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "FeedOrganizer_placeId_fkey",
+          "public",
+          "\"public\".\"FeedOrganizer\"",
+          "f",
+          "[\"placeId\"]",
+          "\"public\".\"Place\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  }
+]

@@ -1,10 +1,11 @@
 import { DEFAULT_TIME_ZONE } from "@calmeleon/core";
-import { openDatabase, queueEmbedding, queuePublish } from "@calmeleon/db";
+import { openDatabase, queueEmbedding, queueFeedAddresses, queuePublish } from "@calmeleon/db";
 import { PgBoss } from "pg-boss";
 import type { Logger } from "pino";
 
 import { type ModelLocation, startEmbeddingJobs } from "./embeddings/embedding-jobs.ts";
 import { createFeedFetcher, type FetchFeed } from "./feed/fetch-feed.ts";
+import { startFeedAddressJobs } from "./geocoding/feed-address-jobs.ts";
 import { startGeocodeJobs } from "./geocoding/geocode-jobs.ts";
 import { createGeocoder, type GeocoderOptions } from "./geocoding/geocoder.ts";
 import { createMetrics, type Metrics } from "./metrics.ts";
@@ -76,10 +77,18 @@ export async function startWorker({
       signal: stopping.signal,
       ...(pollingIntervalSeconds !== undefined && { pollingIntervalSeconds }),
     };
+    const geocode = geocoding && createGeocoder({ ...geocoding, logger });
     if (model) await startEmbeddingJobs({ ...shared, model });
+    if (geocode) {
+      await startGeocodeJobs({ ...shared, geocode });
+      await startFeedAddressJobs({ ...shared, geocode, onAnswered: () => queuePublish(boss) });
+    }
     await startPublishJobs({
       ...shared,
-      ...(model && { onPublished: () => queueEmbedding(boss) }),
+      onPublished: async () => {
+        if (model) await queueEmbedding(boss);
+        if (geocode) await queueFeedAddresses(boss);
+      },
     });
     await startSyncJobs({
       ...shared,
@@ -91,9 +100,6 @@ export async function startWorker({
       onChange: () => queuePublish(boss),
     });
     await startFeedTestJobs({ ...shared, fetchFeed });
-    if (geocoding) {
-      await startGeocodeJobs({ ...shared, geocode: createGeocoder({ ...geocoding, logger }) });
-    }
     await startOccurrenceJobs(shared);
   } catch (error) {
     await stop();

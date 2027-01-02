@@ -134,7 +134,7 @@ describe("file", () => {
 });
 
 describe("further fields", () => {
-  const nobody = { name: null, shortName: null, uid: null, email: null, phone: null };
+  const nobody = { name: null, shortName: null, uid: null, email: null, phone: null, url: null };
 
   test("reads what is known about the organiser, the place and the position", () => {
     expect(
@@ -144,6 +144,7 @@ describe("further fields", () => {
         "X-ORGANIZER-UID:org-1",
         "X-ORGANIZER-EMAIL:mailto:info@example.org",
         "X-ORGANIZER-PHONE;VALUE=URI:tel:+49 30 123",
+        "X-ORGANIZER-URL;VALUE=URI:https://example.org/a,b?c=d;e",
         "X-LOCATION-SHORT:RH",
         "x-location-uid:place-1",
         "X-LOCATION-ADDRESS:Hauptstr. 1\\, 12345 Musterstadt\\nHinterhaus \\\\ Tor",
@@ -157,6 +158,7 @@ describe("further fields", () => {
         uid: "org-1",
         email: "info@example.org",
         phone: "+49 30 123",
+        url: "https://example.org/a,b?c=d;e",
       },
       locationDetails: {
         shortName: "RH",
@@ -169,7 +171,7 @@ describe("further fields", () => {
   });
 
   const a = { ...nobody, name: "A", uid: "1", email: "a@example.org" };
-  const b = { ...nobody, name: "B", uid: "2", phone: "5" };
+  const b = { ...nobody, name: "B", uid: "2", phone: "5", url: "https://b.example.org" };
   test.each([
     [
       "details behind each name",
@@ -180,6 +182,7 @@ describe("further fields", () => {
         "X-CO-ORGANIZER:B",
         "X-CO-ORGANIZER-PHONE:5",
         "X-CO-ORGANIZER-UID:2",
+        "X-CO-ORGANIZER-URL:https://b.example.org",
       ],
       [a, b],
     ],

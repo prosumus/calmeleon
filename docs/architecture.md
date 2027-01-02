@@ -122,8 +122,17 @@ flowchart LR
 
 - A UID means the same in all sources. If sources differ, each value comes from the source with the highest priority that has one, and then from the latest event.
 - Every run updates the records. They stay when no event names them any more. What has no UID gets no record.
-- They are separate from managed places and organisations, so a feed can neither change those nor create rights. An admin links a record once, under "Orte" or "Organisationen"; then all events with this UID get the linked place or organisation. The link to a place decides before the text of the location. The link of the main organiser decides after the rules and before the default unit of the source.
 - Only admins see them, because e-mail addresses and phone numbers are personal data.
+- The link to a place decides before the text of the location. The link of the main organiser to its organisation decides after the rules and before the default unit of the source.
+
+**Places and organisations from feeds.** Then `createFromFeeds` in `packages/pipeline` gives each record that has none a managed place or an organisation. The decisions are pure functions in `packages/core/src/feed-records/`: `createPlacePlanner` and `planUnit`.
+
+- **Places** get a country, a town and a building. The town comes from the postcode and the name behind it, or is one that already exists. The country is named in the address, or is that of a town that already exists. A missing country or town is made as well.
+- **An existing place** is linked if its name matches in the same town and its address does not contradict. An organiser is linked to any place with its address.
+- **Organisers** become organisations at the top of the tree, where nobody has inherited rights. The only organisation with the same name is linked instead. Co-organisers are treated alike, but do not decide to whom an event belongs. The place of an organiser comes from `X-ORGANIZER-ADDRESS`, or from `GEO` if its accuracy is `ORGANIZER`. Its events do not get this place.
+- **Nothing is guessed.** What is not certain stays open and is listed first in the administration. If the installation has a key for Google, `AddressQuery` keeps what the worker shall look up (`apps/worker/src/geocoding/feed-address-jobs.ts`): each address once, at most 200 a day, and only if the feed gives a complete address or coordinates. The answer counts if it is unambiguous and in the town that the feed names.
+- **People have the last word.** `placeLink` and `unitLink` say how a record came to its link. Once one is set, the pipeline leaves it alone, so a place or an organisation that somebody deleted does not come back. Edited places and organisations stay as they are; only e-mail, phone and website follow the feed until somebody changes them.
+- **Only public events** create something, because everybody can see places and organisations. E-mail, phone and website are only shown in the administration.
 
 **Places.** After the rules, `createPlaceFinder` in `packages/core/src/places/find-place.ts` looks for a managed place in the text that an event has as its `location`:
 
@@ -227,7 +236,7 @@ Feeds often break the standard. What happens then:
 
 **Event type.** `SourceEvent` in `packages/core` is the form in which events pass from the parser to storage, rules and matching. All its values are plain JSON.
 
-**Further fields.** `readFurtherFields` in `packages/core/src/ics/` reads what some feeds say beyond the standard: short name, UID, e-mail and phone of the organiser and the co-organisers, short name, UID and address of the place, and `GEO` with its accuracy. [Rules](rules.md#further-fields-of-a-feed) lists the properties. All other properties are kept as texts in `properties`, so that a rule can name any of them, except participants, files and dates. None of this is public except exact coordinates: an event without a managed place keeps them in `latitude` and `longitude`, for the map. That leaves out `CITY` and `ORGANIZER`, which are not where the event is, and events whose place a rule or an editor changed.
+**Further fields.** `readFurtherFields` in `packages/core/src/ics/` reads what some feeds say beyond the standard: short name, UID, e-mail, phone and web address of the organiser and the co-organisers, short name, UID and address of the place, and `GEO` with its accuracy. [Rules](rules.md#further-fields-of-a-feed) lists the properties. All other properties are kept as texts in `properties`, so that a rule can name any of them, except participants, files and dates. None of this is public except exact coordinates: an event without a managed place keeps them in `latitude` and `longitude`, for the map. That leaves out `CITY` and `ORGANIZER`, which are not where the event is, and events whose place a rule or an editor changed.
 
 ICS has no way to say which properties belong to the same co-organiser. Two orders are understood: each `X-CO-ORGANIZER` followed by its details, or all names and then as many of each detail. If a detail could belong to several co-organisers, it is left out.
 
@@ -239,11 +248,12 @@ ICS has no way to say which properties belong to the same co-organiser. Two orde
 
 | Model | Purpose | Key fields |
 |---|---|---|
-| `OrgUnit` | Organisation or sub-unit | `slug`, `name`, `parentId`, `address`, `latitude`, `longitude`, `mapUrl`, `coordinatesFromGoogle`, `googlePlaceId` |
-| `Place` | Country, city, building or a part of one | `kind`, `name`, `parentId` (unique together with the name), `aliases`, `address`, `latitude`, `longitude`, `mapUrl`, `coordinatesFromGoogle`, `googlePlaceId` |
+| `OrgUnit` | Organisation or sub-unit | `slug`, `name`, `parentId`, `address`, `latitude`, `longitude`, `mapUrl`, `coordinatesFromGoogle`, `googlePlaceId`, `email`, `phone`, `website` |
+| `Place` | Country, city, building or a part of one | `kind`, `name`, `parentId` (unique together with the name), `aliases`, `address`, `latitude`, `longitude`, `mapUrl`, `coordinatesFromGoogle`, `googlePlaceId`, `email`, `phone`, `website` |
 | `PlaceDecision` | What an admin decided about a text for the place | `text` (unique, as `locationKey` makes it), `original`, `placeId` (empty: no place), `decidedBy` |
-| `FeedPlace` | A place that feeds name by a UID | `uid` (unique), `name`, `shortName`, `address`, `latitude`, `longitude`, `accuracy`, `placeId` (the linked place) |
-| `FeedOrganizer` | An organiser that feeds name by a UID | `uid` (unique), `name`, `shortName`, `email`, `phone`, `latitude`, `longitude`, `unitId` (the linked organisation) |
+| `FeedPlace` | A place that feeds name by a UID | `uid` (unique), `name`, `shortName`, `address`, `latitude`, `longitude`, `accuracy`, `placeId` (its managed place), `placeLink` (`matched`, `created` or `decided` by an admin) |
+| `FeedOrganizer` | An organiser that feeds name by a UID | `uid` (unique), `name`, `shortName`, `email`, `phone`, `url`, `address`, `latitude`, `longitude`, `unitId` and `unitLink` (its organisation), `placeId` and `placeLink` (where it is) |
+| `AddressQuery` | An address or a position from a feed to look up | `query` (unique), `answeredAt`, `answer` (empty: nothing certain) |
 | `Source` | One ICS link | `slug`, `ownerUnitId`, `url`, `enabled`, `intervalMinutes`, `priority`, `defaultUnitId`, `defaultPlaceId`, `timeZone`, `etag`, `lastModified`, `readerVersion`, `publishPermission` |
 | `SyncRun` | Log of one sync | `sourceId`, `outcome`, counts, `error` |
 | `SourceEvent` | Event as delivered | `sourceId` + `uid` + `recurrenceId` (unique), `raw`, `data`, `contentHash`, `removedAt`, `eventId` |
@@ -266,7 +276,7 @@ All models are defined in [`contract.prisma`](../packages/db/prisma/contract.pri
 - **Names in rules.** A unit's `slug` is unique below its parent, so a unit is named by its path, such as `example-org/music`. A source's `slug` is unique.
 - **Places** form one tree that all units share. `packages/core/src/places/place-tree.ts` decides which kind can be below which: a country is at the top, a city below it, a building in a city or area, and floors, rooms and areas in a building in any depth. Floors are optional. Only buildings and areas have an address, coordinates and a link to Google Maps of their own; what is inside takes them over.
 - **Addresses of organisations** have the same four fields as those of places, but are texts of their own and no places: no event gets one as its place. A unit without coordinates has those of the unit above it. `nearestPosition` in `packages/core/src/places/address.ts` finds the coordinates for both.
-- **Looking up addresses.** The website queues a job and waits for the answer, as for testing a link, because only the worker may reach the internet and has the key. `createGeocoder` in `apps/worker/src/geocoding/` asks the Google Geocoding API. It removes the coordinates unless the installation [keeps them](installation.md#looking-up-addresses). Nothing is stored before the editor saves the form. `coordinatesFromGoogle` and `googlePlaceId` record the origin; `withOrigin` resets them when somebody enters others.
+- **Looking up addresses.** The website queues a job and waits for the answer, as for testing a link, because only the worker may reach the internet and has the key. `createGeocoder` in `apps/worker/src/geocoding/` asks the Google Geocoding API. It removes the coordinates unless the installation [keeps them](installation.md#looking-up-addresses). Nothing is stored before the editor saves the form. The worker itself also looks up [places and organisers of feeds](#sync-pipeline). `coordinatesFromGoogle` and `googlePlaceId` record the origin; `withOrigin` resets them when somebody enters others.
 - **Rule sets.** A version is never changed after it is saved. Activating one archives the version before it, and the database allows only one active version.
 - **Source events** keep the delivered `VEVENT` in `raw` and the parsed fields as JSON in `data`. `recurrenceId` is an empty text instead of `NULL` for the event itself, because a unique key treats two `NULL` values as different.
 - **Times of published events.** `startsAt` and `endsAt` are always set, so one column sorts and filters all events. For an all-day event `startsOn` and `endsOn` (exclusive) hold the real dates, and the instants are only midnight in `timeZone`.

@@ -42,13 +42,17 @@ export function toRow({ sourceId, event, contentHash }: DeliveredEvent) {
 }
 
 export function fromRow({ uid, recurrenceId, raw, data, ...stored }: Row): StoredSourceEvent {
+  // Written by toRow, so the shape is known. Rows from before a field existed do not have it.
+  const known = data as unknown as Omit<SourceEvent, "uid" | "recurrenceId" | "raw">;
+  const { organizerDetails, coOrganizers } = { ...NO_FURTHER_FIELDS, ...known };
+  const noDetails = NO_FURTHER_FIELDS.organizerDetails;
   return {
     ...stored,
     event: {
-      // Rows from before these fields existed do not have them.
       ...NO_FURTHER_FIELDS,
-      // Written by toRow, so the shape is known.
-      ...(data as unknown as Omit<SourceEvent, "uid" | "recurrenceId" | "raw">),
+      ...known,
+      organizerDetails: { ...noDetails, ...organizerDetails },
+      coOrganizers: coOrganizers.map((each) => ({ ...noDetails, ...each })),
       uid,
       recurrenceId: recurrenceId === NO_RECURRENCE_ID ? null : recurrenceId,
       raw,

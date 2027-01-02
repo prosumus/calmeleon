@@ -24,6 +24,8 @@ export interface OrganizerDetails {
   uid: string | null;
   email: string | null;
   phone: string | null;
+  /** As delivered. Only `http` and `https` may become a link. */
+  url: string | null;
 }
 
 export interface CoOrganizer extends OrganizerDetails {
@@ -46,7 +48,7 @@ export interface EventPosition extends Position {
 
 /** Of an event whose feed has only standard properties. */
 export const NO_FURTHER_FIELDS: FurtherFields = {
-  organizerDetails: { shortName: null, uid: null, email: null, phone: null },
+  organizerDetails: { shortName: null, uid: null, email: null, phone: null, url: null },
   coOrganizers: [],
   locationDetails: { shortName: null, uid: null, address: null },
   position: null,

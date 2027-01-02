@@ -17,7 +17,10 @@ test("an admin links an organiser from a feed to an organisation", async ({ page
     "Musik",
     "Stadt › Musikschule",
   );
-  await page.getByRole("button", { name: "Verknüpfen" }).click();
+  const organisation = page
+    .locator("form")
+    .filter({ has: page.getByRole("combobox", { name: "Organisation" }) });
+  await organisation.getByRole("button", { name: "Verknüpfen" }).click();
   await expect(page.getByText("Veranstalter aus einer Quelle verknüpft").first()).toBeVisible();
   await page.getByRole("button", { name: "Verknüpfung aufheben" }).click();
   await expect(page.getByRole("button", { name: "Verknüpfung aufheben" })).toHaveCount(0);

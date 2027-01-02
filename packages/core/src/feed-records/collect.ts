@@ -20,6 +20,10 @@ export interface FeedOrganizerData {
   shortName: string | null;
   email: string | null;
   phone: string | null;
+  /** As delivered. */
+  url: string | null;
+  /** `X-ORGANIZER-ADDRESS`, which only few feeds have. */
+  address: string | null;
   latitude: number | null;
   longitude: number | null;
 }
@@ -63,7 +67,8 @@ export function collectFeedRecords(
     );
 
   for (const { event } of sorted) {
-    const { organizer, organizerDetails, coOrganizers, locationDetails, position } = event;
+    const { organizer, organizerDetails, coOrganizers, locationDetails, position, properties } =
+      event;
     const isOfOrganizer = position?.accuracy === "ORGANIZER";
     add(places, locationDetails.uid, {
       name: event.location,
@@ -78,10 +83,12 @@ export function collectFeedRecords(
       shortName: organizerDetails.shortName,
       email: organizerDetails.email ?? (address?.includes("@") ? address : null),
       phone: organizerDetails.phone,
+      url: organizerDetails.url,
+      address: properties["X-ORGANIZER-ADDRESS"]?.join("\n") ?? null,
       ...coordinates(isOfOrganizer ? position : null),
     });
     for (const { uid, ...details } of coOrganizers) {
-      add(organizers, uid, { ...details, ...coordinates(null) });
+      add(organizers, uid, { ...details, address: null, ...coordinates(null) });
     }
   }
   return { places: inOrder(places), organizers: inOrder(organizers) };

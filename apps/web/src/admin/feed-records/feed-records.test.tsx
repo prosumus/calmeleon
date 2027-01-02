@@ -25,6 +25,8 @@ const organizer: FeedOrganizerData = {
   shortName: "MS",
   email: "ms@example.org",
   phone: "123",
+  url: "https://example.org/ms",
+  address: null,
   latitude: null,
   longitude: null,
 };
@@ -60,10 +62,37 @@ test("the page shows everything that is known, and a suggestion", () => {
   expect(open).not.toContain(texts.unlink);
 
   const linked = renderHtml(
-    <RecordPage kind="organizer" {...common} data={organizer} targetId="hall" suggestion={null} />,
+    <RecordPage
+      kind="organizer"
+      {...common}
+      data={organizer}
+      targetId="hall"
+      suggestion={null}
+      place={{ targetId: null, targets: [], suggestion: null }}
+    />,
   );
-  for (const text of ["MS", "ms@example.org", "123", "o1", texts.unlink]) {
+  for (const text of [
+    "MS",
+    "ms@example.org",
+    "123",
+    "o1",
+    texts.unlink,
+    texts.organizerPlace.link,
+  ]) {
     expect(linked).toContain(text);
   }
-  expect(linked).not.toContain(texts.fields.address);
+  expect(linked).toContain('href="https://example.org/ms"');
+  expect(linked).not.toContain(`>${texts.fields.address}<`);
+
+  const hostile = renderHtml(
+    <RecordPage
+      kind="organizer"
+      {...common}
+      data={{ ...organizer, url: "javascript:alert(1)" }}
+      targetId={null}
+      suggestion={null}
+    />,
+  );
+  expect(hostile).toContain("javascript:alert(1)");
+  expect(hostile).not.toContain('href="javascript');
 });

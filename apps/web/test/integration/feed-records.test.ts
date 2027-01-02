@@ -18,6 +18,7 @@ import {
   getFeedOrganizer,
   getFeedPlace,
   linkFeedOrganizer,
+  linkFeedOrganizerPlace,
   linkFeedPlace,
   listFeedOrganizers,
   listFeedPlaces,
@@ -61,13 +62,14 @@ test("admins link what feeds name by a UID, and the events follow", async () => 
     event: testEvent("Concert", "2027-04-01", {
       location: "Big stage",
       locationDetails: { uid: "p1", shortName: "Hall", address: "Market 1" },
-      organizer: { name: "choir ", address: null },
+      organizer: { name: "Choir?", address: null },
       organizerDetails: { ...NO_FURTHER_FIELDS.organizerDetails, uid: "o1", phone: "123" },
     }),
   });
   await publishEvents(db, now);
   const published = async () => (await db.events.listAll())[0];
-  expect(await published()).toMatchObject({ placeId: null, unitId: null });
+  // Without a town and a country no place is made, but the organiser is the only unit of its name.
+  expect(await published()).toMatchObject({ placeId: null, unitId: unit.id });
   expect((await listPlaceTexts(db, admin, now, 10)).openCount).toBe(1);
 
   const [feedPlace] = await listFeedPlaces(db, admin);
@@ -79,7 +81,8 @@ test("admins link what feeds name by a UID, and the events follow", async () => 
   });
   expect(await getFeedOrganizer(db, admin, organizer!.id)).toMatchObject({
     data: { uid: "o1", phone: "123" },
-    suggestion: unit.id,
+    targetId: unit.id,
+    place: { targetId: null, suggestion: null },
   });
 
   await linkFeedPlace(db, admin, { id: feedPlace!.id, targetId: hall.id }, now);
@@ -93,19 +96,28 @@ test("admins link what feeds name by a UID, and the events follow", async () => 
   expect(await published()).toMatchObject({ placeId: null, unitId: null });
   const changes = (await listChanges(db, admin)).map(({ entry, target }) => [entry.action, target]);
   expect(changes).toEqual([
-    ["feed-organizer.unlinked", "choir "],
+    ["feed-organizer.unlinked", "Choir?"],
     ["feed-place.unlinked", "Big stage"],
-    ["feed-organizer.linked", "choir "],
+    ["feed-organizer.linked", "Choir?"],
     ["feed-place.linked", "Big stage"],
   ]);
   expect((await getFeedPlace(db, admin, feedPlace!.id))?.changes).toHaveLength(2);
 
+  await publishEvents(db, now);
+  expect(await published()).toMatchObject({ placeId: null, unitId: null });
+  await linkFeedOrganizerPlace(db, admin, { id: organizer!.id, targetId: hall.id });
+  expect(await published()).toMatchObject({ placeId: null });
+  expect((await getFeedOrganizer(db, admin, organizer!.id))?.place?.targetId).toBe(hall.id);
+  await linkFeedOrganizerPlace(db, admin, { id: organizer!.id, targetId: null });
+
   const gone = { id: feedPlace!.id, targetId: randomUUID() };
   await expect(linkFeedPlace(db, admin, gone, now)).rejects.toThrow(NotFoundError);
   await expect(linkFeedOrganizer(db, admin, gone, now)).rejects.toThrow(NotFoundError);
+  await expect(linkFeedOrganizerPlace(db, admin, gone)).rejects.toThrow(NotFoundError);
   const unknown = { id: randomUUID(), targetId: null };
   await expect(linkFeedPlace(db, admin, unknown, now)).rejects.toThrow(NotFoundError);
   await expect(linkFeedOrganizer(db, admin, unknown, now)).rejects.toThrow(NotFoundError);
+  await expect(linkFeedOrganizerPlace(db, admin, unknown)).rejects.toThrow(NotFoundError);
   expect(await getFeedPlace(db, admin, unknown.id)).toBeNull();
   expect(await getFeedOrganizer(db, admin, unknown.id)).toBeNull();
 });
@@ -121,6 +133,7 @@ test("editors see and change nothing of it", async () => {
     getFeedOrganizer(db, editor, link.id),
     linkFeedPlace(db, editor, link, now),
     linkFeedOrganizer(db, editor, link, now),
+    linkFeedOrganizerPlace(db, editor, link),
   ]) {
     await expect(attempt).rejects.toThrow(AccessDeniedError);
   }

@@ -1,10 +1,14 @@
 import type { FeedOrganizerData, FeedPlaceData } from "@calmeleon/core";
+import { Link } from "@heroui/react";
+import { toWebAddress } from "@calmeleon/db";
 import { useFormatter, useTranslations } from "next-intl";
 
 import type messages from "../../../messages/de.json";
 import { PageHeader } from "../../components/page-header.tsx";
 import { PlaceField } from "../../components/place-field.tsx";
 import {
+  type FeedLinkChoice,
+  type FeedLinkKind,
   type FeedRecordDetails,
   type FeedRecordKind,
   recordName,
@@ -30,6 +34,7 @@ export function RecordPage({
   targetId,
   targets,
   suggestion,
+  place,
   changes,
 }: RecordPageProps) {
   const t = useTranslations("admin.feedRecords");
@@ -43,11 +48,11 @@ export function RecordPage({
     ["address", "address" in data ? data.address : null],
     ["email", "email" in data ? data.email : null],
     ["phone", "phone" in data ? data.phone : null],
+    ["url", "url" in data ? data.url : null],
     ["position", position && accuracy ? `${position} (${accuracy})` : position],
     ["uid", uid],
     ["updatedAt", format.dateTime(updatedAt, "dateTime")],
   ];
-  const isSuggested = targetId === null && suggestion !== null;
   return (
     <>
       <PageHeader title={recordName(data)} description={t(`${kind}.one`)} />
@@ -59,39 +64,63 @@ export function RecordPage({
                 value !== null && (
                   <div key={key} className="contents">
                     <dt className="text-muted">{t(`fields.${key}`)}</dt>
-                    <dd className="min-w-0 break-words whitespace-pre-line">{value}</dd>
+                    <dd className="min-w-0 break-words whitespace-pre-line">
+                      {key === "url" && toWebAddress(value) ? (
+                        <Link href={value} rel="noreferrer">
+                          {value}
+                        </Link>
+                      ) : (
+                        value
+                      )}
+                    </dd>
                   </div>
                 ),
             )}
           </dl>
         </Section>
-        <Section title={t(`${kind}.link`)}>
-          <p>{t(`${kind}.linkDescription`)}</p>
-          <EditForm
-            // After a change the field has to start anew.
-            key={targetId}
-            action={linkFeedRecordAction}
-            values={{ kind, id }}
-            submit={t("submit")}
-          >
-            <PlaceField
-              label={isSuggested ? t(`${kind}.suggestion`) : t(`${kind}.target`)}
-              name="targetId"
-              isRequired
-              places={targets}
-              defaultValue={targetId ?? suggestion ?? ""}
-            />
-          </EditForm>
-          {targetId !== null && (
-            <ActionForm
-              action={linkFeedRecordAction}
-              values={{ kind, id, targetId: "" }}
-              submit={t("unlink")}
-            />
-          )}
-        </Section>
+        <LinkSection kind={kind} id={id} {...{ targetId, targets, suggestion }} />
+        {place && <LinkSection kind="organizerPlace" id={id} {...place} />}
         <ChangeSection changes={changes} />
       </div>
     </>
+  );
+}
+
+interface LinkSectionProps extends FeedLinkChoice {
+  kind: FeedLinkKind;
+  /** ID of the record. */
+  id: string;
+}
+
+/** The choice what a record is linked to. */
+function LinkSection({ kind, id, targetId, targets, suggestion }: LinkSectionProps) {
+  const t = useTranslations("admin.feedRecords");
+  const isSuggested = targetId === null && suggestion !== null;
+  return (
+    <Section title={t(`${kind}.link`)}>
+      <p>{t(`${kind}.linkDescription`)}</p>
+      <EditForm
+        // After a change the field has to start anew.
+        key={targetId}
+        action={linkFeedRecordAction}
+        values={{ kind, id }}
+        submit={t("submit")}
+      >
+        <PlaceField
+          label={isSuggested ? t(`${kind}.suggestion`) : t(`${kind}.target`)}
+          name="targetId"
+          isRequired
+          places={targets}
+          defaultValue={targetId ?? suggestion ?? ""}
+        />
+      </EditForm>
+      {targetId !== null && (
+        <ActionForm
+          action={linkFeedRecordAction}
+          values={{ kind, id, targetId: "" }}
+          submit={t("unlink")}
+        />
+      )}
+    </Section>
   );
 }

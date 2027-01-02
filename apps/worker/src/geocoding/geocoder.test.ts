@@ -22,15 +22,18 @@ beforeAll(async () => {
 });
 afterAll(() => server.close());
 
-const ask = (body: unknown, options: Partial<GeocoderOptions> = {}, status = 200) => {
+const ask = (
+  body: unknown,
+  options: Partial<GeocoderOptions> = {},
+  status = 200,
+  query = "Markt 1, Oldtown",
+) => {
   answer = { status, body: typeof body === "string" ? body : JSON.stringify(body) };
   logged = "";
   const logger = pino({}, { write: (line: string) => void (logged += line) });
   const { port } = server.address() as AddressInfo;
   const endpoint = `http://127.0.0.1:${port}/`;
-  return createGeocoder({ apiKey, keepCoordinates: true, logger, endpoint, ...options })(
-    "Markt 1, Oldtown",
-  );
+  return createGeocoder({ apiKey, keepCoordinates: true, logger, endpoint, ...options })(query);
 };
 const result = {
   formatted_address: "Markt 1, 12345 Oldtown, Land",
@@ -39,6 +42,7 @@ const result = {
     { long_name: "1", types: ["street_number"] },
     { long_name: "Markt", types: ["route"] },
     { long_name: "Oldtown", types: ["locality", "political"] },
+    { long_name: "Deutschland", short_name: "DE", types: ["country", "political"] },
   ],
   geometry: { location: { lat: 50.5, lng: 11.25 }, location_type: "ROOFTOP" },
 };
@@ -52,6 +56,8 @@ test("an address is found with street, coordinates and map", async () => {
       {
         label: "Markt 1, 12345 Oldtown, Land",
         street: "Markt 1",
+        city: "Oldtown",
+        country: "DE",
         position: { latitude: 50.5, longitude: 11.25 },
         googlePlaceId: "ChIJ-1",
         mapUrl,
@@ -65,6 +71,14 @@ test("an address is found with street, coordinates and map", async () => {
     region: "de",
     key: apiKey,
   });
+});
+
+test("coordinates are asked for as such, and a town can be missing", async () => {
+  const nowhere = { ...result, address_components: [] };
+  const answer = await ask({ status: "OK", results: [nowhere] }, {}, 200, "50.5,-11.25");
+  expect(answer).toMatchObject({ found: [{ street: null, city: null, country: null }] });
+  expect(asked.searchParams.get("latlng")).toBe("50.5,-11.25");
+  expect(asked.searchParams.has("address")).toBe(false);
 });
 
 test("the coordinates do not leave the worker if they may not be kept", async () => {
