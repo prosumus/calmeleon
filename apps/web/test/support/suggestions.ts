@@ -1,4 +1,4 @@
-import type { SourceEvent } from "@calmeleon/core";
+import { NO_FURTHER_FIELDS, type SourceEvent } from "@calmeleon/core";
 import type { Database } from "@calmeleon/db";
 import { publishEvents } from "@calmeleon/pipeline";
 
@@ -45,6 +45,7 @@ export async function addSuggestions(database: Database, unitId: string) {
       visibility: "public",
       time: { allDay: true, startsOn: "2027-11-05", endsOn: "2027-11-06" },
       recurrence: null,
+      ...NO_FURTHER_FIELDS,
       raw: "",
     };
     return (await database.sourceEvents.upsert({ sourceId, event, contentHash: "1" })).id;

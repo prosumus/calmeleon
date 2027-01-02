@@ -45,6 +45,8 @@ export type RuleSetProblemCode =
   /** A field needs exactly one operator. */
   | "operator-count"
   | "invalid-pattern"
+  /** Not the name of a property, or one that is never kept, such as `ATTENDEE`. */
+  | "property-name"
   | "unknown-unit"
   /** A rule that merges similar titles must ask for equal numbers. */
   | "numbers-required";

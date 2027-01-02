@@ -1,4 +1,4 @@
-import type { SourceEvent } from "@calmeleon/core";
+import { NO_FURTHER_FIELDS, type SourceEvent } from "@calmeleon/core";
 
 /** A delivered event with the given differences. */
 export function sourceEvent(changes: Partial<SourceEvent> = {}): SourceEvent {
@@ -21,6 +21,7 @@ export function sourceEvent(changes: Partial<SourceEvent> = {}): SourceEvent {
       timeZone: "Europe/Berlin",
     },
     recurrence: { rules: ["FREQ=WEEKLY;COUNT=10"], additional: [], excluded: [] },
+    ...NO_FURTHER_FIELDS,
     raw: "BEGIN:VEVENT\r\nUID:concert@example.org\r\nEND:VEVENT",
     ...changes,
   };

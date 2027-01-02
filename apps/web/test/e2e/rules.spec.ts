@@ -142,6 +142,24 @@ test("an expression is checked while typing and keeps the focus", async ({ page 
   await expect(namesIn(page).getByText("Fehler")).toHaveCount(0);
 });
 
+test("a condition can name any ICS property", async ({ page }) => {
+  await logIn(page, "admin", "/admin/rules");
+  await addRule(page, "Filtern");
+  const form = formOf(page);
+  await choose(form, "Feld", "Anderes ICS-Feld");
+  await expect(form.getByText("Name eines ICS-Feldes eingeben")).toBeVisible();
+  const name = form.getByLabel("Name des ICS-Feldes");
+  await name.pressSequentially("X-SCRATCH");
+  await expect(name).toBeFocused();
+  await form.getByLabel("Gesuchter Text").pressSequentially("intern");
+  await form.getByText("So wird die Regel gespeichert").click();
+  await expect(form.locator("pre")).toContainText("name: X-SCRATCH\n        contains: intern");
+  await expect(namesIn(page).getByText("Fehler")).toHaveCount(0);
+  await page.getByRole("button", { name: "Rückgängig" }).click();
+  await expect(form.getByLabel("Gesuchter Text")).toHaveValue("");
+  await expect(name).toHaveValue("X-SCRATCH");
+});
+
 test("rules and conditions can be moved with the mouse and the keyboard, and undone", async ({
   page,
 }) => {

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 
+import { NO_FURTHER_FIELDS } from "../events/further-fields.ts";
 import type { SourceEvent } from "../events/source-event.ts";
 import type { FeedProblem } from "../ics/parsed-feed.ts";
 import { planImport, type ImportInput, type KnownEvent } from "./plan-import.ts";
@@ -24,6 +25,7 @@ function event(uid: string, startsOn = future, changes: Partial<SourceEvent> = {
     visibility: "public",
     time: { allDay: true, startsOn, endsOn },
     recurrence: null,
+    ...NO_FURTHER_FIELDS,
     raw: "",
     ...changes,
   };

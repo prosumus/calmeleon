@@ -19,6 +19,7 @@ import {
   type OperatorSelectorProps,
   QueryBuilder,
   type RuleGroupType,
+  update,
   type ValueEditorProps,
 } from "react-querybuilder";
 
@@ -26,6 +27,7 @@ import {
   combinators,
   type Group,
   operators,
+  propertyTarget,
   resetChangedLines,
   subjects,
   typedLine,
@@ -136,15 +138,30 @@ function CombinatorControl(props: CombinatorSelectorProps) {
   );
 }
 
-function FieldControl(props: FieldSelectorProps) {
+function FieldControl({ rule, schema, ...props }: FieldSelectorProps) {
+  const t = useTranslations("admin.areas.rules.condition");
+  const id = rule.id ?? "";
+  const problem = useProblemsAt(propertyTarget(id));
   return (
-    <Pick
-      label={props.title ?? ""}
-      className="basis-36 grow sm:max-w-40"
-      value={props.value ?? null}
-      options={toOptions(props.options)}
-      onChange={(id) => props.handleOnChange(id)}
-    />
+    <>
+      <Pick
+        label={props.title ?? ""}
+        className="basis-36 grow sm:max-w-40"
+        value={props.value ?? null}
+        options={toOptions(props.options)}
+        onChange={(field) => props.handleOnChange(field)}
+      />
+      {props.value === "property" && (
+        <TextControl
+          label={t("propertyName")}
+          className="basis-36 grow sm:max-w-56"
+          placeholder={t("propertyExample")}
+          value={(rule as { property?: string }).property ?? ""}
+          problem={problem}
+          onChange={(name) => schema.dispatchQuery(update(schema.getQuery(), "property", name, id))}
+        />
+      )}
+    </>
   );
 }
 

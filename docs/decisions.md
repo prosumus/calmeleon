@@ -142,3 +142,6 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 134 | 2027-01-01 | A source can belong to an organisation, but does not have to | Given | |
 | 135 | 2027-01-01 | Only admins manage sources without an organisation | Proposed | Editing rights come through organisations, so nobody else could have one |
 | 136 | 2027-01-01 | Rules for duplicates can compare the managed place, but a town never counts as the same place | Proposed | Different events start at the same time in the same town every day |
+| 137 | 2027-01-02 | Rules can use further fields of a feed and any other ICS property by its name | Given | |
+| 138 | 2027-01-02 | Details of co-organisers that could belong to several of them are left out | Proposed | ICS cannot group properties, and a wrong UID would assign events to the wrong organisation |
+| 139 | 2027-01-02 | Further fields are internal, in particular e-mail addresses and phone numbers | Proposed | They are personal data, and their publication would need a decision of its own |

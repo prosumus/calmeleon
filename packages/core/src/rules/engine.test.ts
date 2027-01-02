@@ -72,6 +72,14 @@ describe("fields", () => {
     url: "5",
     categories: ["6", "7"],
     organizer: { name: "8", address: "mailto:music@example.org" },
+    organizerDetails: { shortName: "9", uid: "10", email: "11", phone: "12" },
+    coOrganizers: [
+      { name: "13", shortName: null, uid: null, email: null, phone: null },
+      { name: null, shortName: "14", uid: "15", email: "16", phone: "17" },
+    ],
+    locationDetails: { shortName: "18", uid: "19", address: "20" },
+    position: { latitude: 52.5, longitude: 13, accuracy: "CITY" },
+    properties: { "X-SCRATCH": ["21", "22"] },
   };
 
   test.each<[Condition]>([
@@ -85,6 +93,27 @@ describe("fields", () => {
     [{ organizer: { equals: "8" } }],
     [{ organizer: { equals: "music@example.org" } }],
     [{ source: { equals: "city" } }],
+    [{ organizerShort: { equals: "9" } }],
+    [{ organizerUid: { equals: "10" } }],
+    [{ organizerEmail: { equals: "11" } }],
+    [{ organizerPhone: { equals: "12" } }],
+    [{ coOrganizer: { equals: "13" } }],
+    [{ coOrganizerShort: { equals: "14" } }],
+    [{ coOrganizerUid: { equals: "15" } }],
+    [{ coOrganizerEmail: { equals: "16" } }],
+    [{ coOrganizerPhone: { equals: "17" } }],
+    [{ locationShort: { equals: "18" } }],
+    [{ locationUid: { equals: "19" } }],
+    [{ locationAddress: { equals: "20" } }],
+    [{ geo: { equals: "52.5;13" } }],
+    [{ geoAccuracy: { equals: "CITY" } }],
+    [{ property: { name: "X-SCRATCH", equals: "22" } }],
+    [{ property: { name: "x-scratch", matches: "^21$" } }],
+    [{ property: { name: "SUMMARY", equals: "1" } }],
+    [{ property: { name: "X-LOCATION-UID", equals: "19" } }],
+    [{ property: { name: "CONSTRUCTOR", exists: false } }],
+    [{ expression: 'property("X-SCRATCH") == "21" && property("X-OTHER") == ""' }],
+    [{ expression: 'organizerUid == "10" && coOrganizerUid.exists(u, u == "15")' }],
   ])("%j", (when) => {
     expect(drops(when, event)).toBe(true);
   });

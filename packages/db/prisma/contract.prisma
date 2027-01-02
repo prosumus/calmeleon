@@ -139,6 +139,8 @@ model Source {
   timeZone          String
   etag              String?
   lastModified      String?
+  /// `FEED_READER_VERSION` of packages/core when the file was last read.
+  readerVersion     Int           @default(1)
   /// Who allowed publishing, and where that is recorded. Without it nothing is published.
   publishPermission String?
   +Timestamps

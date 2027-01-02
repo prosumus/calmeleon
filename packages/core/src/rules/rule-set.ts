@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-import { conditionFields, transformFields, type ConditionField } from "./event-fields.ts";
+import {
+  conditionFields,
+  isPropertyName,
+  transformFields,
+  type ConditionField,
+} from "./event-fields.ts";
 import { compileExpression, ExpressionError, type ExpressionResults } from "./expression.ts";
 import { compilePattern } from "./pattern.ts";
 import type { RuleSetProblem, RuleSetProblemCode, TextRange } from "./problems.ts";
@@ -50,21 +55,37 @@ const expression = (type: keyof ExpressionResults) =>
       }
     });
 
+const operators = {
+  equals: text.optional(),
+  contains: text.optional(),
+  containsWord: text.optional(),
+  matches: pattern.optional(),
+  exists: z.boolean().optional(),
+};
+const oneOperator = {
+  message: "A field needs exactly one operator",
+  ...details("operator-count"),
+};
+
 const comparison = z
+  .strictObject(operators)
+  .refine((given) => Object.keys(given).length === 1, oneOperator);
+
+const propertyComparison = z
   .strictObject({
-    equals: text.optional(),
-    contains: text.optional(),
-    containsWord: text.optional(),
-    matches: pattern.optional(),
-    exists: z.boolean().optional(),
+    name: z.string().refine(isPropertyName, {
+      message: "Not the name of an ICS property that rules can use",
+      ...details("property-name"),
+    }),
+    ...operators,
   })
-  .refine((operators) => Object.keys(operators).length === 1, {
-    message: "A field needs exactly one operator",
-    ...details("operator-count"),
-  });
+  .refine((given) => Object.keys(given).length === 2, oneOperator);
 
 /** What is asked of one field. Exactly one operator is set. */
 export type Comparison = z.infer<typeof comparison>;
+
+/** What is asked of an ICS property that has no field of its own. */
+export type PropertyComparison = z.infer<typeof propertyComparison>;
 
 /**
  * When a rule applies. Either one of `all`, `any`, `not` and `expression`, or one or more
@@ -75,6 +96,7 @@ export interface Condition extends Partial<Record<ConditionField, Comparison | u
   any?: Condition[] | undefined;
   not?: Condition | undefined;
   expression?: string | undefined;
+  property?: PropertyComparison | undefined;
 }
 
 const standsAlone = ["all", "any", "not", "expression"];
@@ -86,6 +108,7 @@ const condition: z.ZodType<Condition> = z.lazy(() =>
       any: z.array(condition).min(1).optional(),
       not: condition.optional(),
       expression: expression("bool").optional(),
+      property: propertyComparison.optional(),
       ...(Object.fromEntries(
         conditionFields.map((field) => [field, comparison.optional()]),
       ) as Record<ConditionField, z.ZodOptional<typeof comparison>>),

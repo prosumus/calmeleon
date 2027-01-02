@@ -1,4 +1,4 @@
-import type { SourceEvent } from "@calmeleon/core";
+import { NO_FURTHER_FIELDS, type SourceEvent } from "@calmeleon/core";
 import type { StoredSourceEvent } from "@calmeleon/db";
 import type { ComponentProps } from "react";
 import { describe, expect, test, vi } from "vitest";
@@ -104,6 +104,7 @@ describe("the page of a source", () => {
       visibility: "public",
       time: { allDay: true, startsOn: "2027-06-05", endsOn: "2027-06-06" },
       recurrence: null,
+      ...NO_FURTHER_FIELDS,
       raw: "",
       ...changes,
     },

@@ -1,4 +1,4 @@
-import { DEFAULT_TIME_ZONE } from "@calmeleon/core";
+import { DEFAULT_TIME_ZONE, FEED_READER_VERSION } from "@calmeleon/core";
 import type { Scalars } from "@prisma/orm-postgres/components/runtime";
 
 import type { Models } from "../prisma/contract.d.ts";
@@ -103,7 +103,9 @@ export function createSourceRepository(db: Queries) {
       { id, url, timeZone }: Source,
       validators: Pick<Source, "etag" | "lastModified">,
     ): Promise<void> {
-      await sources.where({ id, url, timeZone }).updateAndCount(validators);
+      await sources
+        .where({ id, url, timeZone })
+        .updateAndCount({ ...validators, readerVersion: FEED_READER_VERSION });
     },
 
     /** Deletes a source together with its source events and its run history. */

@@ -6,21 +6,31 @@ import {
   type ASTNode,
 } from "@marcbachmann/cel-js";
 
-import type { ExpressionVariables } from "./event-fields.ts";
+import {
+  type ExpressionVariables,
+  isPropertyName,
+  listFields,
+  textFields,
+} from "./event-fields.ts";
 import { compilePattern, type Pattern } from "./pattern.ts";
 import type { ExpressionProblemCode, TextRange } from "./problems.ts";
 
 // The library limits the size of an expression but not its running time. These limits do that:
-// an expression repeats only over the categories, never inside another repetition, and never
+// an expression repeats only over the lists of the event, never inside another repetition, and never
 // builds longer texts out of itself.
 const MAX_ELEMENTS = 200;
 const MAX_DEPTH = 10;
-const MAX_CATEGORIES = 100;
+/** Entries in each list of an event. */
+const MAX_ENTRIES = 100;
 const MAX_TEXT = 100_000;
 /** Characters that all calls of `matchesPattern` in one run may read together. */
 const MAX_PATTERN_TEXT = 500_000;
 
+/** Characters that all calls of `property` in one run may return together. */
+const MAX_PROPERTY_TEXT = 100_000;
+
 const PATTERN_FUNCTION = "matchesPattern";
+const PROPERTY_FUNCTION = "property";
 const repetitions = new Set(["all", "exists", "exists_one", "filter"]);
 const methods = new Set([
   ...repetitions,
@@ -37,7 +47,8 @@ const methods = new Set([
   "trim",
   "upperAscii",
 ]);
-const functions = new Set(["size"]);
+const functions = new Set(["size", PROPERTY_FUNCTION]);
+const lists: ReadonlySet<unknown> = new Set(listFields);
 
 export interface ExpressionResults {
   bool: boolean;
@@ -83,6 +94,7 @@ function checkAllowed(node: ASTNode, insideRepetition = false): void {
   if (node.op === "call" && !functions.has(node.args[0])) {
     refuse(`The function "${node.args[0]}" is not available`);
   }
+  if (node.op === "call" && node.args[0] === PROPERTY_FUNCTION) checkProperty(node.args[1][0]);
   if (node.op === "rcall") {
     const [name, receiver, parameters] = node.args;
     if (name === "matches") refuse(`Use "${PATTERN_FUNCTION}" instead of "matches"`);
@@ -91,8 +103,8 @@ function checkAllowed(node: ASTNode, insideRepetition = false): void {
     if (repetitions.has(name)) {
       repeats = true;
       if (insideRepetition) refuse(`"${name}" cannot be used inside another repetition`);
-      if (receiver.op !== "id" || receiver.args !== "categories") {
-        refuse(`"${name}" can only be used directly on "categories"`);
+      if (receiver.op !== "id" || !lists.has(receiver.args)) {
+        refuse(`"${name}" can only be used directly on a list of the event`);
       }
     }
   }
@@ -114,6 +126,17 @@ function checkPattern(node: ASTNode | undefined): void {
   } catch (error) {
     throw new ExpressionError("expression-syntax", (error as Error).message, node.range);
   }
+}
+
+/** Names must be fixed as well, so that a typing error shows when the rule is saved. */
+function checkProperty(node: ASTNode | undefined): void {
+  if (!node) return; // Reported by the type check.
+  if (node.op === "value" && typeof node.args === "string" && isPropertyName(node.args)) return;
+  throw new ExpressionError(
+    "expression-not-allowed",
+    `"${PROPERTY_FUNCTION}" needs the name of an available property in quotes`,
+    node.range,
+  );
 }
 
 /** Translates the library's error. Its `message` holds a drawing of the source; we want one line. */
@@ -139,21 +162,25 @@ function toExpressionError(error: unknown): ExpressionError {
 
 function createCompiler() {
   const patterns = new Map<string, Pattern>();
-  // Evaluation is synchronous, so one counter is enough. It is reset before every run.
+  // Evaluation is synchronous, so these are enough. They are set before every run.
   let patternText = 0;
+  let propertyText = 0;
+  let propertyOf: ExpressionVariables["property"] = () => "";
 
   const environment = new Environment({
     limits: { maxAstNodes: MAX_ELEMENTS, maxDepth: MAX_DEPTH },
-  })
-    .registerVariable("title", "string")
-    .registerVariable("description", "string")
-    .registerVariable("location", "string")
-    .registerVariable("organizer", "string")
-    .registerVariable("organizerAddress", "string")
-    .registerVariable("contact", "string")
-    .registerVariable("categories", "list<string>")
-    .registerVariable("url", "string")
-    .registerVariable("source", "string")
+  });
+  for (const field of textFields) environment.registerVariable(field, "string");
+  for (const field of listFields) environment.registerVariable(field, "list<string>");
+  environment
+    .registerFunction(`${PROPERTY_FUNCTION}(string): string`, (name: string) => {
+      const text = propertyOf(name);
+      propertyText += text.length;
+      if (propertyText > MAX_PROPERTY_TEXT) {
+        throw new ExpressionFailure(`"${PROPERTY_FUNCTION}" had to read too much text`);
+      }
+      return text;
+    })
     .registerFunction(
       `string.${PATTERN_FUNCTION}(string): bool`,
       (text: string, source: string) => {
@@ -191,14 +218,17 @@ function createCompiler() {
 
     return {
       evaluate(variables) {
-        const { categories, ...texts } = variables;
-        const length = [...categories, ...Object.values(texts)].join("").length;
-        if (categories.length > MAX_CATEGORIES || length > MAX_TEXT) {
+        const { texts, lists, property } = variables;
+        const entries = Object.values(lists);
+        const length = [...entries.flat(), ...Object.values(texts)].join("").length;
+        if (entries.some((list) => list.length > MAX_ENTRIES) || length > MAX_TEXT) {
           throw new ExpressionFailure("The event is too large for expressions");
         }
         patternText = 0;
+        propertyText = 0;
+        propertyOf = property;
         try {
-          return parsed(variables) as unknown;
+          return parsed({ ...texts, ...lists }) as unknown;
         } catch (error) {
           throw new ExpressionFailure(
             error instanceof EvaluationError ? error.summary : (error as Error).message,

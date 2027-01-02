@@ -61,6 +61,8 @@ test.each([
   ["title.matchesPattern()", "expression-type", { start: 0, end: 22 }],
   ["title", "expression-result", { start: 0, end: 5 }],
   ['title.matches("a")', "expression-not-allowed", { start: 0, end: 18 }],
+  ["property(title) == title", "expression-not-allowed", { start: 9, end: 14 }],
+  ['property("ATTENDEE") == title', "expression-not-allowed", { start: 9, end: 19 }],
   ["title.matchesPattern(location)", "expression-not-allowed", { start: 21, end: 29 }],
 ])("refuses %s", (expression, code, range) => {
   expect(problem(expression)).toEqual({ code, range });
@@ -103,6 +105,18 @@ describe("at run time", () => {
     const many = { categories: Array<string>(101).fill("a") };
     expect(() => holds("true", many)).toThrow(ExpressionFailure);
     expect(() => holds("true", { title: "a".repeat(100_001) })).toThrow(ExpressionFailure);
+  });
+
+  test("properties that are too large together fail", () => {
+    const expression = compileExpression(
+      'categories.exists(c, property("X-SCRATCH").contains("b"))',
+      "bool",
+    );
+    const properties = { "X-SCRATCH": ["a".repeat(40_000)] };
+    const input = (count: number) =>
+      variables({ properties, categories: Array<string>(count).fill("a") });
+    expect(() => expression.evaluate(input(3))).toThrow(/too much text/);
+    expect(expression.evaluate(input(2))).toBe(false);
   });
 
   test("patterns stop when they have read too much text", () => {

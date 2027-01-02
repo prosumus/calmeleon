@@ -1,4 +1,4 @@
-import type { RuleSet, SourceEvent } from "@calmeleon/core";
+import { NO_FURTHER_FIELDS, type RuleSet, type SourceEvent } from "@calmeleon/core";
 import { openDatabase, type Database } from "@calmeleon/db";
 import { startTestDatabase, type TestDatabase } from "@calmeleon/db/testing";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
@@ -62,6 +62,7 @@ beforeEach(async () => {
         visibility: "public",
         time: { allDay: true, startsOn: "2027-04-01", endsOn: "2027-04-02" },
         recurrence: null,
+        ...NO_FURTHER_FIELDS,
         raw: "",
       };
       await database.sourceEvents.upsert({ sourceId: source.id, event, contentHash: "1" });

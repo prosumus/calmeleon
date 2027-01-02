@@ -2,6 +2,7 @@ import * as fc from "fast-check";
 import ICAL from "ical.js";
 import { describe, expect, test } from "vitest";
 
+import { NO_FURTHER_FIELDS } from "../events/further-fields.ts";
 import { parseFeed, type ParseFeedOptions } from "./parse-feed.ts";
 import { FeedFormatError } from "./parsed-feed.ts";
 
@@ -67,6 +68,8 @@ describe("file", () => {
             timeZone: "UTC",
           },
           recurrence: null,
+          ...NO_FURTHER_FIELDS,
+          properties: { STATUS: ["TENTATIVE"], CLASS: ["CONFIDENTIAL"] },
           raw: expect.stringMatching(/^BEGIN:VEVENT\r\n[^]*\r\nEND:VEVENT$/) as unknown,
         },
       ],
@@ -127,6 +130,116 @@ describe("file", () => {
 
   test("refuses an unknown default time zone", () => {
     expect(() => parseFeed(calendar(), { defaultTimeZone: "Europe/Nowhere" })).toThrow(RangeError);
+  });
+});
+
+describe("further fields", () => {
+  const nobody = { name: null, shortName: null, uid: null, email: null, phone: null };
+
+  test("reads what is known about the organiser, the place and the position", () => {
+    expect(
+      parseOne([
+        start,
+        "X-ORGANIZER-SHORT:KA",
+        "X-ORGANIZER-UID:org-1",
+        "X-ORGANIZER-EMAIL:mailto:info@example.org",
+        "X-ORGANIZER-PHONE;VALUE=URI:tel:+49 30 123",
+        "X-LOCATION-SHORT:RH",
+        "x-location-uid:place-1",
+        "X-LOCATION-ADDRESS:Hauptstr. 1\\, 12345 Musterstadt\\nHinterhaus \\\\ Tor",
+        "GEO:52.5;13.25",
+        "X-GEO-ACCURACY:exact",
+      ]),
+    ).toMatchObject({
+      organizer: null,
+      organizerDetails: {
+        shortName: "KA",
+        uid: "org-1",
+        email: "info@example.org",
+        phone: "+49 30 123",
+      },
+      locationDetails: {
+        shortName: "RH",
+        uid: "place-1",
+        address: "Hauptstr. 1, 12345 Musterstadt\nHinterhaus \\ Tor",
+      },
+      position: { latitude: 52.5, longitude: 13.25, accuracy: "EXACT" },
+      properties: {},
+    });
+  });
+
+  const a = { ...nobody, name: "A", uid: "1", email: "a@example.org" };
+  const b = { ...nobody, name: "B", uid: "2", phone: "5" };
+  test.each([
+    [
+      "details behind each name",
+      [
+        "X-CO-ORGANIZER:A",
+        "X-CO-ORGANIZER-UID:1",
+        "X-CO-ORGANIZER-EMAIL:a@example.org",
+        "X-CO-ORGANIZER:B",
+        "X-CO-ORGANIZER-PHONE:5",
+        "X-CO-ORGANIZER-UID:2",
+      ],
+      [a, b],
+    ],
+    [
+      "all names first, and a detail that could belong to either",
+      [
+        "X-CO-ORGANIZER:A",
+        "X-CO-ORGANIZER:B",
+        "X-CO-ORGANIZER-UID:1",
+        "X-CO-ORGANIZER-UID:2",
+        "X-CO-ORGANIZER-PHONE:5",
+      ],
+      [
+        { ...nobody, name: "A", uid: "1" },
+        { ...nobody, name: "B", uid: "2" },
+      ],
+    ],
+    [
+      "a detail before the first name",
+      ["X-CO-ORGANIZER-UID:1", "X-CO-ORGANIZER:A", "X-CO-ORGANIZER-UID:2", "X-CO-ORGANIZER:B"],
+      [
+        { ...nobody, name: "A", uid: "1" },
+        { ...nobody, name: "B", uid: "2" },
+      ],
+    ],
+    [
+      "names written like an organiser, and empty ones",
+      ["X-CO-ORGANIZER;CN=A:mailto:a@example.org", "X-CO-ORGANIZER:", "X-CO-ORGANIZER:mailto:x@y"],
+      [{ ...nobody, name: "A" }],
+    ],
+  ])("co-organisers: %s", (_, lines, expected) => {
+    expect(parseOne([start, ...lines]).coOrganizers).toEqual(expected);
+  });
+
+  test.each(["GEO:0;0", "GEO:91;0", "GEO:x", "GEO:52", "GEO:1;2;3", "GEO:"])(
+    "ignores the position %s",
+    (line) => {
+      expect(parseOne([start, line])).toMatchObject({ position: null, problems: [] });
+    },
+  );
+
+  test("keeps any other property, but no participants, files or dates", () => {
+    const { properties, raw } = parseOne([
+      start,
+      "X-SCRATCH:one\\, two",
+      "x-scratch:three",
+      "X-EMPTY:",
+      "X-WHEN;VALUE=DATE-TIME:garbage",
+      "RESOURCES:Beamer,Flipchart",
+      "ATTENDEE;CN=Somebody:mailto:somebody@example.org",
+      "ATTACH:https://example.org/file",
+      "DTSTAMP:20270101T000000Z",
+      "SEQUENCE:3",
+    ]);
+    expect(properties).toEqual({
+      "X-SCRATCH": ["one, two", "three"],
+      "X-WHEN": [expect.any(String)],
+      RESOURCES: ["Beamer", "Flipchart"],
+    });
+    expect(raw).not.toContain("somebody");
   });
 });
 

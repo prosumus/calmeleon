@@ -175,7 +175,7 @@ test("stores nothing of a held run, and does not remember its version", async ()
   expect(tags).toEqual([undefined, etag, etag]);
 });
 
-test("logs an unchanged file, and reads it again after the time zone was changed", async () => {
+test("logs an unchanged file, and reads it again after the time zone or the reader was changed", async () => {
   await using t = await setUp(calendar(event("a")));
   t.feed.answer = (request, response) => {
     response.setHeader("etag", '"1"');
@@ -189,6 +189,10 @@ test("logs an unchanged file, and reads it again after the time zone was changed
   expect(await t.sync()).toMatchObject({ outcome: "unchanged" });
   await database.sources.update(t.source.id, { timeZone: "Europe/London" });
   expect(await t.sync()).toMatchObject({ outcome: "succeeded", received: 1 });
+  expect(await t.sync()).toMatchObject({ outcome: "unchanged" });
+  await database.sources.update(t.source.id, { readerVersion: 1 });
+  expect(await t.sync()).toMatchObject({ outcome: "succeeded", received: 1 });
+  expect(await t.sync()).toMatchObject({ outcome: "unchanged" });
 });
 
 test("does not remember the version of a link that was replaced during the download", async () => {
