@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { wcagContrast } from "culori";
+import { interpolate, wcagContrast } from "culori";
 import { expect, test } from "vitest";
 
 const css = readFileSync(new URL("../../app/globals.css", import.meta.url), "utf8");
@@ -29,4 +29,15 @@ test.each([
   ["--accent", colour("--background"), 3],
 ])("%s on %s has a contrast of at least %d", (name, background, least) => {
   expect(wcagContrast(colour(name), background)).toBeGreaterThanOrEqual(least);
+});
+
+// HeroUI mixes the text of a chip from its colour and the text colour, in these shares.
+test.each([
+  ["--accent", colour("--accent"), 0.3],
+  ["--danger", colour("--danger"), 0.4 / 1.1],
+  ["--success of HeroUI", "oklch(0.7329 0.1935 150.81)", 0.6 / 1.4],
+  ["--warning of HeroUI", "oklch(0.7819 0.1585 72.33)", 0.7 / 1.5],
+])("a chip with %s can be read", (_name, value, share) => {
+  const text = interpolate([value, colour("--foreground")], "oklab")(share);
+  expect(wcagContrast(text, colour("--default"))).toBeGreaterThanOrEqual(4.5);
 });
