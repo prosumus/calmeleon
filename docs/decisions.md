@@ -138,7 +138,7 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 130 | 2027-01-01 | The map loads when a visitor opens its view, without asking first; the page says what is transferred | Proposed | Opening the map is a choice already, and no other page contacts OpenFreeMap |
 | 131 | 2027-01-01 | Addresses are looked up with the Google Maps API | Given | |
 | 132 | 2027-01-01 | An installation can store the coordinates of Google for good. This is a setting that is off by default, and the origin of coordinates is recorded | Given | The terms of Google limit storing them, so nobody should do it without knowing |
-| 133 | 2027-01-01 | The worker asks Google, and only when an editor looks up an address | Proposed | The website has neither internet access nor the key. Queries cost money and tell Google something |
+| 133 | 2027-01-01 | The worker asks Google, and only when an editor looks up an address. Since 147 also by itself | Proposed | The website has neither internet access nor the key. Queries cost money and tell Google something |
 | 134 | 2027-01-01 | A source can belong to an organisation, but does not have to | Given | |
 | 135 | 2027-01-01 | Only admins manage sources without an organisation | Proposed | Editing rights come through organisations, so nobody else could have one |
 | 136 | 2027-01-01 | Rules for duplicates can compare the managed place, but a town never counts as the same place | Proposed | Different events start at the same time in the same town every day |
@@ -146,8 +146,13 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 138 | 2027-01-02 | Details of co-organisers that could belong to several of them are left out | Proposed | ICS cannot group properties, and a wrong UID would assign events to the wrong organisation |
 | 139 | 2027-01-02 | Further fields are internal, in particular e-mail addresses and phone numbers | Proposed | They are personal data, and their publication would need a decision of its own |
 | 140 | 2027-01-02 | Places and organisers that feeds name by a UID are stored with address, phone and e-mail | Given | |
-| 141 | 2027-01-02 | They are records of their own, which admins link to managed places and organisations | Proposed | A feed is untrusted: it must not change what people maintain, and organisations give editing rights |
+| 141 | 2027-01-02 | They are records of their own, linked to managed places and organisations | Proposed | A feed is untrusted: it must not change what people maintain, and organisations give editing rights |
 | 142 | 2027-01-02 | A UID means the same place or organiser in all sources | Proposed | A UID is meant to be unique, and the same place in several feeds should be linked once |
 | 143 | 2027-01-02 | Coordinates from a feed put an event on the map, but only exact ones and only without a managed place | Proposed | The centre of a town or the address of the organiser would claim a venue that nobody knows |
 | 144 | 2027-01-02 | Short name and address from a feed help to recognise a place, but never against its text or a decision | Proposed | Feeds differ in how they fill these fields, and people must have the last word |
 | 145 | 2027-01-02 | The logo is a c made of coloured days, the main colour is indigo | Given | Chosen from three drafts |
+| 146 | 2027-01-02 | Places and organisers with a UID become managed places (country, town, place) and organisations by themselves, with address, coordinates, e-mail, phone and website | Given | |
+| 147 | 2027-01-02 | For that, the worker looks up addresses and coordinates at Google if there is a key: each once, at most 200 a day | Proposed | Many feeds do not name the country. The limit leaves something of the daily quota for people |
+| 148 | 2027-01-02 | New organisations are at the top of the tree; rules decide before the organiser, the organiser before the default unit | Proposed | Below another unit, its editors would get rights that nobody gave them |
+| 149 | 2027-01-02 | What is uncertain stays open for an admin, and what a person changed, linked or deleted is not touched again | Proposed | A wrong place is worse than none, and nobody should have to correct the same thing twice |
+| 150 | 2027-01-02 | Private events create no places and organisations, and contact data stays in the administration | Proposed | Lists of places and organisations are public, and contact data can be personal |

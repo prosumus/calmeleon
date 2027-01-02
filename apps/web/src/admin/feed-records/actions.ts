@@ -4,16 +4,26 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { requireSession } from "../../server/current-user.ts";
-import { linkFeedOrganizer, linkFeedPlace } from "../../server/feed-records.ts";
+import {
+  linkFeedOrganizer,
+  linkFeedOrganizerPlace,
+  linkFeedPlace,
+} from "../../server/feed-records.ts";
 import { type ActionState, runAction } from "../action.ts";
 import { adminAreaPath } from "../areas.ts";
 import { areaOf } from "./record-options.ts";
 
 const Link = z.object({
-  kind: z.enum(["place", "organizer"]),
+  kind: z.enum(["place", "organizer", "organizerPlace"]),
   id: z.uuid(),
   targetId: z.union([z.literal("").transform(() => null), z.uuid()]),
 });
+
+const services = {
+  place: linkFeedPlace,
+  organizer: linkFeedOrganizer,
+  organizerPlace: linkFeedOrganizerPlace,
+};
 
 /** Links a record to a managed place or a unit. Without a target it removes the link. */
 export async function linkFeedRecordAction(_: ActionState, form: FormData): Promise<ActionState> {
@@ -22,8 +32,7 @@ export async function linkFeedRecordAction(_: ActionState, form: FormData): Prom
   const { database, access } = await requireSession(path);
   const state = await runAction(async () => {
     const { kind, ...link } = Link.parse(Object.fromEntries(form));
-    const save = kind === "place" ? linkFeedPlace : linkFeedOrganizer;
-    await save(database, access, link, new Date());
+    await services[kind](database, access, link, new Date());
     return undefined;
   });
   revalidatePath(path, "layout");

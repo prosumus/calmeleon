@@ -6,6 +6,7 @@ import { PageHeader } from "../../components/page-header.tsx";
 import { SelectField } from "../../components/select-field.tsx";
 import type { PlaceDetails } from "../../server/places.ts";
 import { AddressFields } from "../address/address-fields.tsx";
+import { ContactFields } from "../address/contact-fields.tsx";
 import { adminAreaPath } from "../areas.ts";
 import { ChangeSection } from "../changes/change-section.tsx";
 import { DeleteForm } from "../delete-form.tsx";
@@ -81,6 +82,7 @@ export function PlacePage({
                 hint={t("addressHint")}
               />
             )}
+            {hasAddress(place.kind) && <ContactFields contact={place} />}
           </EditForm>
         </Section>
         {kindsBelow.length > 0 && (

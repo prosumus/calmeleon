@@ -558,8 +558,9 @@
           "title": "Name"
         },
         "address": {
-          "title": "Adresse",
-          "description": "Gilt auch für Untereinheiten ohne eigene Adresse. Veranstaltungen ohne Ort werden ihr nicht zugeordnet.",
+          "title": "Adresse und Kontakt",
+          "label": "Adresse",
+          "description": "Die Adresse gilt auch für Untereinheiten ohne eigene Adresse. Veranstaltungen ohne Ort werden ihr nicht zugeordnet.",
           "hint": "Straße, Hausnummer, Postleitzahl und Stadt"
         },
         "children": {
@@ -713,11 +714,13 @@
           "organizerUid": "Veranstalter: UID",
           "organizerEmail": "Veranstalter: E-Mail",
           "organizerPhone": "Veranstalter: Telefon",
+          "organizerUrl": "Veranstalter: Webseite",
           "coOrganizer": "Mitveranstalter",
           "coOrganizerShort": "Mitveranstalter: Kurzname",
           "coOrganizerUid": "Mitveranstalter: UID",
           "coOrganizerEmail": "Mitveranstalter: E-Mail",
           "coOrganizerPhone": "Mitveranstalter: Telefon",
+          "coOrganizerUrl": "Mitveranstalter: Webseite",
           "locationShort": "Ort: Kurzname",
           "locationUid": "Ort: UID",
           "locationAddress": "Ort: Adresse",
@@ -1013,6 +1016,10 @@
       "coordinatesHint": "Breite und Länge, zum Beispiel 50.9787, 11.0328",
       "mapUrl": "Google-Maps-Link",
       "mapUrlHint": "In Google Maps unter „Teilen“ zu finden",
+      "email": "E-Mail",
+      "phone": "Telefon",
+      "website": "Webseite",
+      "contactHint": "E-Mail, Telefon und Webseite werden nicht veröffentlicht.",
       "lookup": {
         "submit": "Bei Google nachschlagen",
         "running": "Die Adresse wird gesucht …",
@@ -1031,7 +1038,8 @@
       }
     },
     "feedRecords": {
-      "open": "Noch nicht verknüpft",
+      "open": "Ungeklärt",
+      "openHint": "Hier ist nicht sicher, was gemeint ist. Öffnen Sie den Eintrag und verknüpfen Sie ihn.",
       "linked": "Verknüpft",
       "linkedTo": "Verknüpft mit: {target}",
       "empty": "Keine Quelle hat bisher etwas mit einer UID geliefert.",
@@ -1045,13 +1053,14 @@
         "address": "Adresse",
         "email": "E-Mail",
         "phone": "Telefon",
+        "url": "Webseite",
         "position": "Koordinaten",
         "uid": "UID",
         "updatedAt": "Zuletzt geändert"
       },
       "place": {
         "title": "Orte aus Quellen",
-        "description": "Orte, die Quellen mit einer UID liefern, mit allen Angaben dazu. Jeder Abruf hält sie aktuell.",
+        "description": "Orte, die Quellen mit einer UID liefern, mit allen Angaben dazu. Jeder Abruf hält sie aktuell. Sind Stadt und Land sicher, entsteht daraus von selbst ein Ort.",
         "one": "Ort aus einer Quelle",
         "link": "Verknüpfung mit einem Ort",
         "linkDescription": "Alle Veranstaltungen mit dieser UID bekommen den gewählten Ort, auch künftige. Fehlt er, legen Sie ihn zuerst an.",
@@ -1060,12 +1069,18 @@
       },
       "organizer": {
         "title": "Veranstalter aus Quellen",
-        "description": "Veranstalter und Mitveranstalter, die Quellen mit einer UID liefern, mit allen Angaben dazu. Jeder Abruf hält sie aktuell. E-Mail und Telefon werden nicht veröffentlicht.",
+        "description": "Veranstalter und Mitveranstalter, die Quellen mit einer UID liefern, mit allen Angaben dazu. Jeder Abruf hält sie aktuell. Aus jedem entsteht von selbst eine Organisation, wenn es noch keine mit diesem Namen gibt. E-Mail und Telefon werden nicht veröffentlicht.",
         "one": "Veranstalter aus einer Quelle",
         "link": "Verknüpfung mit einer Organisation",
         "linkDescription": "Veranstaltungen dieses Veranstalters gehören zur gewählten Organisation, auch künftige. Regeln gehen vor. Als Mitveranstalter zählt er dabei nicht.",
         "target": "Organisation",
         "suggestion": "Organisation (Vorschlag)"
+      },
+      "organizerPlace": {
+        "link": "Ort des Veranstalters",
+        "linkDescription": "Hier ist der Veranstalter zu finden. Seine Veranstaltungen bekommen diesen Ort nicht.",
+        "target": "Ort",
+        "suggestion": "Ort (Vorschlag)"
       }
     },
     "changes": {
@@ -1073,6 +1088,7 @@
       "empty": "Es gibt noch keine Änderungen.",
       "by": "{date, date, dateTime} · {name}",
       "unknownActor": "Unbekannt",
+      "automatic": "Automatisch aus einer Quelle",
       "fields": "Geändert: {fields}",
       "actions": {
         "source": {
@@ -1093,7 +1109,7 @@
         "unit": {
           "created": "Organisation angelegt",
           "renamed": "Organisation umbenannt",
-          "address-changed": "Adresse der Organisation geändert",
+          "address-changed": "Adresse oder Kontakt der Organisation geändert",
           "moved": "Organisation verschoben",
           "deleted": "Organisation gelöscht"
         },
@@ -1112,7 +1128,9 @@
         },
         "feed-organizer": {
           "linked": "Veranstalter aus einer Quelle verknüpft",
-          "unlinked": "Verknüpfung eines Veranstalters aus einer Quelle aufgehoben"
+          "unlinked": "Verknüpfung eines Veranstalters aus einer Quelle aufgehoben",
+          "place-linked": "Ort eines Veranstalters verknüpft",
+          "place-unlinked": "Ort eines Veranstalters aufgehoben"
         },
         "user": {
           "right-granted": "Recht gegeben",

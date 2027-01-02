@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "@calmeleon/core": "workspace:*",
-    "@calmeleon/db": "workspace:*"
+    "@calmeleon/db": "workspace:*",
+    "@sindresorhus/slugify": "4.0.1"
   },
   "devDependencies": {
     "@types/node": "catalog:",

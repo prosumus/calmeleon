@@ -20,6 +20,8 @@ const PLACE = { type: "Place" } as const;
 const ORGANIZER = { type: "FeedOrganizer" } as const;
 
 export type FeedRecordKind = "place" | "organizer";
+/** What a record can be linked to; an organiser to a unit and to a place. */
+export type FeedLinkKind = FeedRecordKind | "organizerPlace";
 
 export interface FeedRecord<Data> {
   id: string;
@@ -29,26 +31,33 @@ export interface FeedRecord<Data> {
   targetId: string | null;
 }
 
-export interface FeedRecordDetails<Data> extends FeedRecord<Data> {
-  /** What it can be linked to: IDs and names. */
+/** What a record is linked to, and the choice for it. */
+export interface FeedLinkChoice {
+  targetId: string | null;
+  /** IDs and names. */
   targets: [string, string][];
   /** What it probably is. */
   suggestion: string | null;
+}
+
+export interface FeedRecordDetails<Data> extends FeedRecord<Data>, FeedLinkChoice {
+  /** Where an organiser is. */
+  place?: FeedLinkChoice;
   changes: Change[];
 }
 
-const ofPlace = ({ id, placeId, updatedAt, ...data }: FeedPlace): FeedRecord<FeedPlaceData> => ({
-  id,
-  data,
-  updatedAt,
-  targetId: placeId,
+const ofPlace = (record: FeedPlace): FeedRecord<FeedPlaceData> => ({
+  id: record.id,
+  data: record,
+  updatedAt: record.updatedAt,
+  targetId: record.placeId,
 });
-const ofOrganizer = ({
-  id,
-  unitId,
-  updatedAt,
-  ...data
-}: FeedOrganizer): FeedRecord<FeedOrganizerData> => ({ id, data, updatedAt, targetId: unitId });
+const ofOrganizer = (record: FeedOrganizer): FeedRecord<FeedOrganizerData> => ({
+  id: record.id,
+  data: record,
+  updatedAt: record.updatedAt,
+  targetId: record.unitId,
+});
 
 /** What a record is called where people read it. */
 export const recordName = ({
@@ -73,6 +82,20 @@ export async function listFeedOrganizers(
   return (await database.feedOrganizers.list()).map(ofOrganizer);
 }
 
+async function choosePlace(
+  database: Database,
+  targetId: string | null,
+  { name, ...hints }: Pick<FeedPlaceData, "name" | "shortName" | "address">,
+): Promise<FeedLinkChoice> {
+  const places = await database.places.list();
+  const found = createPlaceFinder(places, [])(name, null, hints);
+  return {
+    targetId,
+    targets: [...treeLabels(places)],
+    suggestion: found.placeId ?? found.suggestion,
+  };
+}
+
 /** `null` if there is no such record. */
 export async function getFeedPlace(
   database: Database,
@@ -82,12 +105,9 @@ export async function getFeedPlace(
   authorize(access, "update", PLACE);
   const stored = await database.feedPlaces.get(id);
   if (!stored) return null;
-  const places = await database.places.list();
-  const found = createPlaceFinder(places, [])(stored.name, null, stored);
   return {
     ...ofPlace(stored),
-    targets: [...treeLabels(places)],
-    suggestion: found.placeId ?? found.suggestion,
+    ...(await choosePlace(database, stored.placeId, stored)),
     changes: await changesOf(database, "FeedPlace", { id, name: recordName(stored) }),
   };
 }
@@ -108,6 +128,7 @@ export async function getFeedOrganizer(
     ...ofOrganizer(stored),
     targets: [...unitLabels(units)],
     suggestion: sameName.length === 1 ? sameName[0]!.id : null,
+    place: await choosePlace(database, stored.placeId, stored),
     changes: await changesOf(database, "FeedOrganizer", { id, name: recordName(stored) }),
   };
 }
@@ -132,7 +153,7 @@ export async function linkFeedPlace(
     if (targetId !== null && !(await places.get(targetId))) {
       throw new NotFoundError("The place does not exist");
     }
-    const record = await feedPlaces.link(id, targetId);
+    const record = await feedPlaces.link(id, { placeId: targetId, placeLink: "decided" });
     if (!record) throw new NotFoundError("The record does not exist");
     await auditLog.record({
       actorId: access.userId,
@@ -159,7 +180,7 @@ export async function linkFeedOrganizer(
     if (targetId !== null && !(await orgUnits.get(targetId))) {
       throw new NotFoundError("The unit does not exist");
     }
-    const record = await feedOrganizers.link(id, targetId);
+    const record = await feedOrganizers.link(id, { unitId: targetId, unitLink: "decided" });
     if (!record) throw new NotFoundError("The record does not exist");
     await auditLog.record({
       actorId: access.userId,
@@ -169,5 +190,29 @@ export async function linkFeedOrganizer(
       details: { name: recordName(record), unitId: targetId },
     });
     await publishWithin(repositories, now);
+  });
+}
+
+/** Says where an organiser is. Its events do not change. */
+export async function linkFeedOrganizerPlace(
+  database: Database,
+  access: Access,
+  { id, targetId }: FeedRecordLink,
+): Promise<void> {
+  authorize(access, "update", ORGANIZER);
+  await database.transaction(async ({ places, feedOrganizers, auditLog }) => {
+    if (targetId !== null && !(await places.get(targetId))) {
+      throw new NotFoundError("The place does not exist");
+    }
+    const link = { placeId: targetId, placeLink: "decided" } as const;
+    const record = await feedOrganizers.link(id, link);
+    if (!record) throw new NotFoundError("The record does not exist");
+    await auditLog.record({
+      actorId: access.userId,
+      action: targetId === null ? "feed-organizer.place-unlinked" : "feed-organizer.place-linked",
+      targetType: "FeedOrganizer",
+      targetId: id,
+      details: { name: recordName(record), placeId: targetId },
+    });
   });
 }

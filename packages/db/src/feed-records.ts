@@ -4,10 +4,10 @@ import type { Scalars } from "@prisma/orm-postgres/components/runtime";
 import type { Models } from "../prisma/contract.d.ts";
 import type { Queries } from "./client.ts";
 
-/** A place that feeds name by a UID. `placeId` is the managed place that an admin linked. */
+/** A place that feeds name by a UID, and the managed place that it is. */
 export type FeedPlace = Scalars<Models.public_FeedPlace>;
 
-/** An organiser that feeds name by a UID. `unitId` is the unit that an admin linked. */
+/** An organiser that feeds name by a UID, with the unit that it is and its managed place. */
 export type FeedOrganizer = Scalars<Models.public_FeedOrganizer>;
 
 export function createFeedPlaceRepository(db: Queries) {
@@ -25,8 +25,8 @@ export function createFeedPlaceRepository(db: Queries) {
     },
 
     /** Returns `null` if there is no such record. */
-    link: (id: string, placeId: string | null): Promise<FeedPlace | null> =>
-      records.where({ id }).updateFirst({ placeId }),
+    link: (id: string, link: Pick<FeedPlace, "placeId" | "placeLink">): Promise<FeedPlace | null> =>
+      records.where({ id }).updateFirst(link),
   };
 }
 
@@ -47,8 +47,10 @@ export function createFeedOrganizerRepository(db: Queries) {
     },
 
     /** Returns `null` if there is no such record. */
-    link: (id: string, unitId: string | null): Promise<FeedOrganizer | null> =>
-      records.where({ id }).updateFirst({ unitId }),
+    link: (
+      id: string,
+      link: Partial<Pick<FeedOrganizer, "unitId" | "unitLink" | "placeId" | "placeLink">>,
+    ): Promise<FeedOrganizer | null> => records.where({ id }).updateFirst(link),
   };
 }
 

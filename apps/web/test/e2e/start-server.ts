@@ -60,6 +60,7 @@ await environment.database.sourceEvents.upsert({
       shortName: "KA",
       email: "kulturamt@example.org",
       phone: "030 123",
+      url: "https://example.org/kulturamt",
     },
   }),
 });

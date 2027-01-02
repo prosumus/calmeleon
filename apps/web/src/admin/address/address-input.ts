@@ -1,7 +1,7 @@
 import type { Address, AddressOrigin } from "@calmeleon/core";
 import { z } from "zod";
 
-import { formatCoordinates, MAX_ADDRESS, MAX_MAP_URL } from "./address-options.ts";
+import { formatCoordinates, MAX_ADDRESS, MAX_CONTACT, MAX_MAP_URL } from "./address-options.ts";
 
 /** A link to a map: any web page, but nothing that a browser would run. */
 export const mapUrl = z.url({ protocol: /^https$/ }).max(MAX_MAP_URL);
@@ -45,6 +45,22 @@ const origin = {
 
 /** The form for an address. Kinds of places without one send nothing. */
 export const addressForm = { ...fields, ...origin };
+
+const contact = z
+  .string()
+  .trim()
+  .max(MAX_CONTACT)
+  .transform((value) => value || null)
+  .optional();
+
+/** What `ContactFields` sends. Feeds write e-mail addresses and numbers in many ways. */
+export const contactForm = {
+  email: contact,
+  phone: contact,
+  website: z
+    .union([z.literal("").transform(() => null), z.url({ protocol: /^https?$/ }).max(MAX_MAP_URL)])
+    .optional(),
+};
 
 interface AddressEntries {
   address?: string | null | undefined;

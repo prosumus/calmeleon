@@ -14,6 +14,8 @@ export type { MatchDecision, MatchDecisionInput } from "./match-decisions.ts";
 export { toTime, type RepeatingEvent } from "./event-occurrences.ts";
 export { migrateDatabase, waitForSchema, type SchemaOptions } from "./migrate.ts";
 export { isStillInUse, isTaken } from "./errors.ts";
+export { toWebAddress } from "./web-address.ts";
+export type { AddressQueryRepository } from "./address-queries.ts";
 export type { FeedOrganizer, FeedPlace } from "./feed-records.ts";
 export { maskFeedUrl, normaliseFeedUrl } from "./feed-url.ts";
 export type { EmbeddableEvent, EventVector, StoredVector } from "./event-embeddings.ts";
@@ -22,6 +24,8 @@ export {
   ADDRESS_QUEUE,
   type AddressJob,
   type AddressResult,
+  FEED_ADDRESS_QUEUE,
+  queueFeedAddresses,
   FEED_TEST_QUEUE,
   JobQueueUnavailableError,
   openJobQueue,

@@ -42,7 +42,7 @@ test("an admin builds a tree, moves a part of it and deletes it", async ({ page 
   await address.getByLabel("Adresse").fill("Markt 1, 12345 Musterstadt");
   await address.getByLabel("Koordinaten").fill("50.5, 11.25");
   await address.getByRole("button", { name: "Speichern" }).click();
-  await expect(page.getByText("Adresse der Organisation geändert")).toBeVisible();
+  await expect(page.getByText("Adresse oder Kontakt der Organisation geändert")).toBeVisible();
   await page.reload();
   await expect(address.getByLabel("Koordinaten")).toHaveValue("50.5, 11.25");
 
@@ -54,6 +54,8 @@ test("an admin builds a tree, moves a part of it and deletes it", async ({ page 
   await expect(page.getByText("Die Organisation hat noch Untereinheiten")).toBeVisible();
 
   await page.getByRole("link", { name: `${sibling} neu` }).click();
+  // The page before has the same buttons.
+  await expect(page.getByRole("heading", { level: 1, name: `${sibling} neu` })).toBeVisible();
   await page.getByRole("button", { name: "Organisation löschen" }).click();
   await page.getByRole("button", { name: "Endgültig löschen" }).click();
   await expect(page).toHaveURL("/admin/units");

@@ -89,6 +89,20 @@ test("an address is passed on, and empty fields remove it", async () => {
   expect(services.updateUnit).toHaveBeenLastCalledWith(database, access, queue, unitId, NO_ADDRESS);
 });
 
+test("contact data is checked only as far as it becomes a link", async () => {
+  const address = { address: "", coordinates: "", mapUrl: "" };
+  const contact = { email: " ms@example.org ", phone: "", website: "https://example.org" };
+  await updateUnitAddressAction({}, form({ unitId, ...address, ...contact }));
+  expect(services.updateUnit).toHaveBeenLastCalledWith(database, access, queue, unitId, {
+    ...NO_ADDRESS,
+    email: "ms@example.org",
+    phone: null,
+    website: "https://example.org",
+  });
+  const hostile = form({ unitId, ...address, website: "javascript:alert(1)" });
+  expect(await updateUnitAddressAction({}, hostile)).toMatchObject({ error: "invalid" });
+});
+
 test("coordinates are from Google only as long as nobody changes them", async () => {
   const sent = {
     unitId,

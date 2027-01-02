@@ -8,8 +8,13 @@ import type { Queries } from "./client.ts";
 export type Place = Scalars<Models.public_Place>;
 
 /** Coordinates come in pairs. A country has no parent, everything else has one. */
-export type PlaceInput = Omit<Place, "id" | "createdAt" | "updatedAt" | keyof AddressOrigin> &
-  Partial<AddressOrigin>;
+type Contact = Pick<Place, "email" | "phone" | "website">;
+
+export type PlaceInput = Omit<
+  Place,
+  "id" | "createdAt" | "updatedAt" | keyof AddressOrigin | keyof Contact
+> &
+  Partial<AddressOrigin & Contact>;
 
 export function createPlaceRepository(db: Queries) {
   const places = db.orm.public.Place;

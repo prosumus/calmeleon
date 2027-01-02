@@ -74,6 +74,9 @@ export interface FoundAddress {
   label: string;
   /** Street and number. */
   street: string | null;
+  city: string | null;
+  /** As in ISO 3166, such as `DE`. */
+  country: string | null;
   /** `null` if this installation does not keep coordinates of Google. */
   position: Position | null;
   googlePlaceId: string;
@@ -86,6 +89,14 @@ export type AddressResult =
   | { ok: true; found: FoundAddress[] }
   /** `error` starts with a stable code. */
   | { ok: false; error: string };
+
+/** Looks up what `AddressQuery` has open. */
+export const FEED_ADDRESS_QUEUE = "look-up-feed-addresses";
+
+/** Queues a run, as `queuePublish` does. Without a key for Google, nobody does it. */
+export async function queueFeedAddresses(boss: PgBoss): Promise<void> {
+  await boss.send(FEED_ADDRESS_QUEUE);
+}
 
 /** The worker has not prepared the queue yet, or the database cannot be reached. */
 export class JobQueueUnavailableError extends Error {

@@ -15,7 +15,7 @@ import { createZoneResolver } from "./zones.ts";
  * Increase it whenever events get new fields. The next sync of a source then reads its file again,
  * even if the server says that nothing changed.
  */
-export const FEED_READER_VERSION = 2;
+export const FEED_READER_VERSION = 3;
 
 export interface ParseFeedOptions {
   /** IANA name of the time zone for times without one. */

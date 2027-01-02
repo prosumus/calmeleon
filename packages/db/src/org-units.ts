@@ -7,7 +7,8 @@ import type { Queries } from "./client.ts";
 /** An organisation or sub-unit. */
 export type OrgUnit = Scalars<Models.public_OrgUnit>;
 
-export interface OrgUnitInput extends Partial<Address> {
+export interface OrgUnitInput
+  extends Partial<Address>, Partial<Pick<OrgUnit, "email" | "phone" | "website">> {
   /** Lower-case letters, digits and single hyphens; unique below one parent. */
   slug: string;
   name: string;

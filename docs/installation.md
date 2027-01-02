@@ -66,7 +66,7 @@ All settings with their defaults are in [`values.yaml`](../deploy/helm/values.ya
 | `web.replicas` | Website pods, 2 by default |
 | `nodeSelector`, `tolerations`, `affinity` | Where the pods run, including the database. A volume of the class `local-path` stays on the node where the database started first |
 | `suggestions.enabled` | Whether the [language model](machine-learning.md) in the image reads the published events. It needs up to 420 MB more memory in the worker pod while it works, and nothing leaves the cluster |
-| `geocoding.existingSecret`, `geocoding.keepCoordinates` | Let editors [look up addresses at Google](#looking-up-addresses) |
+| `geocoding.existingSecret`, `geocoding.keepCoordinates` | Let editors and the worker [look up addresses at Google](#looking-up-addresses) |
 | `networkPolicy.webFrom` | Who may reach the website pods directly, such as only the namespace of the Ingress controller |
 
 Check that the website does not answer over `http://`, because passwords would be readable on the way. Traefik, for example, serves an Ingress on both ports until you name one: `ingress.annotations` with `traefik.ingress.kubernetes.io/router.entrypoints: websecure`.
@@ -101,7 +101,7 @@ Editors can type the address and the coordinates of a place or an organisation b
      existingSecret: calmeleon-google-maps
    ```
 
-Only the worker gets the key. Restart it after the key changes. Google gets a query only when somebody presses the button, with the address in the field or the name, and with the town; never for an event. What it costs is in Google's [price list](https://developers.google.com/maps/billing-and-pricing/pricing).
+Only the worker gets the key. Restart it after the key changes. Google gets a query when somebody presses the button, with the address in the field or the name, and with the town. The worker also looks up by itself, once each and at most 200 a day, the addresses or coordinates of places and organisers with a UID in the feeds whose town or country is not clear ([details](architecture.md#sync-pipeline)). It sends nothing else of an event, and nothing of private events. What it costs is in Google's [price list](https://developers.google.com/maps/billing-and-pricing/pricing).
 
 **Coordinates.** Google's [terms](https://developers.google.com/maps/documentation/geocoding/policies) allow storing the ID of a place without a limit, but coordinates for 30 days only, and restrict other content such as the address. By default calmeleon therefore keeps only the ID and a link to Google Maps; enter the coordinates by hand if you need them. `geocoding.keepCoordinates: true` stores the address and the coordinates for good and publishes them, also on the public map, which is not one of Google's. That goes beyond these terms, and whoever runs the installation is responsible for it. The columns `coordinatesFromGoogle` of `Place` and `OrgUnit` show which coordinates are concerned. Switching the setting off later does not delete them.
 

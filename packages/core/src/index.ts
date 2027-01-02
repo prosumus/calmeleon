@@ -56,6 +56,16 @@ export {
   type FeedOrganizerData,
   type FeedPlaceData,
 } from "./feed-records/collect.ts";
+export {
+  createPlacePlanner,
+  type Existing,
+  type FeedSite,
+  type LookedUpAddress,
+  type NewBuilding,
+  type PlacePlan,
+  type PlannedPlace,
+} from "./feed-records/plan-place.ts";
+export { planUnit, type UnitPlan } from "./feed-records/plan-unit.ts";
 export { writeFeed, type FeedEvent, type FeedSeries } from "./ics/write-feed.ts";
 export { FEED_READER_VERSION, parseFeed, type ParseFeedOptions } from "./ics/parse-feed.ts";
 export {

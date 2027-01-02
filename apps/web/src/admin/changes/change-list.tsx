@@ -8,6 +8,10 @@ interface ChangeListProps {
   showTarget?: boolean;
 }
 
+/** The pipeline records the UID from the feed with what it makes. */
+const isAutomatic = ({ actorId, details }: Change["entry"]) =>
+  actorId === null && "uid" in ((details ?? {}) as object);
+
 /** Who changed what, as the audit log has it. */
 export function ChangeList({ changes, showTarget = false }: ChangeListProps) {
   const t = useTranslations("admin.changes");
@@ -66,7 +70,10 @@ export function ChangeList({ changes, showTarget = false }: ChangeListProps) {
             </p>
             {changed.length > 0 && <p>{t("fields", { fields: changed.join(", ") })}</p>}
             <p className="text-muted">
-              {t("by", { date: entry.createdAt, name: actor ?? t("unknownActor") })}
+              {t("by", {
+                date: entry.createdAt,
+                name: actor ?? t(isAutomatic(entry) ? "automatic" : "unknownActor"),
+              })}
             </p>
           </li>
         );

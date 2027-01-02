@@ -127,13 +127,12 @@ export async function createUnit(
 }
 
 /** What can be changed about a unit. */
-export type UnitChanges = Partial<
-  Pick<OrgUnit, "name" | "slug" | "parentId"> & Address & AddressOrigin
->;
+export type UnitChanges = Partial<Pick<OrgUnit, "name" | "slug" | "parentId"> & AddressAndContact>;
+type AddressAndContact = Address & AddressOrigin & Pick<OrgUnit, "email" | "phone" | "website">;
 
 /**
  * Changes what is given: the name, the short name, which is part of the unit's path in rules, the
- * address, and the place in the tree. A unit moves with everything below it; `null` puts it at the top.
+ * address, the contact data, and the place in the tree. A unit moves with everything below it; `null` puts it at the top.
  */
 export async function updateUnit(
   database: Database,
@@ -156,9 +155,9 @@ export async function updateUnit(
       const address = withOrigin(
         Object.fromEntries(
           Object.entries(givenAddress).filter(
-            ([field, value]) => value !== unit[field as keyof (Address & AddressOrigin)],
+            ([field, value]) => value !== unit[field as keyof AddressAndContact],
           ),
-        ) as Partial<Address & AddressOrigin>,
+        ) as Partial<AddressAndContact>,
       );
       const hasNewAddress = Object.keys(address).length > 0;
       const isRenamed = wanted.name !== unit.name || wanted.slug !== unit.slug;

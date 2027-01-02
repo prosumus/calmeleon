@@ -7,6 +7,7 @@ const ENDPOINT = "https://maps.googleapis.com/maps/api/geocode/json";
 /** More would be no help in a choice. */
 const MAX_FOUND = 5;
 const TIMEOUT_MS = 10_000;
+const COORDINATES = /^-?\d+\.\d+,-?\d+\.\d+$/;
 
 const Answer = z.object({
   status: z.string(),
@@ -18,7 +19,11 @@ const Answer = z.object({
         place_id: z.string(),
         partial_match: z.boolean().optional(),
         address_components: z.array(
-          z.object({ long_name: z.string(), types: z.array(z.string()) }),
+          z.object({
+            long_name: z.string(),
+            short_name: z.string().default(""),
+            types: z.array(z.string()),
+          }),
         ),
         geometry: z.object({
           location: z.object({
@@ -51,8 +56,9 @@ export interface GeocoderOptions {
 export type Geocoder = (query: string, signal?: AbortSignal) => Promise<AddressResult>;
 
 /**
- * Creates the only function that asks Google. Each call can cost money and tells Google the query,
- * so it runs only when somebody looks up an address, never for events.
+ * Creates the only function that asks Google, for an address or for coordinates such as
+ * "50.5,11.25". Each call can cost money and tells Google the query, so it runs only when somebody
+ * looks up an address, and once for each address of a place or an organiser with a UID.
  */
 export function createGeocoder({
   apiKey,
@@ -64,7 +70,12 @@ export function createGeocoder({
     let answer;
     try {
       const body: unknown = await got(endpoint, {
-        searchParams: { address: query, language: "de", region: "de", key: apiKey },
+        searchParams: {
+          ...(COORDINATES.test(query) ? { latlng: query } : { address: query }),
+          language: "de",
+          region: "de",
+          key: apiKey,
+        },
         timeout: { request: TIMEOUT_MS },
         retry: { limit: 0 },
         followRedirect: false,
@@ -91,15 +102,16 @@ export function createGeocoder({
 }
 
 function toFound(found: Found, query: string, keepCoordinates: boolean): FoundAddress {
-  const component = (type: string) =>
-    found.address_components.find(({ types }) => types.includes(type))?.long_name;
-  const [street, number] = [component("route"), component("street_number")];
+  const find = (type: string) => found.address_components.find(({ types }) => types.includes(type));
+  const [street, number] = [find("route")?.long_name, find("street_number")?.long_name];
   const { lat, lng } = found.geometry.location;
   const search = new URLSearchParams({ api: "1", query, query_place_id: found.place_id });
   const mapUrl = `https://www.google.com/maps/search/?${search.toString()}`;
   return {
     label: found.formatted_address,
     street: street === undefined ? null : number === undefined ? street : `${street} ${number}`,
+    city: (find("locality") ?? find("postal_town"))?.long_name ?? null,
+    country: find("country")?.short_name || null,
     position: keepCoordinates ? { latitude: lat, longitude: lng } : null,
     googlePlaceId: found.place_id,
     mapUrl,

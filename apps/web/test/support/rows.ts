@@ -18,6 +18,9 @@ export const unitRow = (
   ...NO_ADDRESS,
   coordinatesFromGoogle: false,
   googlePlaceId: null,
+  email: null,
+  phone: null,
+  website: null,
   ...timestamps,
   ...changes,
 });
@@ -37,6 +40,9 @@ export const placeRow = (
   ...NO_ADDRESS,
   coordinatesFromGoogle: false,
   googlePlaceId: null,
+  email: null,
+  phone: null,
+  website: null,
   ...timestamps,
   ...changes,
 });
