@@ -14,6 +14,7 @@ export type { MatchDecision, MatchDecisionInput } from "./match-decisions.ts";
 export { toTime, type RepeatingEvent } from "./event-occurrences.ts";
 export { migrateDatabase, waitForSchema, type SchemaOptions } from "./migrate.ts";
 export { isStillInUse, isTaken } from "./errors.ts";
+export type { FeedOrganizer, FeedPlace } from "./feed-records.ts";
 export { maskFeedUrl, normaliseFeedUrl } from "./feed-url.ts";
 export type { EmbeddableEvent, EventVector, StoredVector } from "./event-embeddings.ts";
 export {

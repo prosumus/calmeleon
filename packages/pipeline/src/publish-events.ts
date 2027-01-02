@@ -21,6 +21,7 @@ import type {
 
 import { toColumns, toUncorrected } from "./event-row.ts";
 import { loadInput, type StoredInput } from "./load-input.ts";
+import { updateFeedRecords } from "./update-feed-records.ts";
 import { updateOccurrences } from "./update-occurrences.ts";
 
 /** Events whose occurrences are written at once. */
@@ -53,6 +54,7 @@ export async function publishWithin(
 ): Promise<PublishSummary> {
   await repositories.events.lock();
   const input = await loadInput(repositories, now);
+  await updateFeedRecords(repositories, input);
   const result = runPipeline({ ...input, ruleSet: input.activeRuleSet });
   const all = await repositories.events.listAll();
   const { wanted, links } = planEvents(

@@ -21,6 +21,8 @@ export type ProtectedObject =
   | { type: "SuggestionSetting" }
   /** Places are shared by all units. */
   | { type: "Place" }
+  /** Organisers that feeds name by a UID, with e-mail address and phone number. */
+  | { type: "FeedOrganizer" }
   /** Users, their role, their rights on units and the links for new passwords. */
   | { type: "User" }
   /** The password itself, which everybody chooses alone. */

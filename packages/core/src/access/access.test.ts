@@ -77,6 +77,7 @@ describe("an editor", () => {
     ["the rules", { type: "RuleSet" }, []],
     ["the settings of suggestions", { type: "SuggestionSetting" }, []],
     ["a place", { type: "Place" }, ["read"]],
+    ["an organiser from a feed", { type: "FeedOrganizer" }, []],
     ["users and rights", { type: "User" }, []],
     ["the list of all changes", { type: "AuditLog" }, []],
     ["an own token", { type: "ApiToken", userId: "editor" }, actions],
@@ -97,6 +98,7 @@ const everyObject: [string, ProtectedObject][] = [
   ["the rules", { type: "RuleSet" }],
   ["the settings of suggestions", { type: "SuggestionSetting" }],
   ["a place", { type: "Place" }],
+  ["an organiser from a feed", { type: "FeedOrganizer" }],
   ["users and rights", { type: "User" }],
   ["the list of all changes", { type: "AuditLog" }],
 ];

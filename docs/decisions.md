@@ -145,4 +145,7 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 137 | 2027-01-02 | Rules can use further fields of a feed and any other ICS property by its name | Given | |
 | 138 | 2027-01-02 | Details of co-organisers that could belong to several of them are left out | Proposed | ICS cannot group properties, and a wrong UID would assign events to the wrong organisation |
 | 139 | 2027-01-02 | Further fields are internal, in particular e-mail addresses and phone numbers | Proposed | They are personal data, and their publication would need a decision of its own |
-| 140 | 2027-01-02 | The logo is a c made of coloured days, the main colour is indigo | Given | Chosen from three drafts |
+| 140 | 2027-01-02 | Places and organisers that feeds name by a UID are stored with address, phone and e-mail | Given | |
+| 141 | 2027-01-02 | They are records of their own, which admins link to managed places and organisations | Proposed | A feed is untrusted: it must not change what people maintain, and organisations give editing rights |
+| 142 | 2027-01-02 | A UID means the same place or organiser in all sources | Proposed | A UID is meant to be unique, and the same place in several feeds should be linked once |
+| 143 | 2027-01-02 | The logo is a c made of coloured days, the main colour is indigo | Given | Chosen from three drafts |

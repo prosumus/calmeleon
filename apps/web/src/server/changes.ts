@@ -47,7 +47,8 @@ export async function listChanges(database: Database, access: Access): Promise<C
 /** What happened to one object, newest first. The caller checks the right to read it. */
 export async function changesOf(
   database: Database,
-  targetType: "Source" | "OrgUnit" | "Place" | "PublishedCalendar" | "Event",
+  targetType:
+    "Source" | "OrgUnit" | "Place" | "PublishedCalendar" | "Event" | "FeedPlace" | "FeedOrganizer",
   target: { id: string; name: string },
 ): Promise<Change[]> {
   const entries = await database.auditLog.listByTarget(targetType, target.id);

@@ -7,7 +7,7 @@ import {
   type PipelineInput,
   type RuleSet,
 } from "@calmeleon/core";
-import type { Repositories, StoredSourceEvent } from "@calmeleon/db";
+import type { FeedOrganizer, FeedPlace, Repositories, StoredSourceEvent } from "@calmeleon/db";
 
 /** What an installation without an active rule set uses: every event is published as it is. */
 const NO_RULES: RuleSet = { version: 1 };
@@ -19,6 +19,8 @@ export interface StoredInput extends Omit<PipelineInput, "ruleSet"> {
   unitIds: ReadonlyMap<string, string>;
   /** IDs of all places. */
   placeIds: ReadonlySet<string>;
+  /** What was known so far about the places and organisers with a UID. */
+  knownFeedRecords: { places: FeedPlace[]; organizers: FeedOrganizer[] };
   /** The events behind `events`, with what is known about them. */
   stored: StoredSourceEvent[];
 }
@@ -29,6 +31,8 @@ export async function loadInput(repositories: Repositories, now: Date): Promise<
   const unitIds = unitPaths(await repositories.orgUnits.list());
   const places = await repositories.places.list();
   const placeDecisions = await repositories.placeDecisions.list();
+  const feedPlaces = await repositories.feedPlaces.list();
+  const feedOrganizers = await repositories.feedOrganizers.list();
   const decisions = await repositories.matchDecisions.list();
   const active = await repositories.ruleSets.getActive();
 
@@ -42,6 +46,18 @@ export async function loadInput(repositories: Repositories, now: Date): Promise<
     placeIds: new Set(places.map(({ id }) => id)),
     findPlace: createPlaceFinder(places, placeDecisions),
     venueIds: venueIds(places),
+    links: {
+      places: new Map(
+        feedPlaces.flatMap(({ uid, placeId }) => (placeId === null ? [] : [[uid, placeId]])),
+      ),
+      units: new Map(
+        feedOrganizers.flatMap(({ uid, unitId }) => {
+          const path = unitId === null ? undefined : paths.get(unitId);
+          return path === undefined ? [] : [[uid, path]];
+        }),
+      ),
+    },
+    knownFeedRecords: { places: feedPlaces, organizers: feedOrganizers },
     stored,
     // A list, because several runs read it.
     units: [...unitIds.keys()],

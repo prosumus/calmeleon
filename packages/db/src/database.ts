@@ -12,6 +12,12 @@ import {
   type EventEmbeddingRepository,
 } from "./event-embeddings.ts";
 import { createEventRepository, type EventRepository } from "./events.ts";
+import {
+  createFeedOrganizerRepository,
+  createFeedPlaceRepository,
+  type FeedOrganizerRepository,
+  type FeedPlaceRepository,
+} from "./feed-records.ts";
 import { createMatchDecisionRepository, type MatchDecisionRepository } from "./match-decisions.ts";
 import {
   createEventOccurrenceRepository,
@@ -51,6 +57,8 @@ export interface Repositories {
   orgUnits: OrgUnitRepository;
   places: PlaceRepository;
   placeDecisions: PlaceDecisionRepository;
+  feedPlaces: FeedPlaceRepository;
+  feedOrganizers: FeedOrganizerRepository;
   sources: SourceRepository;
   sourceEvents: SourceEventRepository;
   events: EventRepository;
@@ -88,6 +96,8 @@ function createRepositories(db: Queries): Repositories {
     orgUnits: createOrgUnitRepository(db),
     places: createPlaceRepository(db),
     placeDecisions: createPlaceDecisionRepository(db),
+    feedPlaces: createFeedPlaceRepository(db),
+    feedOrganizers: createFeedOrganizerRepository(db),
     sources: createSourceRepository(db),
     sourceEvents: createSourceEventRepository(db),
     events: createEventRepository(db),

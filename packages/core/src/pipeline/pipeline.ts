@@ -40,6 +40,8 @@ export interface PipelineInput {
   /** Paths of all units. */
   units: Iterable<string>;
   findPlace: PlaceFinder;
+  /** Places and units that admins linked to the UIDs of feeds: IDs of places, paths of units. */
+  links?: { places: ReadonlyMap<string, string>; units: ReadonlyMap<string, string> };
   /** IDs of the places that `venueIds` finds precise enough to compare events by them. */
   venueIds: ReadonlySet<string>;
   ruleSet: RuleSet;
@@ -72,14 +74,16 @@ export function runPipeline(input: PipelineInput): PipelineResult {
     defaultUnits: new Map(
       input.sources.flatMap(({ slug, defaultUnit }) => (defaultUnit ? [[slug, defaultUnit]] : [])),
     ),
+    ...(input.links && { linkedUnits: input.links.units }),
   });
 
   const ruled = input.events.map((stored) => {
     const source = sources.get(stored.source);
     if (!source) throw new Error(`The source of the event ${stored.id} is missing`);
     const outcome = engine.apply({ event: stored.event, source: stored.source });
-    const { location } = outcome.event;
-    const { placeId } = input.findPlace(location, source.defaultPlace);
+    const { location, locationDetails } = outcome.event;
+    const linked = input.links?.places.get(locationDetails.uid ?? "");
+    const placeId = linked ?? input.findPlace(location, source.defaultPlace).placeId;
     return { input: stored, source, outcome, placeId };
   });
 

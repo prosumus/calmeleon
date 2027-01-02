@@ -118,6 +118,43 @@ describe("merging", () => {
     expect(events).toMatchObject([{ unit: "org/music" }]);
   });
 
+  describe("with links of admins", () => {
+    const links = { places: new Map([["p", "linked"]]), units: new Map([["o", "org/music"]]) };
+    const locationDetails = { uid: "p", shortName: null, address: null };
+    const organizerDetails = { uid: "o", shortName: null, email: null, phone: null };
+    const sources = [source("low", { defaultUnit: "org", defaultPlace: "hall" })];
+    const only = (changes: Partial<SourceEvent>, input: Partial<PipelineInput> = {}) =>
+      run({ sources, links, events: [event("low-1", changes)], ...input }).events[0];
+
+    test("the UID of a place decides before its text", () => {
+      expect(only({ location: "Town hall", locationDetails })).toMatchObject({ placeId: "linked" });
+      const unknown = { ...locationDetails, uid: "x" };
+      expect(only({ location: "Town hall", locationDetails: unknown })).toMatchObject({
+        placeId: "hall",
+      });
+    });
+
+    test("an event without a text keeps its linked place in a merged event", () => {
+      const merged = run({
+        links,
+        events: [event("high-1", { location: "Elsewhere" }), event("low-1", { locationDetails })],
+      });
+      expect(merged.events).toMatchObject([{ location: "Elsewhere", placeId: "linked" }]);
+    });
+
+    test("the organiser decides before the default unit, but after the rules", () => {
+      expect(only({ organizerDetails })).toMatchObject({ unit: "org/music" });
+      expect(only({ organizerDetails: { ...organizerDetails, uid: "x" } })?.unit).toBe("org");
+      const coOrganizers = [{ name: null, ...organizerDetails }];
+      expect(only({ coOrganizers })?.unit).toBe("org");
+      const ruleSet: RuleSet = {
+        version: 1,
+        organiser: [{ name: "All", when: { title: { exists: true } }, unit: "org" }],
+      };
+      expect(only({ organizerDetails }, { ruleSet })?.unit).toBe("org");
+    });
+  });
+
   test("takes the place from a text rather than from the source", () => {
     const sources = [source("low"), source("high", { priority: 1, defaultPlace: "office" })];
     const placeWith = (low: string | null, high: string | null) =>
