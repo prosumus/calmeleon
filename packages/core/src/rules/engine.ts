@@ -3,7 +3,9 @@ import {
   changeField,
   conditionFields,
   expressionVariables,
+  type ExpressionVariables,
   fieldValues,
+  propertyValues,
   type RuleInput,
   type TransformField,
 } from "./event-fields.ts";
@@ -124,26 +126,28 @@ const not =
   };
 
 function compileCondition(condition: Condition): Test {
-  const { all, any, not: inverted, expression } = condition;
+  const { all, any, not: inverted, expression, property } = condition;
   if (all) return every(all.map(compileCondition));
   // "One applies" is the same as "not all of them do not apply".
   if (any) return not(every(any.map((entry) => not(compileCondition(entry)))));
   if (inverted) return not(compileCondition(inverted));
   if (expression !== undefined) return orFailure(compileExpression(expression, "bool"));
-  return every(
-    conditionFields.flatMap((field): Test[] => {
-      const comparison = condition[field];
-      if (!comparison) return [];
-      const test = compileComparison(comparison);
-      return [(input) => test(fieldValues(input, field))];
-    }),
-  );
+  const ofFields = conditionFields.flatMap((field): Test[] => {
+    const comparison = condition[field];
+    if (!comparison) return [];
+    const test = compileComparison(comparison);
+    return [(input) => test(fieldValues(input, field))];
+  });
+  if (property) {
+    const { name, ...comparison } = property;
+    const test = compileComparison(comparison);
+    ofFields.push((input) => test(propertyValues(input, name)));
+  }
+  return every(ofFields);
 }
 
 /** Runs an expression; a failure is reported and gives `null`. */
-function orFailure<T>(expression: {
-  evaluate(variables: ReturnType<typeof expressionVariables>): T;
-}) {
+function orFailure<T>(expression: { evaluate(variables: ExpressionVariables): T }) {
   return (input: RuleInput, fail: Fail): T | null => {
     try {
       return expression.evaluate(expressionVariables(input));

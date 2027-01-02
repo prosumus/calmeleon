@@ -1,4 +1,4 @@
-import type { SourceEvent } from "@calmeleon/core";
+import { NO_FURTHER_FIELDS, type SourceEvent } from "@calmeleon/core";
 import type { Database, SourceInput } from "@calmeleon/db";
 
 /** Adds a source whose events may be published, unless `input` says otherwise. */
@@ -40,6 +40,7 @@ export async function addEvent(
       visibility: "public",
       time: { allDay: true, startsOn: "2027-03-10", endsOn: "2027-03-11" },
       recurrence: null,
+      ...NO_FURTHER_FIELDS,
       raw: "BEGIN:VEVENT\r\nEND:VEVENT",
       ...event,
     },

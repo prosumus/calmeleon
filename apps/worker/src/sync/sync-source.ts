@@ -1,4 +1,4 @@
-import { FeedFormatError, parseFeed, planImport } from "@calmeleon/core";
+import { FEED_READER_VERSION, FeedFormatError, parseFeed, planImport } from "@calmeleon/core";
 import {
   type Database,
   maskFeedUrl,
@@ -51,7 +51,8 @@ export function createSourceSync({
     let run: SyncRun | null;
     try {
       const download = await fetchFeed(source.url, {
-        validators: source,
+        // Without validators, the server cannot answer "unchanged".
+        ...(source.readerVersion === FEED_READER_VERSION && { validators: source }),
         ...(signal && { signal }),
       });
       run =

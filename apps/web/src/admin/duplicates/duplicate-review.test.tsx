@@ -1,4 +1,4 @@
-import type { SourceEvent } from "@calmeleon/core";
+import { NO_FURTHER_FIELDS, type SourceEvent } from "@calmeleon/core";
 import type { StoredPossibleDuplicate } from "@calmeleon/db";
 import { NextIntlClientProvider } from "next-intl";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -30,6 +30,7 @@ const side = (changes: Partial<SourceEvent> = {}, unitId: string | null = null):
     visibility: "public",
     time: { allDay: true, startsOn: "2027-06-01", endsOn: "2027-06-02" },
     recurrence: null,
+    ...NO_FURTHER_FIELDS,
     raw: "",
     ...changes,
   },

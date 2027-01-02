@@ -21,9 +21,16 @@ const comparison = fc.oneof(
   fc.record({ matches: fc.constantFrom("a|b", "^Kurs [0-9]+$") }),
   fc.record({ exists: fc.boolean() }),
 );
+const property = fc
+  .tuple(fc.constantFrom("X-SCRATCH", "x-room", "PRIORITY"), comparison)
+  .map(([name, operator]) => ({ name, ...operator }));
 const fields = fc
-  .uniqueArray(fc.constantFrom(...conditionFields), { minLength: 1, maxLength: 3 })
-  .chain((names) => fc.record(Object.fromEntries(names.map((name) => [name, comparison]))));
+  .uniqueArray(fc.constantFrom(...conditionFields, "property"), { minLength: 1, maxLength: 3 })
+  .chain((names) =>
+    fc.record(
+      Object.fromEntries(names.map((name) => [name, name === "property" ? property : comparison])),
+    ),
+  );
 /** Every condition that the document format allows. */
 const condition = fc.letrec<{ node: Condition; list: Condition[] }>((tie) => ({
   list: fc.array(tie("node"), { minLength: 1, maxLength: 3 }),
@@ -131,11 +138,29 @@ describe("edited conditions", () => {
     expect(changedTo("expression")).toMatchObject({ field: "expression", value: "" });
   });
 
+  test("name any ICS property, and report where its name is", () => {
+    const places: Place[] = [];
+    const group = { ...newCondition("x"), rules: [line("1", { field: "property" })] };
+    expect(toCondition(group, ["when"], places)).toEqual({ property: { name: "", contains: "a" } });
+    expect(places).toContainEqual({ path: ["when", "property", "name"], target: "1:property" });
+
+    const named = withLine(group, 0, { property: "X-SCRATCH", operator: "missing" });
+    expect(toCondition(named)).toEqual({ property: { name: "X-SCRATCH", exists: false } });
+    const several = fromCondition(
+      { title: { equals: "a" }, property: { name: "X-A", equals: "b" } },
+      "x",
+    );
+    places.length = 0;
+    toCondition(several, [], places);
+    expect(places).toContainEqual({ path: ["property", "name"], target: "x.1:property" });
+  });
+
   test("tell typing from other changes", () => {
     const before: Group = { id: "x", combinator: "all", rules: [line("1"), line("2")] };
     expect(typedLine(before, withLine(before, 1, { value: "ab" }))).toBe("2");
     expect(typedLine(before, withLine(before, 1, { value: "ab", operator: "equals" }))).toBeNull();
     expect(typedLine(before, { ...before, combinator: "any" })).toBeNull();
     expect(typedLine(before, before)).toBeNull();
+    expect(typedLine(before, withLine(before, 0, { property: "X" }))).toBe("1:property");
   });
 });

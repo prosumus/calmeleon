@@ -55,6 +55,7 @@ export const sourceRow = (changes: Partial<Source> = {}): Source => ({
   timeZone: "Europe/Berlin",
   etag: null,
   lastModified: null,
+  readerVersion: 1,
   publishPermission: "Mail vom 1.1.",
   ...timestamps,
   ...changes,

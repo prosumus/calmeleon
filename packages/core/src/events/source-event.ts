@@ -1,10 +1,12 @@
+import type { FurtherFields } from "./further-fields.ts";
+
 /**
  * One event as a source delivers it, after parsing and before any rule.
  *
  * Every value is plain JSON, so an event can be stored and read back without conversion.
  * Texts are trimmed; a missing or empty one is `null`. Attendees are never included.
  */
-export interface SourceEvent {
+export interface SourceEvent extends FurtherFields {
   /** Identifies the event within its source, together with `recurrenceId`. */
   uid: string;
   /** Original start of the occurrence that this event replaces in the series `uid`. */

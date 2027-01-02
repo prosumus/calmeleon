@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import {
+  NO_FURTHER_FIELDS,
   type Access,
   AccessDeniedError,
   type CorrectionValues,
@@ -83,6 +84,7 @@ async function deliver(changes: Partial<SourceEvent> = {}): Promise<string> {
       visibility: "public",
       time: { allDay: true, startsOn: "2027-04-01", endsOn: "2027-04-02" },
       recurrence: null,
+      ...NO_FURTHER_FIELDS,
       raw: "",
       ...changes,
     },

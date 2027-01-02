@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { AccessDeniedError, type Access, createAccess } from "@calmeleon/core";
+import { NO_FURTHER_FIELDS, AccessDeniedError, type Access, createAccess } from "@calmeleon/core";
 import { type Database, type JobQueue, openDatabase } from "@calmeleon/db";
 import { startTestDatabase, type TestDatabase } from "@calmeleon/db/testing";
 import { publishEvents } from "@calmeleon/pipeline";
@@ -251,6 +251,7 @@ test("one decision about a text counts for all events with it, until it is undon
         visibility: "public",
         time: { allDay: true, startsOn: "2027-04-01", endsOn: "2027-04-02" },
         recurrence: null,
+        ...NO_FURTHER_FIELDS,
         raw: "",
       },
     });

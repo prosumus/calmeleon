@@ -1,4 +1,4 @@
-import type { SourceEvent } from "@calmeleon/core";
+import { NO_FURTHER_FIELDS, type SourceEvent } from "@calmeleon/core";
 import type { Scalars } from "@prisma/orm-postgres/components/runtime";
 
 import type { Models } from "../prisma/contract.d.ts";
@@ -45,6 +45,8 @@ export function fromRow({ uid, recurrenceId, raw, data, ...stored }: Row): Store
   return {
     ...stored,
     event: {
+      // Rows from before these fields existed do not have them.
+      ...NO_FURTHER_FIELDS,
       // Written by toRow, so the shape is known.
       ...(data as unknown as Omit<SourceEvent, "uid" | "recurrenceId" | "raw">),
       uid,

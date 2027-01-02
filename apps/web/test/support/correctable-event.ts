@@ -1,4 +1,4 @@
-import type { SourceEvent } from "@calmeleon/core";
+import { NO_FURTHER_FIELDS, type SourceEvent } from "@calmeleon/core";
 import type { Database } from "@calmeleon/db";
 import { publishEvents } from "@calmeleon/pipeline";
 
@@ -32,6 +32,7 @@ export async function addCorrectableEvent(database: Database, unitId: string): P
       timeZone: "Europe/Berlin",
     },
     recurrence: null,
+    ...NO_FURTHER_FIELDS,
     raw: "",
   };
   await database.sourceEvents.upsert({ sourceId: source.id, event, contentHash: "1" });

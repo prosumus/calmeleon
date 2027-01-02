@@ -70,6 +70,16 @@ describe("the editor", () => {
       [texts.action.drop, "Stadtkalender", "old (nicht vorhanden)", "Stelle: titel"],
     ],
     [
+      "the name of an ICS property and what is wrong with it",
+      {
+        version: 1,
+        filter: [
+          { name: "A", when: { property: { name: "ATTENDEE", equals: "x" } }, action: "drop" },
+        ],
+      },
+      [texts.condition.propertyName, "ATTENDEE", texts.problems["property-name"]],
+    ],
+    [
       "replacements",
       {
         version: 1,

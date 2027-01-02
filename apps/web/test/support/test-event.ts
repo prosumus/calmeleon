@@ -1,4 +1,4 @@
-import type { SourceEvent } from "@calmeleon/core";
+import { NO_FURTHER_FIELDS, type SourceEvent } from "@calmeleon/core";
 
 /** An event that lasts one whole day. */
 export const testEvent = (
@@ -23,6 +23,7 @@ export const testEvent = (
     endsOn: Temporal.PlainDate.from(day).add({ days: 1 }).toString(),
   },
   recurrence: null,
+  ...NO_FURTHER_FIELDS,
   raw: "",
   ...changes,
 });

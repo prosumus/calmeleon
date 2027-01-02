@@ -54,7 +54,10 @@ export function ExpressionField({ label, value, onChange, problem, result }: Exp
       </TextField>
       <Insertions
         label={t("expression.insertField")}
-        options={conditionFields.map((field) => ({ id: field, label: t(`fields.${field}`) }))}
+        options={[
+          ...conditionFields.map((field) => ({ id: field, label: t(`fields.${field}`) })),
+          { id: 'property("X-SCRATCH")', label: t("fields.property") },
+        ]}
         onInsert={insert}
       />
       {result === "unit" && (

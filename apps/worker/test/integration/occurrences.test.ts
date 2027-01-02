@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import type { SourceEvent } from "@calmeleon/core";
+import { NO_FURTHER_FIELDS, type SourceEvent } from "@calmeleon/core";
 import { openDatabase, type Database } from "@calmeleon/db";
 import { startTestDatabase, type TestDatabase } from "@calmeleon/db/testing";
 import { updateAllOccurrences, updateOccurrences } from "@calmeleon/pipeline";
@@ -82,6 +82,7 @@ async function addSourceEvent(time: SourceEvent["time"]) {
     visibility: "public",
     time,
     recurrence: null,
+    ...NO_FURTHER_FIELDS,
     raw: "",
   };
   await database.sourceEvents.upsert({ sourceId: source.id, event, contentHash: "1" });

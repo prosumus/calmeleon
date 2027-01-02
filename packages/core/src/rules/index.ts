@@ -4,6 +4,8 @@
  */
 export {
   conditionFields,
+  isPropertyName,
+  listFields,
   transformFields,
   type ConditionField,
   type TransformField,
@@ -16,6 +18,7 @@ export {
   type DuplicateRule,
   type FilterRule,
   type OrganiserRule,
+  type PropertyComparison,
   type RuleSet,
   type RuleSetContext,
   type TransformRule,

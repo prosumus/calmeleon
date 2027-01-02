@@ -1,4 +1,4 @@
-import { NO_ADDRESS, type RuleSet, type SourceEvent } from "@calmeleon/core";
+import { NO_FURTHER_FIELDS, NO_ADDRESS, type RuleSet, type SourceEvent } from "@calmeleon/core";
 import { openDatabase, type Database, type Source } from "@calmeleon/db";
 import { startTestDatabase, type TestDatabase } from "@calmeleon/db/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest";
@@ -77,6 +77,7 @@ async function store(source: Source, uid: string, changes: Partial<SourceEvent> 
     visibility: "public",
     time: { allDay: true, startsOn: "2027-04-01", endsOn: "2027-04-02" },
     recurrence: null,
+    ...NO_FURTHER_FIELDS,
     raw: "BEGIN:VEVENT\r\nEND:VEVENT",
     ...changes,
   };

@@ -1,4 +1,9 @@
-import type { Correction, CorrectionField, SourceEvent } from "@calmeleon/core";
+import {
+  NO_FURTHER_FIELDS,
+  type Correction,
+  type CorrectionField,
+  type SourceEvent,
+} from "@calmeleon/core";
 import { openDatabase, type Database, type Source } from "@calmeleon/db";
 import { startTestDatabase, type TestDatabase } from "@calmeleon/db/testing";
 import { afterAll, beforeAll, beforeEach, expect, test } from "vitest";
@@ -55,6 +60,7 @@ const store = (source: Source, uid: string, changes: Partial<SourceEvent> = {}) 
       visibility: "public",
       time: { allDay: true, startsOn: "2027-04-01", endsOn: "2027-04-02" },
       recurrence: null,
+      ...NO_FURTHER_FIELDS,
       raw: "BEGIN:VEVENT\r\nEND:VEVENT",
       ...changes,
     },

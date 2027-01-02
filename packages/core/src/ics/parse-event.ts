@@ -10,6 +10,7 @@ import type {
   Recurrence,
   SourceEvent,
 } from "../events/source-event.ts";
+import { readFurtherFields } from "./further-properties.ts";
 import type { FeedProblemCode } from "./parsed-feed.ts";
 import type { ZoneResolver } from "./zones.ts";
 
@@ -77,6 +78,7 @@ export function parseEvent(lines: readonly string[], context: EventContext): Par
       visibility: readVisibility(component),
       time,
       recurrence: recurrenceIdProperty ? null : readRecurrence(component, start, dates),
+      ...readFurtherFields(component),
       raw,
     },
     problems: [...problems],

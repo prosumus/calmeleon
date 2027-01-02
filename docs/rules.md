@@ -44,6 +44,8 @@ duplicates:
 
 | Fields | `title`, `description`, `location`, `organizer` (name and address), `contact`, `categories`, `url`, `source` |
 |---|---|
+| Further fields | `organizerShort`, `organizerUid`, `organizerEmail`, `organizerPhone`, the same five with `coOrganizer` in front (`coOrganizer` is the name), `locationShort`, `locationUid`, `locationAddress`, `geo`, `geoAccuracy`; see [below](#further-fields-of-a-feed) |
+| Any other | `property`, with the name of an ICS property |
 | Operators | `equals`, `contains`, `containsWord`, `matches` (regular expression, [RE2 syntax](https://github.com/google/re2/wiki/Syntax)), `exists` (`true` or `false`) |
 | Combination | `all`, `any`, `not` |
 
@@ -54,6 +56,37 @@ duplicates:
 - `all`, `any`, `not` and `expression` stand alone in a condition. To combine them with fields, put both into `all`.
 - `categories` and `organizer` have several values; a condition applies if one of them fits. For `organizer` these are the name and the address without `mailto:`.
 - A field without a value fits only `exists: false`.
+
+### Further fields of a feed
+
+Some feeds say more than the standard asks for. These fields are empty in all others:
+
+| ICS property | Field |
+|---|---|
+| `X-ORGANIZER-SHORT`, `-UID`, `-EMAIL`, `-PHONE` | `organizerShort`, `organizerUid`, `organizerEmail`, `organizerPhone` |
+| `X-CO-ORGANIZER`, and with `-SHORT`, `-UID`, `-EMAIL`, `-PHONE` | `coOrganizer`, `coOrganizerShort`, `coOrganizerUid`, `coOrganizerEmail`, `coOrganizerPhone` |
+| `X-LOCATION-SHORT`, `-UID`, `-ADDRESS` | `locationShort`, `locationUid`, `locationAddress` |
+| `GEO` | `geo`, as `latitude;longitude` |
+| `X-GEO-ACCURACY` | `geoAccuracy`: `EXACT` (address of the place), `CITY` (centre of its town) or `ORGANIZER` |
+
+Every other property can be used by its name:
+
+```yaml
+filter:
+  - name: Drafts
+    when: { property: { name: X-SCRATCH, equals: "draft" } }
+    action: drop
+organiser:
+  - name: Music school, also as co-organiser
+    when: { any: [{ organizerUid: { equals: "org-17" } }, { coOrganizerUid: { equals: "org-17" } }] }
+    unit: example-org/music
+```
+
+- An event can have several co-organisers; a condition applies if one of them fits. Two conditions can be met by two different ones.
+- Upper and lower case make no difference in the name of a property. If a property occurs several times, a condition applies if one of its values fits.
+- A name from the tables, such as `SUMMARY` or `X-LOCATION-UID`, means the same as its field.
+- Participants (`ATTENDEE`), files, and what identifies or dates an event (`UID`, `DTSTART`, `DTSTAMP`, …) are not available. The rule set is refused with `property-name`.
+- `transform` rules cannot change these fields.
 
 ## Filtering and transforming
 
@@ -81,20 +114,21 @@ organiser:
       expression: 'title.startsWith("Economics") ? "example-org/economics" : "example-org/design"'
 ```
 
-Expressions use the field names from the table above as variables. All are text, except `categories`, which is a list. `organizer` is only the name here; the address is in `organizerAddress`. Fields missing in an event are empty text or an empty list. Unlike the operators above, CEL distinguishes upper and lower case. For regular expressions there is `matchesPattern`, for example `title.matchesPattern("^A[0-9]")`; `(?i)` at the start of the pattern ignores case.
+Expressions use the field names from the table above as variables. All are text, except `categories` and the five fields of co-organisers, which are lists. `property("X-SCRATCH")` gives the first value of any ICS property; its name must be written in quotes. `organizer` is only the name here; the address is in `organizerAddress`. Fields missing in an event are empty text or an empty list. Unlike the operators above, CEL distinguishes upper and lower case. For regular expressions there is `matchesPattern`, for example `title.matchesPattern("^A[0-9]")`; `(?i)` at the start of the pattern ignores case.
 
 | Available | |
 |---|---|
 | Operators | `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `\|\|`, `!`, `? :`, `in`, `+`, `-`, `*`, `/`, `%`, `[ ]` |
 | Text | `contains`, `startsWith`, `endsWith`, `matchesPattern`, `indexOf`, `lastIndexOf`, `substring`, `split`, `trim`, `lowerAscii`, `upperAscii` (both leave umlauts as they are), `size` |
-| `categories` | `exists`, `exists_one`, `all`, `filter`, `size` |
+| ICS properties | `property` |
+| `categories`, `coOrganizer…` | `exists`, `exists_one`, `all`, `filter`, `size` |
 
 These limits apply:
 
 - It can only read the event it is given: no network, files, database or current time.
 - At most 200 elements and 10 levels of nesting.
-- `exists`, `exists_one`, `all` and `filter` work only directly on `categories` and not inside each other. All other functions of CEL are refused, among them `map`, `join` and `cel.bind`. The library has no limit on running time, and with these a short expression could run for hours or fill the memory.
-- An event with more than 100 categories or 100,000 characters makes an expression fail, and so does `matchesPattern` after reading 500,000 characters in one run.
+- `exists`, `exists_one`, `all` and `filter` work only directly on the lists of the event and not inside each other. All other functions of CEL are refused, among them `map`, `join` and `cel.bind`. The library has no limit on running time, and with these a short expression could run for hours or fill the memory.
+- An event with more than 100 entries in a list or 100,000 characters makes an expression fail, and so does `property` after returning 100,000 characters in one run, and so does `matchesPattern` after reading 500,000 characters in one run.
 - CEL's built-in `matches` is refused when saving. In the library it took 15 seconds on one hostile pattern in a trial; `matchesPattern` uses RE2 syntax through `re2js` and needed a few milliseconds. Its pattern must be written in quotes, not taken from a field.
 - It is checked when the rule set is saved, including unknown fields and the type of the result. Whether a unit that an expression names exists is checked at run time.
 - An expression that fails at run time, such as `categories[0]` without categories, never makes a rule apply, not even inside `not`. The failure is reported for the run log and the preview.
@@ -175,6 +209,7 @@ Admins find the editor in the administration under "Regeln". On the left are all
 - **Conditions** are lines in groups. In a group, all, at least one or none of the conditions must apply ("Alle treffen zu", "Mindestens eine trifft zu", "Keine trifft zu"). Groups can contain groups.
 - **Order.** Rules move up and down with the two arrow buttons. Conditions are dragged by their handle, also into another group, or moved with the arrow keys while the handle has the focus.
 - **Custom expressions.** Choose "Eigener Ausdruck" as the field of a condition, or "Ergebnis eines Ausdrucks" as the kind of assignment. The names of fields and units can be inserted with a click.
+- **Other ICS fields.** Choose "Anderes ICS-Feld" as the field and type its name, such as `X-SCRATCH`. Whether any feed has it is not checked; the preview shows the effect.
 - **Duplicates** compare two events instead of describing one, so these rules have a form of their own.
 - **Problems** appear while typing, at the part they belong to. Saving is possible once there are none.
 - **Undo** covers up to 100 steps, also an import. Unsaved changes are lost when the page is left; the editor asks first.

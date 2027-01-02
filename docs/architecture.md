@@ -219,6 +219,12 @@ Feeds often break the standard. What happens then:
 
 **Event type.** `SourceEvent` in `packages/core` is the form in which events pass from the parser to storage, rules and matching. All its values are plain JSON.
 
+**Further fields.** `readFurtherFields` in `packages/core/src/ics/` reads what some feeds say beyond the standard: short name, UID, e-mail and phone of the organiser and the co-organisers, short name, UID and address of the place, and `GEO` with its accuracy. [Rules](rules.md#further-fields-of-a-feed) lists the properties. All other properties are kept as texts in `properties`, so that a rule can name any of them, except participants, files and dates. None of this is public.
+
+ICS has no way to say which properties belong to the same co-organiser. Two orders are understood: each `X-CO-ORGANIZER` followed by its details, or all names and then as many of each detail. If a detail could belong to several co-organisers, it is left out.
+
+**New fields.** Whoever adds a field to `SourceEvent` increases `FEED_READER_VERSION`. Each source stores the version with which its file was last read (`readerVersion`), and the next sync after an update reads the file again even if the server would say that nothing changed. Events that the feed no longer contains keep the old form; `fromRow` in `packages/db` fills in the missing fields as empty.
+
 **Time.** Instants are stored in UTC together with the original time zone. All-day events are stored as dates and never converted. Times without a zone use the source's default.
 
 ## Data model
@@ -228,7 +234,7 @@ Feeds often break the standard. What happens then:
 | `OrgUnit` | Organisation or sub-unit | `slug`, `name`, `parentId`, `address`, `latitude`, `longitude`, `mapUrl`, `coordinatesFromGoogle`, `googlePlaceId` |
 | `Place` | Country, city, building or a part of one | `kind`, `name`, `parentId` (unique together with the name), `aliases`, `address`, `latitude`, `longitude`, `mapUrl`, `coordinatesFromGoogle`, `googlePlaceId` |
 | `PlaceDecision` | What an admin decided about a text for the place | `text` (unique, as `locationKey` makes it), `original`, `placeId` (empty: no place), `decidedBy` |
-| `Source` | One ICS link | `slug`, `ownerUnitId`, `url`, `enabled`, `intervalMinutes`, `priority`, `defaultUnitId`, `defaultPlaceId`, `timeZone`, `etag`, `lastModified`, `publishPermission` |
+| `Source` | One ICS link | `slug`, `ownerUnitId`, `url`, `enabled`, `intervalMinutes`, `priority`, `defaultUnitId`, `defaultPlaceId`, `timeZone`, `etag`, `lastModified`, `readerVersion`, `publishPermission` |
 | `SyncRun` | Log of one sync | `sourceId`, `outcome`, counts, `error` |
 | `SourceEvent` | Event as delivered | `sourceId` + `uid` + `recurrenceId` (unique), `raw`, `data`, `contentHash`, `removedAt`, `eventId` |
 | `Event` | Published event | `title`, `startsAt`, `endsAt`, `allDay`, `startsOn`, `endsOn`, `timeZone`, `location`, `categories`, `unitId`, `placeId`, `status`, `visibility`, `recurrence`, `seriesId` + `recurrenceId` (unique), `withdrawnAt`, `originId`, `sourceValues` |
