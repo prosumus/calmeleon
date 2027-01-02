@@ -51,7 +51,7 @@ for (const title of ["Workshop intern", "Internationales Winterfest"]) {
 await environment.database.sourceEvents.upsert({
   sourceId: office.id,
   contentHash: "1",
-  event: testEvent("Fachtag intern", "2027-02-16", {
+  event: testEvent("Fachtag", "2027-02-16", {
     location: "Bürgerhaus",
     locationDetails: { uid: "ort-1", shortName: "BH", address: "Lindenweg 3, Musterstadt" },
     organizer: { name: "Kulturamt", address: null },
