@@ -65,6 +65,33 @@ test("the place of an event counts more than its organisation, if it has coordin
   expect(html.match(/Der Veranstaltungsort kann/g)).toHaveLength(1);
 });
 
+test("an event without a place is at the coordinates from its source", () => {
+  const at = (id: string, where: string | null, place: Partial<PublicPlace> | null = null) => {
+    const located = entry(id, "city", undefined, place);
+    return {
+      ...located,
+      event: { ...located.event, where, position: { latitude: 53, longitude: 11 } },
+    };
+  };
+  const hall = { id: "hall", label: "Halle", address: null, latitude: 52, longitude: 10 };
+  const located = locateEvents(
+    [at("Lauf", "Große Wiese"), at("Picknick", null), at("Messe", null, hall)],
+    units,
+  );
+
+  expect(located.locations).toMatchObject([
+    { kind: "position", name: "Große Wiese", latitude: 53, longitude: 11 },
+    { kind: "position", name: null },
+    { kind: "place", name: "Halle" },
+  ]);
+  const html = renderHtml(
+    <MapSection isFiltered content={{ view: "map", isComplete: true, ...located }} />,
+  );
+  expect(html.match(/Große Wiese/g)).toHaveLength(1);
+  expect(html).toContain("Ort ohne Namen");
+  expect(html).not.toContain("Der Veranstaltungsort kann");
+});
+
 test("a series is there once, with its first date and the number of others", () => {
   const dates = ["2027-03-01", "2027-03-08", "2027-03-15"];
   const { locations } = locateEvents(
@@ -100,7 +127,7 @@ test("without any position there is no map, and nothing comes from OpenFreeMap",
     <MapSection isFiltered content={{ view: "map", isComplete: true, ...located }} />,
   );
 
-  expect(html).toContain("ist eine Adresse mit Koordinaten bekannt");
+  expect(html).toContain("sind Koordinaten bekannt");
   expect(html).not.toContain("OpenFreeMap");
   expect(html).toContain("Ausflug");
 });

@@ -83,8 +83,7 @@ export async function getFeedPlace(
   const stored = await database.feedPlaces.get(id);
   if (!stored) return null;
   const places = await database.places.list();
-  const texts = [stored.name, stored.shortName, stored.address].filter((text) => text !== null);
-  const found = createPlaceFinder(places, [])(texts.join(", "), null);
+  const found = createPlaceFinder(places, [])(stored.name, null, stored);
   return {
     ...ofPlace(stored),
     targets: [...treeLabels(places)],

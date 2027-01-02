@@ -1,4 +1,10 @@
-import { type Access, authorize, createPlaceFinder, locationKey } from "@calmeleon/core";
+import {
+  type Access,
+  authorize,
+  createPlaceFinder,
+  locationKey,
+  placeChains,
+} from "@calmeleon/core";
 import type { Database, StoredPlaceDecision } from "@calmeleon/db";
 import { publishWithin } from "@calmeleon/pipeline";
 
@@ -43,6 +49,7 @@ export async function listPlaceTexts(
     database.events.listLocations(now),
   ]);
   const findPlace = createPlaceFinder(places, decisions);
+  const chains = placeChains(places);
   const decided = new Set(decisions.map(({ text }) => text));
   // Their events got the place by its UID, whatever the text says.
   const linked = new Set(feedPlaces.map(({ placeId }) => placeId));
@@ -59,9 +66,16 @@ export async function listPlaceTexts(
     const match = findPlace(text, null);
     // Without the place of their source, or with a place that is new, it can be certain.
     const suggestion = match.suggestion ?? (match.placeId === placeId ? null : match.placeId);
+    // Other fields of the source, such as an address, can say it more precisely than the text.
+    const isPrecise =
+      placeId !== null && chains.get(placeId)?.some(({ id }) => id === match.placeId);
     const names = placeId === null ? undefined : towns.get(placeId);
     const isVague = placeId === null || (names !== undefined && !names.has(key));
-    if (!isVague && (suggestion === null || suggestion === placeId)) continue;
+    if (
+      !isVague &&
+      (suggestion === null || suggestion === placeId || (isPrecise && !match.suggestion))
+    )
+      continue;
     const known = open.get(key);
     if (known) known.events += events;
     else open.set(key, { text, events, placeId, suggestion });

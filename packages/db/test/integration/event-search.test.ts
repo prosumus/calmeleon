@@ -28,6 +28,8 @@ async function add(
       url: null,
       organizerName: null,
       categories: [],
+      latitude: null,
+      longitude: null,
       startsAt: at(dates[0]!),
       endsAt: at(dates[0]!),
       allDay: false,

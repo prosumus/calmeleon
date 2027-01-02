@@ -1,11 +1,13 @@
 import {
   createPlaceDirectory,
   filterClauses,
+  toPosition,
   type EventDate,
   type EventFilter,
   type EventTime,
   type Occurrence,
   type PlaceDirectory,
+  type Position,
   type PublicPlace,
   type Recurrence,
 } from "@calmeleon/core";
@@ -45,6 +47,8 @@ export interface PublicEvent extends Pick<
   where: string | null;
   /** The same with the address. */
   fullWhere: string | null;
+  /** Exact coordinates from a source. Those of the place count more. */
+  position: Position | null;
   /** Only `http` and `https`. */
   url: string | null;
   time: EventTime;
@@ -388,6 +392,7 @@ function toPublicEvent(row: Row, places: PlaceDirectory | undefined): PublicEven
     place: places?.get(row.placeId) ?? null,
     where: where(false),
     fullWhere: where(true),
+    position: toPosition(row),
     url: toWebAddress(row.url),
     organizerName: row.organizerName,
     categories: row.categories,

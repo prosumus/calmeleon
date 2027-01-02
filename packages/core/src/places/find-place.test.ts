@@ -63,6 +63,36 @@ describe("a certain place", () => {
   });
 });
 
+describe("further fields of a source", () => {
+  test.each<[string | null, string | null, string | null, string | null]>([
+    // They make a place certain that the text only suggests, or more precise.
+    ["Turnhalle", "VHS", "Musterstadt", null],
+    ["Großer Saal", null, "Marktstr. 1, 99999 Musterstadt", "hall"],
+    ["Musterstadt", null, "Marktstr. 1, 99999 Musterstadt", "hall"],
+    ["Rathaus, Musterstadt", "Ratssaal", null, "hall-saal"],
+    [null, "VHS", null, "school"],
+    // They never lead away from what the text says for certain.
+    ["Theater, Musterstadt", null, "Marktstr. 1, Musterstadt", "theatre"],
+    ["Theater, Musterstadt", "Turnhalle", "Beispielburg", "theatre"],
+    // A decision by a person counts more.
+    ["Raum 1", null, "Marktstr. 1, Musterstadt", "school-1"],
+    ["Online, per Zoom", null, "Marktstr. 1, Musterstadt", null],
+    // No name is found across two fields.
+    ["Haus", "A", "Campus Nord, Musterstadt", "campus"],
+  ])("%o with %o and %o is %o", (text, shortName, address, expected) => {
+    expect(find(text, null, { shortName, address }).placeId).toBe(expected);
+  });
+
+  test("help with the suggestion, and leave the place of the source if they are empty", () => {
+    expect(find("Großer Saal", null, { shortName: "Foyer", address: null })).toEqual(
+      certain(null, "school-foyer"),
+    );
+    const nothing = { shortName: null, address: null };
+    expect(find(null, "hall", nothing)).toEqual(certain("hall"));
+    expect(find("Turnhalle", "town", nothing)).toEqual(find("Turnhalle", "town"));
+  });
+});
+
 describe("an unknown part", () => {
   test.each([
     ["Rathaus, Raum 7, Musterstadt", "hall", null],

@@ -129,6 +129,7 @@ flowchart LR
 
 - It knows the names, further names and addresses of all places, and compares whole words without regard to case and punctuation.
 - A place is assigned only if it is certain: its town is named as well, or no word is left over that could mean another one. A room needs its building. If only the town or the building is certain, the event gets that.
+- The short name and the address that a feed gives (`X-LOCATION-SHORT`, `X-LOCATION-ADDRESS`) can make the place certain or more precise. They never lead to another place than the one the text names for certain, and a decision about the text counts more.
 - An event without a text gets the place of its source (`defaultPlaceId`), if there is one. It is never the address of an organisation.
 - Everything else waits under "Orte" in the administration, with a suggestion. An admin decides what a text means, or that it means no place. The decision (`PlaceDecision`) counts for all events with this text, also later ones, and can be undone. Texts for which only the town is known are listed too.
 - In a merged event, the place that a source names counts more than the one a source stands for.
@@ -226,7 +227,7 @@ Feeds often break the standard. What happens then:
 
 **Event type.** `SourceEvent` in `packages/core` is the form in which events pass from the parser to storage, rules and matching. All its values are plain JSON.
 
-**Further fields.** `readFurtherFields` in `packages/core/src/ics/` reads what some feeds say beyond the standard: short name, UID, e-mail and phone of the organiser and the co-organisers, short name, UID and address of the place, and `GEO` with its accuracy. [Rules](rules.md#further-fields-of-a-feed) lists the properties. All other properties are kept as texts in `properties`, so that a rule can name any of them, except participants, files and dates. None of this is public.
+**Further fields.** `readFurtherFields` in `packages/core/src/ics/` reads what some feeds say beyond the standard: short name, UID, e-mail and phone of the organiser and the co-organisers, short name, UID and address of the place, and `GEO` with its accuracy. [Rules](rules.md#further-fields-of-a-feed) lists the properties. All other properties are kept as texts in `properties`, so that a rule can name any of them, except participants, files and dates. None of this is public except exact coordinates: an event without a managed place keeps them in `latitude` and `longitude`, for the map. That leaves out `CITY` and `ORGANIZER`, which are not where the event is, and events whose place a rule or an editor changed.
 
 ICS has no way to say which properties belong to the same co-organiser. Two orders are understood: each `X-CO-ORGANIZER` followed by its details, or all names and then as many of each detail. If a detail could belong to several co-organisers, it is left out.
 
@@ -375,7 +376,8 @@ In a trial with 50,000 events, a feed with a thirtieth of them took 1 second and
 **Map.** It shows every event from today on once, with its next date. `locateEvents` in `apps/web/src/calendar/event-locations.ts` decides where.
 
 - The place of the event counts if it has coordinates; a room has those of its building. Its circle is filled.
-- Otherwise the address of the event's organisation counts, or that of the nearest organisation above it that has coordinates. The page says that it is the address of the organisation, and its circle is white. It is only shown there and never stored as the place of the event.
+- Otherwise the exact coordinates from a source count. The page shows them under the text that the source gives for the place.
+- Without both the address of the event's organisation counts, or that of the nearest organisation above it that has coordinates. The page says that it is the address of the organisation, and its circle is white. It is only shown there and never stored as the place of the event.
 - Events with the same position share a circle, and circles close to each other are grouped until the visitor zooms in.
 - The list beside the map has everything that is on it. Choosing a circle leaves only its events in the list. Keyboards and screen readers use the list, and it stays when the map fails.
 - Events without any position are counted and listed below the map.

@@ -15,11 +15,12 @@ test("locations with the same position share a marker", () => {
     location("a", 50, 8, 2),
     location("b", 51, 9),
     location("c", 50, 8, 3, "place"),
+    location("d", 51, 9, 1, "position"),
   ]);
 
   expect(markers).toEqual([
     { id: "50,8", latitude: 50, longitude: 8, locationIds: ["a", "c"], count: 5, venues: 3 },
-    { id: "51,9", latitude: 51, longitude: 9, locationIds: ["b"], count: 1, venues: 0 },
+    { id: "51,9", latitude: 51, longitude: 9, locationIds: ["b", "d"], count: 2, venues: 1 },
   ]);
 });
 
