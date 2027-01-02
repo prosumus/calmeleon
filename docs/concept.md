@@ -73,6 +73,7 @@ Each epic ends with something that can be used or demonstrated. Epics are [GitHu
 | M6 Operation | Installed on Kubernetes with its own database through a Helm chart, monitored, with a tested restore |
 | M7 Learning suggestions | The system suggests organisations, categories and possible duplicates, and shows how often it is right |
 | M8 Places | Events are assigned to managed places and can be filtered and published by place |
+| M9 Appearance | calmeleon has its own logo and colours, in the public calendar and the administration |
 
 M7 comes last because it learns from the decisions people make in M5. M3 should start with real feeds. Which fields the sources actually fill decides which rules are useful, and the similarity thresholds can only be set against real data.
 

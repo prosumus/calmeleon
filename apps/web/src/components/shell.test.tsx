@@ -21,6 +21,7 @@ const render = (children: ReactNode) =>
 test("the site header links to the calendar and the administration", () => {
   const html = render(<SiteHeader />);
 
+  expect(html).toMatch(/<svg [^>]*role="img" aria-label="calmeleon"/);
   expect(html).toMatch(/<a [^>]*href="\/"[^>]*>Kalender<\/a>/);
   expect(html).toMatch(/<a [^>]*href="\/admin"[^>]*>Verwaltung<\/a>/);
 });

@@ -1,6 +1,7 @@
 /* FullCalendar's own colours have too little contrast for WCAG 2.2 AA. Import this after them. */
 :root {
   --fc-classic-primary: var(--accent);
+  --fc-classic-today: color-mix(in oklab, var(--highlight) 28%, transparent);
   --fc-classic-faint-foreground: var(--muted);
   --fc-classic-muted-foreground: var(--muted);
 }
