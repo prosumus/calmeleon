@@ -362,7 +362,7 @@ In a trial with 50,000 events, a feed with a thirtieth of them took 1 second and
 
 - HeroUI 3 components with Tailwind for layout. HeroUI 3 works without a provider component and differs from version 2, which most examples online still show.
 - HeroUI links and menus change the page through the Next.js router, which `ClientRouter` in the root layout hands to them.
-- Colours that differ from HeroUI are set in `apps/web/app/globals.css`. There is only a light theme so far.
+- Logo and colours are described in [Logo and colours](brand.md). Colours that differ from HeroUI are set in `apps/web/app/globals.css`. There is only a light theme so far.
 - Accessibility target is WCAG 2.2 AA, checked automatically in the end-to-end tests.
 
 **Public calendar.** `/` shows the events as a list (`view=list`, 50 dates per page from today on) as a month (`view=month&month=2027-03`) or on a map (`view=map`), and `/events/{id}` one event with all its sources.

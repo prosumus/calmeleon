@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="3 3 58 58">
+  <style>
+    .d0{fill:#f2b134} .d1{fill:#7fb53c} .d2{fill:#2f9e6e} .d3{fill:#1b8a9a} .d4{fill:#2f6bd6} .d5{fill:#5b4fd0} .d6{fill:#8a45c4} .today{fill:#e0457b}
+    @media (prefers-color-scheme: dark) { .d0{fill:#f6c45c} .d1{fill:#9ccc5a} .d2{fill:#4fc08d} .d3{fill:#3fb3c4} .d4{fill:#6c9bf0} .d5{fill:#8c82ee} .d6{fill:#b57be6} .today{fill:#f06c98} }
+  </style>
+  <rect class="d0" x="43" y="4" width="17" height="17" rx="5"/>
+  <rect class="d1" x="23.5" y="4" width="17" height="17" rx="5"/>
+  <rect class="d2" x="4" y="4" width="17" height="17" rx="5"/>
+  <rect class="d3" x="4" y="23.5" width="17" height="17" rx="5"/>
+  <rect class="d4" x="4" y="43" width="17" height="17" rx="5"/>
+  <rect class="d5" x="23.5" y="43" width="17" height="17" rx="5"/>
+  <rect class="d6" x="43" y="43" width="17" height="17" rx="5"/>
+  <circle class="today" cx="51.5" cy="32" r="5.2"/>
+</svg>

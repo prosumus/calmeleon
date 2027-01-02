@@ -150,3 +150,4 @@ Add new decisions at the end. To change one, add a new entry and mark the old on
 | 142 | 2027-01-02 | A UID means the same place or organiser in all sources | Proposed | A UID is meant to be unique, and the same place in several feeds should be linked once |
 | 143 | 2027-01-02 | Coordinates from a feed put an event on the map, but only exact ones and only without a managed place | Proposed | The centre of a town or the address of the organiser would claim a venue that nobody knows |
 | 144 | 2027-01-02 | Short name and address from a feed help to recognise a place, but never against its text or a decision | Proposed | Feeds differ in how they fill these fields, and people must have the last word |
+| 145 | 2027-01-02 | The logo is a c made of coloured days, the main colour is indigo | Given | Chosen from three drafts |

@@ -18,6 +18,7 @@ calmeleon collects calendars from ICS links, cleans them up with configurable ru
 | install it on Kubernetes | [Installation](docs/installation.md) |
 | write organiser and duplicate rules | [Rules](docs/rules.md) |
 | know what machine learning does here | [Machine learning](docs/machine-learning.md) |
+| use the logo or change colours | [Logo and colours](docs/brand.md) |
 | know why something was decided | [Decisions](docs/decisions.md) |
 | contribute | [CONTRIBUTING.md](CONTRIBUTING.md) and [Testing](docs/testing.md) |
 | work on this repository with a coding agent | [AGENTS.md](AGENTS.md) |

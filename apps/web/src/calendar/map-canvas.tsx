@@ -10,8 +10,9 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import { boundsOf, type MapMarker } from "./map-markers.ts";
 
 const STYLE = "https://tiles.openfreemap.org/styles/positron";
-const COLOR = "#1d5fc4";
-const CHOSEN_COLOR = "#16181d";
+/** A colour of `globals.css`. MapLibre does not know CSS variables. */
+const themeColor = (name: "--accent" | "--foreground") =>
+  getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 /** Close enough to see the streets around a single marker. */
 const MAX_FIT_ZOOM = 15;
 
@@ -30,6 +31,7 @@ export function MapCanvas({ markers, chosenId, onChoose, onFail }: MapCanvasProp
   const shownMap = useRef<MapLibreMap>(null);
 
   const addMarkers = useEffectEvent((map: MapLibreMap) => {
+    const color = themeColor("--accent");
     map.addSource("events", {
       type: "geojson",
       data: toGeoJson(markers),
@@ -44,8 +46,8 @@ export function MapCanvas({ markers, chosenId, onChoose, onFail }: MapCanvasProp
       source: "events",
       paint: {
         // White if only the addresses of organisations are there.
-        "circle-color": ["case", [">", ["get", "venues"], 0], COLOR, "#ffffff"],
-        "circle-stroke-color": COLOR,
+        "circle-color": ["case", [">", ["get", "venues"], 0], color, "#ffffff"],
+        "circle-stroke-color": color,
         "circle-stroke-width": 3,
         "circle-radius": ["step", ["get", "count"], 13, 10, 16, 100, 20],
       },
@@ -60,7 +62,9 @@ export function MapCanvas({ markers, chosenId, onChoose, onFail }: MapCanvasProp
         "text-size": 13,
         "text-allow-overlap": true,
       },
-      paint: { "text-color": ["case", [">", ["get", "venues"], 0], "#ffffff", CHOSEN_COLOR] },
+      paint: {
+        "text-color": ["case", [">", ["get", "venues"], 0], "#ffffff", themeColor("--foreground")],
+      },
     });
     markChosen(map, chosenId);
   });
@@ -150,8 +154,8 @@ const markChosen = (map: MapLibreMap, id: string | null) =>
   map.setPaintProperty("circles", "circle-stroke-color", [
     "case",
     ["==", ["get", "id"], id ?? ""],
-    CHOSEN_COLOR,
-    COLOR,
+    themeColor("--foreground"),
+    themeColor("--accent"),
   ]);
 
 const toGeoJson = (markers: readonly MapMarker[]): FeatureCollection => ({

@@ -73,6 +73,7 @@ Only one open pull request may change the data model. If `main` got another migr
 ## Conventions in the UI
 
 - Routes are in `apps/web/app`, everything else in `apps/web/src`. Every page uses `PageHeader` for its only `h1`, and `Main` unless a layout already provides it (`app/admin/layout.tsx` does).
+- **Colours:** use the theme classes such as `bg-accent`, never colour values in components. The values are in `apps/web/app/globals.css`, always as `#rrggbb`, because the map reads them.
 - **Texts:** add them to `apps/web/messages/de.json` and read them with `useTranslations`, or `getTranslations` in async server components. For page titles export `generateMetadata`, not `metadata`. Delete keys that are no longer used; a test checks it.
 - **Dates and numbers:** `useFormatter` or `getFormatter` with a name from `src/i18n/formats.ts`. `Intl` and `toLocaleString` fail lint. A page that shows the current time needs `await connection()`, or it keeps the time of the build.
 - **Event times:** show them with `EventTime` from `src/components/event-time.tsx`, and one date of an event with `shownTime`.
@@ -94,6 +95,7 @@ Only one open pull request may change the data model. If `main` got another migr
 | touch the image or the chart | [docs/installation.md](docs/installation.md) and [docs/architecture.md](docs/architecture.md#deployment-on-kubernetes) |
 | touch rules or duplicate matching | [docs/rules.md](docs/rules.md) |
 | touch suggestions or the language model | [docs/machine-learning.md](docs/machine-learning.md) |
+| touch colours or the logo | [docs/brand.md](docs/brand.md) |
 | write tests | [docs/testing.md](docs/testing.md) |
 | question a choice | [docs/decisions.md](docs/decisions.md) |
 
