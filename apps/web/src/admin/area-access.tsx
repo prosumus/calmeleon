@@ -25,6 +25,13 @@ export function areaPage<Props = object>(
   };
 }
 
+/** As `areaPage`, for a page that only admins may see although editors use the area. */
+export function adminPage<Props = object>(...[area, render]: Parameters<typeof areaPage<Props>>) {
+  return areaPage<Props>(area, (session, props) =>
+    session.access.isAdmin ? render(session, props) : <AreaForbidden area={area} />,
+  );
+}
+
 function AreaForbidden({ area }: { area: AdminArea }) {
   const t = useTranslations("admin");
   return (

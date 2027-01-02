@@ -1028,6 +1028,44 @@
         }
       }
     },
+    "feedRecords": {
+      "open": "Noch nicht verknüpft",
+      "linked": "Verknüpft",
+      "linkedTo": "Verknüpft mit: {target}",
+      "empty": "Keine Quelle hat bisher etwas mit einer UID geliefert.",
+      "show": "Liste ansehen",
+      "data": "Angaben aus den Quellen",
+      "submit": "Verknüpfen",
+      "unlink": "Verknüpfung aufheben",
+      "fields": {
+        "name": "Name",
+        "shortName": "Kurzname",
+        "address": "Adresse",
+        "email": "E-Mail",
+        "phone": "Telefon",
+        "position": "Koordinaten",
+        "uid": "UID",
+        "updatedAt": "Zuletzt geändert"
+      },
+      "place": {
+        "title": "Orte aus Quellen",
+        "description": "Orte, die Quellen mit einer UID liefern, mit allen Angaben dazu. Jeder Abruf hält sie aktuell.",
+        "one": "Ort aus einer Quelle",
+        "link": "Verknüpfung mit einem Ort",
+        "linkDescription": "Alle Veranstaltungen mit dieser UID bekommen den gewählten Ort, auch künftige. Fehlt er, legen Sie ihn zuerst an.",
+        "target": "Ort",
+        "suggestion": "Ort (Vorschlag)"
+      },
+      "organizer": {
+        "title": "Veranstalter aus Quellen",
+        "description": "Veranstalter und Mitveranstalter, die Quellen mit einer UID liefern, mit allen Angaben dazu. Jeder Abruf hält sie aktuell. E-Mail und Telefon werden nicht veröffentlicht.",
+        "one": "Veranstalter aus einer Quelle",
+        "link": "Verknüpfung mit einer Organisation",
+        "linkDescription": "Veranstaltungen dieses Veranstalters gehören zur gewählten Organisation, auch künftige. Regeln gehen vor. Als Mitveranstalter zählt er dabei nicht.",
+        "target": "Organisation",
+        "suggestion": "Organisation (Vorschlag)"
+      }
+    },
     "changes": {
       "title": "Änderungen",
       "empty": "Es gibt noch keine Änderungen.",
@@ -1065,6 +1103,14 @@
         "place-text": {
           "decided": "Ortsangabe zugeordnet",
           "undone": "Zuordnung einer Ortsangabe aufgehoben"
+        },
+        "feed-place": {
+          "linked": "Ort aus einer Quelle verknüpft",
+          "unlinked": "Verknüpfung eines Ortes aus einer Quelle aufgehoben"
+        },
+        "feed-organizer": {
+          "linked": "Veranstalter aus einer Quelle verknüpft",
+          "unlinked": "Verknüpfung eines Veranstalters aus einer Quelle aufgehoben"
         },
         "user": {
           "right-granted": "Recht gegeben",

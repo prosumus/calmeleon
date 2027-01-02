@@ -136,7 +136,7 @@ These limits apply:
 
 ## Assigning organisers
 
-Rules are tried from top to bottom and the first match wins. A rule whose unit does not exist (any more) or whose expression fails is reported and skipped. If none matches, the source's default unit applies. Without one the event stays unassigned. It is published without an organisation, and admins find it in the list of events under "Ohne Organisation".
+Rules are tried from top to bottom and the first match wins. A rule whose unit does not exist (any more) or whose expression fails is reported and skipped. If none matches, the organisation counts that an admin has linked to the UID of the event's organiser (`X-ORGANIZER-UID`), and then the source's default unit. Without one the event stays unassigned. It is published without an organisation, and admins find it in the list of events under "Ohne Organisation".
 
 Rules can look at more than `ORGANIZER` because many feeds leave it out or fill in the person who created the entry.
 

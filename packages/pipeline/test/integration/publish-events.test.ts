@@ -308,3 +308,43 @@ test("runs at the same time give the same as one run", async () => {
   expect(summaries.map(({ added }) => added.length).toSorted()).toEqual([0, 3]);
   expect(await database.events.listAll()).toHaveLength(3);
 });
+
+test("keeps places and organisers with a UID, and uses what admins linked", async () => {
+  const source = await createSource("one");
+  const details = {
+    location: "Hall",
+    locationDetails: { uid: "p1", shortName: "H", address: "Market 1" },
+    organizer: { name: "Choir", address: null },
+    organizerDetails: { uid: "o1", shortName: null, email: "choir@example.org", phone: "123" },
+  };
+  const a = await store(source, "a", details);
+  await publish();
+  const [place] = await database.feedPlaces.list();
+  const [organizer] = await database.feedOrganizers.list();
+  expect(place).toMatchObject({ uid: "p1", name: "Hall", address: "Market 1", placeId: null });
+  expect(organizer).toMatchObject({ uid: "o1", name: "Choir", phone: "123", unitId: null });
+  await publish();
+  expect(await database.feedPlaces.list()).toEqual([place]);
+
+  const country = await database.places.create({
+    ...{ kind: "country", name: "Linked", parentId: null, aliases: [] },
+    ...NO_ADDRESS,
+  });
+  await database.feedPlaces.link(place!.id, country.id);
+  await database.feedOrganizers.link(organizer!.id, unitId);
+  await store(source, "a", {
+    ...details,
+    organizerDetails: { ...details.organizerDetails, phone: "456" },
+  });
+  await publish();
+  const eventId = (await eventIdOf(a))!;
+  expect(await database.events.get(eventId)).toMatchObject({ placeId: country.id, unitId });
+  // The new number arrives, and the link stays.
+  expect(await database.feedOrganizers.get(organizer!.id)).toMatchObject({ phone: "456", unitId });
+
+  await database.sources.delete(source.id);
+  await database.places.delete(country.id);
+  await publish();
+  expect(await database.feedPlaces.list()).toMatchObject([{ uid: "p1", placeId: null }]);
+  expect(await database.feedOrganizers.list()).toMatchObject([{ uid: "o1", unitId }]);
+});
