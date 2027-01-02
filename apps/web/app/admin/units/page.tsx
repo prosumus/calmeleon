@@ -11,5 +11,11 @@ export default areaPage("units", async ({ database, access }) => {
     database.orgUnits.list(),
     listEditableUnits(database, access),
   ]);
-  return <UnitList tree={unitTree(units, editable)} canCreate={mayCreateOrganisation(access)} />;
+  return (
+    <UnitList
+      tree={unitTree(units, editable)}
+      canCreate={mayCreateOrganisation(access)}
+      canLink={access.isAdmin}
+    />
+  );
 });

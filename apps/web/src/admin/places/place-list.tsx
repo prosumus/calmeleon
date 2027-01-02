@@ -6,6 +6,7 @@ import { PageHeader } from "../../components/page-header.tsx";
 import { adminAreaPath } from "../areas.ts";
 import type { PlaceTexts } from "../../server/place-texts.ts";
 import { Section } from "../section.tsx";
+import { feedRecordsPath } from "../feed-records/record-options.ts";
 import { treeLabels } from "../unit-labels.ts";
 import { NewPlacesForm } from "./new-places-form.tsx";
 import { TOP } from "./place-options.ts";
@@ -19,6 +20,7 @@ interface PlaceListProps {
 /** All places down to the buildings, and the texts of events that no place was found for. */
 export function PlaceList({ places, texts }: PlaceListProps) {
   const t = useTranslations("admin.areas.places");
+  const tFeeds = useTranslations("admin.feedRecords");
   const children = Map.groupBy(places, ({ parentId }) => parentId);
   const countries = children.get(null) ?? [];
   return (
@@ -33,6 +35,10 @@ export function PlaceList({ places, texts }: PlaceListProps) {
             <Level places={countries} childrenOf={children} />
           )}
         </Card>
+        <Section title={tFeeds("place.title")}>
+          <p>{tFeeds("place.description")}</p>
+          <Link href={feedRecordsPath("place")}>{tFeeds("show")}</Link>
+        </Section>
         <PlaceTextSections {...texts} places={[...treeLabels(places)]} />
         <Section title={t("create.countryTitle")}>
           <NewPlacesForm parentId={TOP} kinds={["country"]} />

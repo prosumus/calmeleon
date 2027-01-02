@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { expectAccessible } from "./accessible.ts";
 import { logIn, newName } from "./log-in.ts";
+import { searchAndChoose } from "./search-field.ts";
 
 /** Adds places on the page that is open. `kind` only if there is a choice. */
 async function add(page: Page, names: string[], kind?: string) {
@@ -84,8 +85,11 @@ test("an admin decides what a text means", async ({ page }) => {
   const entry = page
     .getByRole("listitem")
     .filter({ has: page.getByRole("heading", { name: "Aula" }) });
-  await entry.getByRole("combobox", { name: "Ort" }).fill(country.slice(0, -1));
-  await page.getByRole("option", { name: country }).click();
+  await searchAndChoose(
+    entry.getByRole("combobox", { name: "Ort" }),
+    country.slice(0, -1),
+    country,
+  );
   await expectAccessible(page);
   await entry.getByRole("button", { name: "Zuordnen" }).click();
 

@@ -45,11 +45,13 @@ describe("the tree", () => {
 });
 
 test("the list links to all units and offers new organisations to those who may", () => {
-  const html = renderHtml(<UnitList tree={unitTree(all, all)} canCreate />);
-  expect(html.match(/href="\/admin\/units\/[a-z]+"/g)).toHaveLength(all.length);
+  const html = renderHtml(<UnitList tree={unitTree(all, all)} canCreate canLink />);
+  expect(html).toContain("/admin/units/feeds");
+  expect(html.match(/href="\/admin\/units\/(?!feeds)[a-z]+"/g)).toHaveLength(all.length);
   expect(html).toContain(texts.create.title);
 
-  const empty = renderHtml(<UnitList tree={[]} canCreate={false} />);
+  const empty = renderHtml(<UnitList tree={[]} canCreate={false} canLink={false} />);
+  expect(empty).not.toContain("/admin/units/feeds");
   expect(empty).toContain(texts.empty);
   expect(empty).not.toContain(texts.create.title);
 });

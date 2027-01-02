@@ -42,6 +42,7 @@ model OrgUnit {
   events           Event[]
   calendars        PublishedCalendar[]
   memberships      UnitMembership[]
+  feedOrganizers   FeedOrganizer[]
 
   @@unique([parentId, slug])
   // NULL never equals NULL in the constraint above, so the roots need an index of their own.
@@ -89,6 +90,7 @@ model Place {
   defaultOfSources Source[]
   events    Event[]
   decisions PlaceDecision[]
+  feedPlaces FeedPlace[]
 
   @@unique([parentId, name])
   @@index([name], unique: true, where: sql`"parentId" IS NULL`, name: "Place_root_name")
@@ -209,6 +211,43 @@ model SourceEvent {
   possibleAsSecond  PossibleDuplicate[] @relation("SecondPossibleDuplicate")
 
   @@unique([sourceId, uid, recurrenceId])
+}
+
+/// A place that feeds name by a UID, with everything they say about it. Only the pipeline writes
+/// it, except `placeId`, which an admin sets.
+model FeedPlace {
+  id        Uuid    @id @onCreate(uuid())
+  /// The same UID means the same place in all sources.
+  uid       String  @unique
+  name      String?
+  shortName String?
+  address   String?
+  latitude  Float?
+  longitude Float?
+  /// `X-GEO-ACCURACY` as delivered: EXACT, or CITY for the centre of the town.
+  accuracy  String?
+  /// The managed place that events with this UID get.
+  placeId   Uuid?
+  place     Place?  @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  +Timestamps
+}
+
+/// An organiser or co-organiser that feeds name by a UID. E-mail and phone are not for
+/// publication. Only the pipeline writes it, except `unitId`, which an admin sets.
+model FeedOrganizer {
+  id        Uuid     @id @onCreate(uuid())
+  /// The same UID means the same organiser in all sources.
+  uid       String   @unique
+  name      String?
+  shortName String?
+  email     String?
+  phone     String?
+  latitude  Float?
+  longitude Float?
+  /// The unit that events of this organiser get if no rule assigns one.
+  unitId    Uuid?
+  unit      OrgUnit? @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  +Timestamps
 }
 
 // Published events

@@ -48,6 +48,21 @@ for (const title of ["Workshop intern", "Internationales Winterfest"]) {
   const event = testEvent(title, "2027-02-15");
   await environment.database.sourceEvents.upsert({ sourceId: office.id, event, contentHash: "1" });
 }
+await environment.database.sourceEvents.upsert({
+  sourceId: office.id,
+  contentHash: "1",
+  event: testEvent("Fachtag intern", "2027-02-16", {
+    location: "Bürgerhaus",
+    locationDetails: { uid: "ort-1", shortName: "BH", address: "Lindenweg 3, Musterstadt" },
+    organizer: { name: "Kulturamt", address: null },
+    organizerDetails: {
+      uid: "amt-1",
+      shortName: "KA",
+      email: "kulturamt@example.org",
+      phone: "030 123",
+    },
+  }),
+});
 await publishEvents(environment.database, new Date("2027-02-01T12:00:00Z"));
 
 const worker = await startTestWorker(environment.databaseServer.url);

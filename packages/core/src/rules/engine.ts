@@ -43,7 +43,7 @@ export interface RuleOutcome {
   transformedBy: RuleRef[];
   /** Path of the unit, or `null` if the event stays unassigned. */
   unit: string | null;
-  /** The `organiser` rule that chose the unit, or `null` for the source's default. */
+  /** The `organiser` rule that chose the unit, or `null` for a linked organiser or the source's default. */
   assignedBy: RuleRef | null;
   failures: RuleFailure[];
 }
@@ -53,6 +53,8 @@ export interface RuleEngineOptions {
   units: Iterable<string>;
   /** Path of the default unit per source `slug`. */
   defaultUnits: ReadonlyMap<string, string>;
+  /** Path of the unit per UID of an organiser. Comes before the default unit. */
+  linkedUnits?: ReadonlyMap<string, string>;
 }
 
 export interface RuleEngine {
@@ -245,7 +247,9 @@ export function createRuleEngine(ruleSet: RuleSet, options: RuleEngineOptions): 
         fail("unknown-unit", `There is no unit "${unit}"`);
       }
 
-      const unit = options.defaultUnits.get(source) ?? null;
+      const { uid } = event.organizerDetails;
+      const linked = uid === null ? undefined : options.linkedUnits?.get(uid);
+      const unit = linked ?? options.defaultUnits.get(source) ?? null;
       return outcome({ droppedBy: null, unit, assignedBy: null });
     },
   };

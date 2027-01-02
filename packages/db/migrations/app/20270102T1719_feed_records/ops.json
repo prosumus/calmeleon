@@ -1,0 +1,398 @@
+[
+  {
+    "id": "table.FeedOrganizer",
+    "label": "Create table \"FeedOrganizer\"",
+    "summary": "Creates table \"FeedOrganizer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "FeedOrganizer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"FeedOrganizer\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"FeedOrganizer\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"FeedOrganizer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"FeedOrganizer\"",
+        "sql": "CREATE TABLE \"public\".\"FeedOrganizer\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"email\" text,\n  \"id\" uuid NOT NULL,\n  \"latitude\" float8,\n  \"longitude\" float8,\n  \"name\" text,\n  \"phone\" text,\n  \"shortName\" text,\n  \"uid\" text NOT NULL,\n  \"unitId\" uuid,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"FeedOrganizer\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"FeedOrganizer\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"FeedOrganizer\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.FeedPlace",
+    "label": "Create table \"FeedPlace\"",
+    "summary": "Creates table \"FeedPlace\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "FeedPlace"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"FeedPlace\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"FeedPlace\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"FeedPlace\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"FeedPlace\"",
+        "sql": "CREATE TABLE \"public\".\"FeedPlace\" (\n  \"accuracy\" text,\n  \"address\" text,\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"latitude\" float8,\n  \"longitude\" float8,\n  \"name\" text,\n  \"placeId\" uuid,\n  \"shortName\" text,\n  \"uid\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"FeedPlace\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"FeedPlace\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"FeedPlace\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.FeedOrganizer.FeedOrganizer_uid_key",
+    "label": "Add unique constraint on \"FeedOrganizer\" (uid)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "FeedOrganizer_uid_key",
+        "table": "FeedOrganizer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"FeedOrganizer_uid_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "FeedOrganizer_uid_key",
+          "public",
+          "\"public\".\"FeedOrganizer\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"FeedOrganizer_uid_key\" on \"FeedOrganizer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"FeedOrganizer_uid_key\"",
+        "sql": "ALTER TABLE \"public\".\"FeedOrganizer\" ADD CONSTRAINT \"FeedOrganizer_uid_key\" UNIQUE (\"uid\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"FeedOrganizer_uid_key\" exists on (uid)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "FeedOrganizer_uid_key",
+          "public",
+          "\"public\".\"FeedOrganizer\"",
+          "u",
+          "[\"uid\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.FeedPlace.FeedPlace_uid_key",
+    "label": "Add unique constraint on \"FeedPlace\" (uid)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "FeedPlace_uid_key",
+        "table": "FeedPlace"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"FeedPlace_uid_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "FeedPlace_uid_key",
+          "public",
+          "\"public\".\"FeedPlace\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"FeedPlace_uid_key\" on \"FeedPlace\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"FeedPlace_uid_key\"",
+        "sql": "ALTER TABLE \"public\".\"FeedPlace\" ADD CONSTRAINT \"FeedPlace_uid_key\" UNIQUE (\"uid\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"FeedPlace_uid_key\" exists on (uid)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "FeedPlace_uid_key",
+          "public",
+          "\"public\".\"FeedPlace\"",
+          "u",
+          "[\"uid\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.FeedOrganizer.FeedOrganizer_unitId_idx_be785412",
+    "label": "Create index \"FeedOrganizer_unitId_idx_be785412\" on \"FeedOrganizer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "FeedOrganizer_unitId_idx_be785412",
+        "table": "FeedOrganizer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"FeedOrganizer_unitId_idx_be785412\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"FeedOrganizer_unitId_idx_be785412\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"FeedOrganizer_unitId_idx_be785412\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"FeedOrganizer_unitId_idx_be785412\"",
+        "sql": "CREATE INDEX \"FeedOrganizer_unitId_idx_be785412\" ON \"public\".\"FeedOrganizer\" (\"unitId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"FeedOrganizer_unitId_idx_be785412\" exists on \"FeedOrganizer\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"FeedOrganizer_unitId_idx_be785412\"",
+          "i",
+          "I",
+          "\"public\".\"FeedOrganizer\"",
+          "btree",
+          "[\"unitId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.FeedPlace.FeedPlace_placeId_idx_918e92e1",
+    "label": "Create index \"FeedPlace_placeId_idx_918e92e1\" on \"FeedPlace\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "FeedPlace_placeId_idx_918e92e1",
+        "table": "FeedPlace"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"FeedPlace_placeId_idx_918e92e1\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"FeedPlace_placeId_idx_918e92e1\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"FeedPlace_placeId_idx_918e92e1\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"FeedPlace_placeId_idx_918e92e1\"",
+        "sql": "CREATE INDEX \"FeedPlace_placeId_idx_918e92e1\" ON \"public\".\"FeedPlace\" (\"placeId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"FeedPlace_placeId_idx_918e92e1\" exists on \"FeedPlace\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"FeedPlace_placeId_idx_918e92e1\"",
+          "i",
+          "I",
+          "\"public\".\"FeedPlace\"",
+          "btree",
+          "[\"placeId\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.FeedOrganizer.FeedOrganizer_unitId_fkey",
+    "label": "Add foreign key \"FeedOrganizer_unitId_fkey\" on \"FeedOrganizer\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "FeedOrganizer_unitId_fkey",
+        "table": "FeedOrganizer"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"FeedOrganizer_unitId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "FeedOrganizer_unitId_fkey",
+          "public",
+          "\"public\".\"FeedOrganizer\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"FeedOrganizer_unitId_fkey\" on \"FeedOrganizer\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"FeedOrganizer_unitId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"FeedOrganizer\"\nADD CONSTRAINT \"FeedOrganizer_unitId_fkey\"\nFOREIGN KEY (\"unitId\")\nREFERENCES \"public\".\"OrgUnit\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"FeedOrganizer_unitId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "FeedOrganizer_unitId_fkey",
+          "public",
+          "\"public\".\"FeedOrganizer\"",
+          "f",
+          "[\"unitId\"]",
+          "\"public\".\"OrgUnit\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.FeedPlace.FeedPlace_placeId_fkey",
+    "label": "Add foreign key \"FeedPlace_placeId_fkey\" on \"FeedPlace\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "FeedPlace_placeId_fkey",
+        "table": "FeedPlace"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"FeedPlace_placeId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "FeedPlace_placeId_fkey",
+          "public",
+          "\"public\".\"FeedPlace\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"FeedPlace_placeId_fkey\" on \"FeedPlace\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"FeedPlace_placeId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"FeedPlace\"\nADD CONSTRAINT \"FeedPlace_placeId_fkey\"\nFOREIGN KEY (\"placeId\")\nREFERENCES \"public\".\"Place\" (\"id\")\nON DELETE SET NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"FeedPlace_placeId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "FeedPlace_placeId_fkey",
+          "public",
+          "\"public\".\"FeedPlace\"",
+          "f",
+          "[\"placeId\"]",
+          "\"public\".\"Place\"",
+          "[\"id\"]",
+          "n",
+          "a"
+        ]
+      }
+    ]
+  }
+]

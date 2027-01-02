@@ -135,11 +135,12 @@ function mergeContent(ranked: RuledEvent[], lead: RuledEvent): EventContent {
 /** What a source says about the place counts more than the place that the source stands for. */
 const placeOf = (ranked: readonly RuledEvent[]): string | null =>
   (
-    ranked.find(({ outcome, placeId }) => outcome.event.location !== null && placeId !== null) ??
-    (ranked.every(({ outcome }) => outcome.event.location === null)
-      ? ranked.find(({ placeId }) => placeId !== null)
-      : undefined)
+    ranked.find((event) => namesPlace(event) && event.placeId !== null) ??
+    (!ranked.some(namesPlace) ? ranked.find(({ placeId }) => placeId !== null) : undefined)
   )?.placeId ?? null;
+
+const namesPlace = ({ outcome: { event } }: RuledEvent) =>
+  event.location !== null || event.locationDetails.uid !== null;
 
 const hasDuration = (time: EventTime) => time.allDay || time.startsAt !== time.endsAt;
 const sameStart = (a: EventTime, b: EventTime) =>

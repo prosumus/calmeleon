@@ -36,13 +36,16 @@ export async function listPlaceTexts(
   limit: number,
 ): Promise<PlaceTexts> {
   authorize(access, "update", PLACE);
-  const [places, decisions, texts] = await Promise.all([
+  const [places, decisions, feedPlaces, texts] = await Promise.all([
     database.places.list(),
     database.placeDecisions.list(),
+    database.feedPlaces.list(),
     database.events.listLocations(now),
   ]);
   const findPlace = createPlaceFinder(places, decisions);
   const decided = new Set(decisions.map(({ text }) => text));
+  // Their events got the place by its UID, whatever the text says.
+  const linked = new Set(feedPlaces.map(({ placeId }) => placeId));
   const towns = new Map(
     places
       .filter(({ kind }) => kind === "city")
@@ -52,7 +55,7 @@ export async function listPlaceTexts(
   const open = new Map<string, OpenText>();
   for (const { text, placeId, events } of texts) {
     const key = locationKey(text);
-    if (key === "" || decided.has(key)) continue;
+    if (key === "" || decided.has(key) || (placeId !== null && linked.has(placeId))) continue;
     const match = findPlace(text, null);
     // Without the place of their source, or with a place that is new, it can be certain.
     const suggestion = match.suggestion ?? (match.placeId === placeId ? null : match.placeId);

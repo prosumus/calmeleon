@@ -51,6 +51,11 @@ export {
   type LocationDetails,
   type OrganizerDetails,
 } from "./events/further-fields.ts";
+export {
+  collectFeedRecords,
+  type FeedOrganizerData,
+  type FeedPlaceData,
+} from "./feed-records/collect.ts";
 export { writeFeed, type FeedEvent, type FeedSeries } from "./ics/write-feed.ts";
 export { FEED_READER_VERSION, parseFeed, type ParseFeedOptions } from "./ics/parse-feed.ts";
 export {

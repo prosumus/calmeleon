@@ -118,6 +118,13 @@ flowchart LR
 
 `runPipeline` in `packages/core` does steps 4 to 6 as a pure function. `publishEvents` in `packages/pipeline` loads its input, gives the results their IDs and saves what differs from the last time, in one transaction. Before saving it puts the editors' corrections in the place of the derived values (`applyCorrections` in `packages/core`).
 
+**Places and organisers of feeds.** Before the rules run, `updateFeedRecords` in `packages/pipeline` stores every place, organiser and co-organiser that a feed names by a UID, with everything the feed says about it (`packages/core/src/feed-records/`).
+
+- A UID means the same in all sources. If sources differ, each value comes from the source with the highest priority that has one, and then from the latest event.
+- Every run updates the records. They stay when no event names them any more. What has no UID gets no record.
+- They are separate from managed places and organisations, so a feed can neither change those nor create rights. An admin links a record once, under "Orte" or "Organisationen"; then all events with this UID get the linked place or organisation. The link to a place decides before the text of the location. The link of the main organiser decides after the rules and before the default unit of the source.
+- Only admins see them, because e-mail addresses and phone numbers are personal data.
+
 **Places.** After the rules, `createPlaceFinder` in `packages/core/src/places/find-place.ts` looks for a managed place in the text that an event has as its `location`:
 
 - It knows the names, further names and addresses of all places, and compares whole words without regard to case and punctuation.
@@ -234,6 +241,8 @@ ICS has no way to say which properties belong to the same co-organiser. Two orde
 | `OrgUnit` | Organisation or sub-unit | `slug`, `name`, `parentId`, `address`, `latitude`, `longitude`, `mapUrl`, `coordinatesFromGoogle`, `googlePlaceId` |
 | `Place` | Country, city, building or a part of one | `kind`, `name`, `parentId` (unique together with the name), `aliases`, `address`, `latitude`, `longitude`, `mapUrl`, `coordinatesFromGoogle`, `googlePlaceId` |
 | `PlaceDecision` | What an admin decided about a text for the place | `text` (unique, as `locationKey` makes it), `original`, `placeId` (empty: no place), `decidedBy` |
+| `FeedPlace` | A place that feeds name by a UID | `uid` (unique), `name`, `shortName`, `address`, `latitude`, `longitude`, `accuracy`, `placeId` (the linked place) |
+| `FeedOrganizer` | An organiser that feeds name by a UID | `uid` (unique), `name`, `shortName`, `email`, `phone`, `latitude`, `longitude`, `unitId` (the linked organisation) |
 | `Source` | One ICS link | `slug`, `ownerUnitId`, `url`, `enabled`, `intervalMinutes`, `priority`, `defaultUnitId`, `defaultPlaceId`, `timeZone`, `etag`, `lastModified`, `readerVersion`, `publishPermission` |
 | `SyncRun` | Log of one sync | `sourceId`, `outcome`, counts, `error` |
 | `SourceEvent` | Event as delivered | `sourceId` + `uid` + `recurrenceId` (unique), `raw`, `data`, `contentHash`, `removedAt`, `eventId` |
