@@ -23,14 +23,30 @@ export interface PlaceMatch {
   suggestion: string | null;
 }
 
-/** @param nearId the place of the source: helps if a name exists in several towns */
-export type PlaceFinder = (text: string | null, nearId: string | null) => PlaceMatch;
+/** What a source says about a place beside its main text. */
+export interface PlaceHints {
+  shortName: string | null;
+  address: string | null;
+}
+
+/**
+ * @param nearId the place of the source: helps if a name exists in several towns
+ * @param hints can make a place certain or more precise, but never contradict the text
+ */
+export type PlaceFinder = (
+  text: string | null,
+  nearId: string | null,
+  hints?: PlaceHints,
+) => PlaceMatch;
 
 const NOTHING: PlaceMatch = { placeId: null, suggestion: null };
 
+/** Stands between two texts, so that no name is found across them. */
+const BREAK = "|";
+
 /** Words that say nothing about the place. */
 const FILLERS = new Set(
-  "am an auf bei beim d das dem den der des die im in ins und vom von zu zum zur".split(" "),
+  "| am an auf bei beim d das dem den der des die im in ins und vom von zu zum zur".split(" "),
 );
 
 /** A number such as `2.14` or `C-12` stays one word, so that "Room 2" is not found in it. */
@@ -69,19 +85,36 @@ export function createPlaceFinder(
 
   // Many events have the same text.
   const known = new Map<string, PlaceMatch>();
-  return (text, nearId) => {
-    const words = wordsOf(text ?? "");
-    if (words.length === 0) return { placeId: nearId, suggestion: null };
-    const key = words.join(" ");
-    const decision = decided.get(key);
-    if (decision !== undefined) return { placeId: decision, suggestion: null };
-    const cacheKey = `${nearId} ${key}`;
+  const lookUp = (words: readonly string[], nearId: string | null): PlaceMatch => {
+    const cacheKey = `${nearId} ${words.join(" ")}`;
     let match = known.get(cacheKey);
     if (!match) {
       match = find(words, phrases, chains, (nearId !== null && chains.get(nearId)) || []);
       known.set(cacheKey, match);
     }
     return match;
+  };
+
+  return (text, nearId, hints) => {
+    const words = wordsOf(text ?? "");
+    const decision = decided.get(words.join(" "));
+    if (decision !== undefined) return { placeId: decision, suggestion: null };
+    const all = [words, wordsOf(hints?.shortName ?? ""), wordsOf(hints?.address ?? "")].filter(
+      ({ length }) => length > 0,
+    );
+    if (all.length === 0) return { placeId: nearId, suggestion: null };
+    const match = words.length === 0 ? NOTHING : lookUp(words, nearId);
+    if (all.length === 1 && words.length > 0) return match;
+
+    const together = lookUp(
+      all.flatMap((each, index) => (index === 0 ? each : [BREAK, ...each])),
+      nearId,
+    );
+    const isInside = ({ placeId }: PlaceMatch) =>
+      placeId !== null &&
+      (match.placeId === null || chains.get(placeId)!.some(({ id }) => id === match.placeId));
+    if (isInside(together)) return together;
+    return { ...match, suggestion: match.suggestion ?? together.suggestion };
   };
 }
 

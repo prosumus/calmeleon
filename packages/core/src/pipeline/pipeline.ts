@@ -7,6 +7,7 @@ import {
 import type { SourceEvent } from "../events/source-event.ts";
 import { expandSeries, type SeriesWindow } from "../series/expand-series.ts";
 import { createRuleEngine, type RuleFailure, type RuleRef } from "../rules/engine.ts";
+import type { Position } from "../places/address.ts";
 import type { PlaceFinder } from "../places/find-place.ts";
 import type { RuleSet } from "../rules/rule-set.ts";
 import { mergeItems, type DerivedEvent } from "./merge.ts";
@@ -61,6 +62,12 @@ export interface PipelineResult {
   failures: ({ sourceEventId: string } & RuleFailure)[];
 }
 
+/** The centre of a town or the address of the organiser is not where an event takes place. */
+function exactPosition({ position }: SourceEvent): Position | null {
+  if (!position || (position.accuracy !== null && position.accuracy !== "EXACT")) return null;
+  return { latitude: position.latitude, longitude: position.longitude };
+}
+
 /**
  * Makes the events to publish out of everything that is stored: applies the rules, finds
  * duplicates and merges them. Saves nothing, so a preview can use it too. The order of the sources
@@ -83,8 +90,17 @@ export function runPipeline(input: PipelineInput): PipelineResult {
     const outcome = engine.apply({ event: stored.event, source: stored.source });
     const { location, locationDetails } = outcome.event;
     const linked = input.links?.places.get(locationDetails.uid ?? "");
-    const placeId = linked ?? input.findPlace(location, source.defaultPlace).placeId;
-    return { input: stored, source, outcome, placeId };
+    return {
+      input: stored,
+      source,
+      outcome,
+      placeId: linked ?? input.findPlace(location, source.defaultPlace, locationDetails).placeId,
+      namesPlace: [location, locationDetails.shortName, locationDetails.address, linked].some(
+        Boolean,
+      ),
+      // If a rule moved the event, the coordinates are those of somewhere else.
+      position: location === stored.event.location ? exactPosition(stored.event) : null,
+    };
   });
 
   const items = new Map(toItems(ruled).map((item) => [item.main.input.id, item]));

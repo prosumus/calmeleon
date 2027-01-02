@@ -309,6 +309,28 @@ test("runs at the same time give the same as one run", async () => {
   expect(await database.events.listAll()).toHaveLength(3);
 });
 
+test("keeps exact coordinates until an editor corrects the place", async () => {
+  const position = { latitude: 50.5, longitude: 11.25, accuracy: "EXACT" } as const;
+  const a = await store(await createSource("one"), "a", { location: "Meadow", position });
+  await publish();
+  const eventId = (await eventIdOf(a))!;
+  expect(await database.events.get(eventId)).toMatchObject({ latitude: 50.5, longitude: 11.25 });
+
+  await database.eventCorrections.set({
+    eventId,
+    field: "location",
+    value: "Barn",
+    sourceValue: "Meadow",
+    editedById: null,
+  });
+  await publish();
+  expect(await database.events.get(eventId)).toMatchObject({
+    location: "Barn",
+    latitude: null,
+    longitude: null,
+  });
+});
+
 test("keeps places and organisers with a UID, and uses what admins linked", async () => {
   const source = await createSource("one");
   const details = {

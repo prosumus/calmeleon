@@ -233,7 +233,7 @@ test("one decision about a text counts for all events with it, until it is undon
     publishPermission: "Yes",
     defaultPlaceId: building.id,
   });
-  const store = async (uid: string, location: string | null) =>
+  const store = async (uid: string, location: string | null, shortName: string | null = null) =>
     db.sourceEvents.upsert({
       sourceId: source.id,
       contentHash: "1",
@@ -252,6 +252,7 @@ test("one decision about a text counts for all events with it, until it is undon
         time: { allDay: true, startsOn: "2027-04-01", endsOn: "2027-04-02" },
         recurrence: null,
         ...NO_FURTHER_FIELDS,
+        locationDetails: { uid: null, shortName, address: null },
         raw: "",
       },
     });
@@ -260,6 +261,8 @@ test("one decision about a text counts for all events with it, until it is undon
   await store("vague", "Blue room, left");
   await store("same", "BLUE ROOM left");
   await store("silent", null);
+  // What the text leaves open is in another field, so nobody has to decide.
+  await store("hinted", city.name, building.name);
 
   await publishEvents(db, now);
   const placesOfEvents = async () => {
@@ -274,6 +277,7 @@ test("one decision about a text counts for all events with it, until it is undon
     vague: null,
     same: null,
     silent: building.id,
+    hinted: building.id,
   };
   expect(await placesOfEvents()).toEqual(before);
   const { open, openCount } = await openTexts();

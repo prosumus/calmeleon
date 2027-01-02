@@ -59,21 +59,21 @@ test("admins link what feeds name by a UID, and the events follow", async () => 
     sourceId: source.id,
     contentHash: "1",
     event: testEvent("Concert", "2027-04-01", {
-      location: "Big stage, Town",
-      locationDetails: { uid: "p1", shortName: "Hall", address: "Market 1, Town" },
+      location: "Big stage",
+      locationDetails: { uid: "p1", shortName: "Hall", address: "Market 1" },
       organizer: { name: "choir ", address: null },
       organizerDetails: { ...NO_FURTHER_FIELDS.organizerDetails, uid: "o1", phone: "123" },
     }),
   });
   await publishEvents(db, now);
   const published = async () => (await db.events.listAll())[0];
-  expect(await published()).toMatchObject({ placeId: city.id, unitId: null });
+  expect(await published()).toMatchObject({ placeId: null, unitId: null });
   expect((await listPlaceTexts(db, admin, now, 10)).openCount).toBe(1);
 
   const [feedPlace] = await listFeedPlaces(db, admin);
   const [organizer] = await listFeedOrganizers(db, admin);
   expect(await getFeedPlace(db, admin, feedPlace!.id)).toMatchObject({
-    data: { uid: "p1", address: "Market 1, Town" },
+    data: { uid: "p1", address: "Market 1" },
     suggestion: hall.id,
     targetId: null,
   });
@@ -90,13 +90,13 @@ test("admins link what feeds name by a UID, and the events follow", async () => 
 
   await linkFeedPlace(db, admin, { id: feedPlace!.id, targetId: null }, now);
   await linkFeedOrganizer(db, admin, { id: organizer!.id, targetId: null }, now);
-  expect(await published()).toMatchObject({ placeId: city.id, unitId: null });
+  expect(await published()).toMatchObject({ placeId: null, unitId: null });
   const changes = (await listChanges(db, admin)).map(({ entry, target }) => [entry.action, target]);
   expect(changes).toEqual([
     ["feed-organizer.unlinked", "choir "],
-    ["feed-place.unlinked", "Big stage, Town"],
+    ["feed-place.unlinked", "Big stage"],
     ["feed-organizer.linked", "choir "],
-    ["feed-place.linked", "Big stage, Town"],
+    ["feed-place.linked", "Big stage"],
   ]);
   expect((await getFeedPlace(db, admin, feedPlace!.id))?.changes).toHaveLength(2);
 

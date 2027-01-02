@@ -2,6 +2,7 @@ import type {
   CorrectableValues,
   CorrectedValues,
   EventContent,
+  Position,
   Recurrence,
   UncorrectedEvent,
   ZonedEventTime,
@@ -16,9 +17,9 @@ export type DerivedColumns = Omit<
 
 /** @param unitIds ID of each unit, by its path */
 export function toUncorrected(
-  { time, timeZone, unit, recurrence, ...content }: EventContent,
+  { time, timeZone, unit, recurrence, position, ...content }: EventContent,
   unitIds: ReadonlyMap<string, string>,
-): UncorrectedEvent {
+): UncorrectedEvent & { position: Position | null } {
   return {
     values: {
       title: content.title,
@@ -34,17 +35,22 @@ export function toUncorrected(
       unitId: unit === null ? null : (unitIds.get(unit) ?? null),
     },
     recurrence,
+    position,
   };
 }
 
 export function toColumns(
   { values: { time, title, ...values }, sourceValues }: CorrectedValues,
-  recurrence: Recurrence | null,
+  { recurrence, position }: { recurrence: Recurrence | null; position: Position | null },
 ): DerivedColumns {
+  // Coordinates from a source are not where an editor moved the event.
+  const isMoved = sourceValues && ("location" in sourceValues || "placeId" in sourceValues);
   return {
     ...values,
     title: title ?? "",
     ...toTimes(time),
+    latitude: isMoved ? null : (position?.latitude ?? null),
+    longitude: isMoved ? null : (position?.longitude ?? null),
     // Interfaces are not assignable to a JSON type, although these hold only JSON.
     recurrence: recurrence as unknown as DerivedColumns["recurrence"],
     sourceValues: sourceValues as unknown as DerivedColumns["sourceValues"],

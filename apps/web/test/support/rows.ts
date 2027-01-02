@@ -101,6 +101,8 @@ export const eventRow = (changes: Partial<PublishedEvent> = {}): PublishedEvent 
   startsOn: "2027-06-01",
   endsOn: "2027-06-02",
   timeZone: "Europe/Berlin",
+  latitude: null,
+  longitude: null,
   status: "confirmed",
   visibility: "public",
   recurrence: null,

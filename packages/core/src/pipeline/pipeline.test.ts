@@ -93,6 +93,7 @@ describe("merging", () => {
         recurrence: null,
         unit: null,
         placeId: "hall",
+        position: null,
         sourceEventIds: ["high-1", "low-1"],
         changes: [],
       },
@@ -116,6 +117,35 @@ describe("merging", () => {
       events: [event("low-1"), event("high-1")],
     });
     expect(events).toMatchObject([{ unit: "org/music" }]);
+  });
+
+  describe("coordinates of a source", () => {
+    const position = { latitude: 50.5, longitude: 11.25 };
+    const of = (accuracy: "EXACT" | "CITY" | "ORGANIZER" | null, ruleSet?: RuleSet) =>
+      run({
+        events: [event("high-1"), event("low-1", { position: { ...position, accuracy } })],
+        ...(ruleSet && { ruleSet }),
+      }).events[0]?.position;
+
+    test("are taken only if they are those of the event", () => {
+      expect(of("EXACT")).toEqual(position);
+      expect(of(null)).toEqual(position);
+      expect(of("CITY")).toBeNull();
+      expect(of("ORGANIZER")).toBeNull();
+    });
+  });
+
+  test("the address of a source tells the place, also in a merged event", () => {
+    const locationDetails = { uid: null, shortName: "Town hall", address: null };
+    const merged = run({
+      sources: [source("high", { priority: 2, defaultPlace: "school" }), source("low")],
+      events: [event("high-1"), event("low-1", { locationDetails })],
+      findPlace: (_, nearId, hints) => ({
+        placeId: hints?.shortName === "Town hall" ? "hall" : nearId,
+        suggestion: null,
+      }),
+    });
+    expect(merged.events).toMatchObject([{ placeId: "hall" }]);
   });
 
   describe("with links of admins", () => {

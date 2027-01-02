@@ -48,7 +48,7 @@
     },
     "map": {
       "label": "Karte der Veranstaltungen",
-      "empty": "Zu keiner der anstehenden Veranstaltungen ist eine Adresse mit Koordinaten bekannt.",
+      "empty": "Zu keiner der anstehenden Veranstaltungen sind Koordinaten bekannt.",
       "tooMany": "Die Karte berücksichtigt nur die nächsten {count, number, integer} Termine. Schränken Sie den Filter ein, um alle zu sehen.",
       "privacy": "Die Karte kommt von OpenFreeMap. Ihr Browser lädt sie direkt von dort und überträgt dabei Ihre IP-Adresse.",
       "privacyLink": "Datenschutzerklärung von OpenFreeMap",
@@ -57,9 +57,10 @@
       "count": "{count, plural, =0 {Keine Veranstaltungen} one {# Veranstaltung} other {# Veranstaltungen}} auf der Karte",
       "chosen": "{count, plural, one {# Veranstaltung} other {# Veranstaltungen}} an der gewählten Stelle",
       "showAll": "Alle Stellen zeigen",
+      "position": "Ort ohne Namen",
       "organisation": "Adresse der Organisation. Der Veranstaltungsort kann ein anderer sein.",
       "missing": "Nicht auf der Karte ({count, number, integer})",
-      "missingHint": "Zu diesen Veranstaltungen ist weder ein Ort noch eine Adresse der Organisation mit Koordinaten bekannt.",
+      "missingHint": "Zu diesen Veranstaltungen sind keine Koordinaten bekannt, auch nicht von der Organisation.",
       "more": "{count, plural, one {und # weiterer Termin} other {und # weitere Termine}}",
       "controls": {
         "attribution": "Quellen der Karte ein- oder ausblenden",
@@ -886,6 +887,7 @@
             "description": "Beschreibung",
             "location": "Ortsangabe",
             "placeId": "Ort",
+            "position": "Koordinaten",
             "url": "Link",
             "organizerName": "Veranstalter",
             "categories": "Kategorien",

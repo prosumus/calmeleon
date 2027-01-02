@@ -3,7 +3,7 @@
 /** What the map needs to know of a location. */
 export interface MapLocation {
   id: string;
-  kind: "place" | "organisation";
+  kind: "place" | "position" | "organisation";
   latitude: number;
   longitude: number;
   /** Number of events there. */
@@ -32,7 +32,7 @@ export function toMarkers(locations: readonly MapLocation[]): MapMarker[] {
     };
     marker.locationIds.push(locationId);
     marker.count += count;
-    if (kind === "place") marker.venues += count;
+    if (kind !== "organisation") marker.venues += count;
     markers.set(id, marker);
   }
   return [...markers.values()];

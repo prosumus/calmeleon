@@ -165,7 +165,7 @@ function planEvents(
     const ofSeries = { values: main.values, corrections: corrections.get(id) ?? [] };
     add(
       {
-        ...toColumns(applyCorrections(main, ofSeries.corrections, context), main.recurrence),
+        ...toColumns(applyCorrections(main, ofSeries.corrections, context), main),
         id,
         originId: origins.get(id) ?? sourceEventIds[0] ?? null,
         seriesId: null,
@@ -182,7 +182,7 @@ function planEvents(
         {
           ...toColumns(
             applyCorrections(changed, withSeriesCorrections(own, ofSeries), context),
-            changed.recurrence,
+            changed,
           ),
           id: changeId,
           originId: null,
