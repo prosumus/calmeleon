@@ -303,6 +303,9 @@ model Event {
   /// The managed place that `location` means.
   placeId       Uuid?
   place         Place?            @relation(fields: [placeId], references: [id], onDelete: SetNull)
+  /// Exact coordinates from a source, for an event whose place has none.
+  latitude      Float?
+  longitude     Float?
   withdrawnAt   DateTime?
   /// What the sources and rules say in the fields that corrections change, by field. Empty if no
   /// correction is in effect.

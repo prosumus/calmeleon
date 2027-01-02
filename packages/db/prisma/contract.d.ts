@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'3740ea6da9523122467383626ed8a8eff781e71a2e4c73a475df16a3914b36ae'>;
+  StorageHashBase<'cc71e243a3243ac0d832f1131c6cdbb85ae1802b1b6614f4f007e78614f5682c'>;
 export type ExecutionHash =
   ExecutionHashBase<'2c5d192dd50074a2d4f24e7191c62e1ebcaf9b61435336d0d4d6397e519748aa'>;
 export type ProfileHash =
@@ -507,7 +507,9 @@ export namespace Models {
     endsAt: FieldOutputTypes['public']['Event']['endsAt'];
     endsOn: FieldOutputTypes['public']['Event']['endsOn'];
     id: FieldOutputTypes['public']['Event']['id'];
+    latitude: FieldOutputTypes['public']['Event']['latitude'];
     location: FieldOutputTypes['public']['Event']['location'];
+    longitude: FieldOutputTypes['public']['Event']['longitude'];
     organizerName: FieldOutputTypes['public']['Event']['organizerName'];
     originId: FieldOutputTypes['public']['Event']['originId'];
     placeId: FieldOutputTypes['public']['Event']['placeId'];
@@ -1274,9 +1276,21 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly many: false;
                 };
+                readonly latitude: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly location: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly longitude: {
+                  readonly dataType: 'pg/float8';
+                  readonly codecId: 'pg/float8@1';
                   readonly nullable: true;
                   readonly many: false;
                 };
@@ -3928,9 +3942,17 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly latitude: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
+              };
               readonly location: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly longitude: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/float8@1' };
               };
               readonly organizerName: {
                 readonly nullable: true;
@@ -4140,7 +4162,9 @@ type ContractBase = Omit<
                 readonly endsAt: { readonly column: 'endsAt' };
                 readonly endsOn: { readonly column: 'endsOn' };
                 readonly id: { readonly column: 'id' };
+                readonly latitude: { readonly column: 'latitude' };
                 readonly location: { readonly column: 'location' };
+                readonly longitude: { readonly column: 'longitude' };
                 readonly organizerName: { readonly column: 'organizerName' };
                 readonly originId: { readonly column: 'originId' };
                 readonly placeId: { readonly column: 'placeId' };

@@ -6,6 +6,7 @@ import type {
   Recurrence,
   SourceEvent,
 } from "../events/source-event.ts";
+import type { Position } from "../places/address.ts";
 import type { Item, RuledEvent } from "./series-items.ts";
 
 /** What is published of an event. */
@@ -27,6 +28,8 @@ export interface EventContent {
   unit: string | null;
   /** ID of the managed place. */
   placeId: string | null;
+  /** Exact coordinates from a source. They are no managed place, and only help to show the event. */
+  position: Position | null;
 }
 
 /** An event to publish, without the ID it will have. */
@@ -128,6 +131,7 @@ function mergeContent(ranked: RuledEvent[], lead: RuledEvent): EventContent {
     visibility: event.visibility,
     recurrence: event.recurrence,
     placeId: placeOf(ranked),
+    position: ranked.find(({ position }) => position !== null)?.position ?? null,
     unit: ranked.find(({ outcome }) => outcome.unit !== null)?.outcome.unit ?? null,
   };
 }
@@ -135,12 +139,11 @@ function mergeContent(ranked: RuledEvent[], lead: RuledEvent): EventContent {
 /** What a source says about the place counts more than the place that the source stands for. */
 const placeOf = (ranked: readonly RuledEvent[]): string | null =>
   (
-    ranked.find((event) => namesPlace(event) && event.placeId !== null) ??
-    (!ranked.some(namesPlace) ? ranked.find(({ placeId }) => placeId !== null) : undefined)
+    ranked.find(({ namesPlace, placeId }) => namesPlace && placeId !== null) ??
+    (!ranked.some(({ namesPlace }) => namesPlace)
+      ? ranked.find(({ placeId }) => placeId !== null)
+      : undefined)
   )?.placeId ?? null;
-
-const namesPlace = ({ outcome: { event } }: RuledEvent) =>
-  event.location !== null || event.locationDetails.uid !== null;
 
 const hasDuration = (time: EventTime) => time.allDay || time.startsAt !== time.endsAt;
 const sameStart = (a: EventTime, b: EventTime) =>

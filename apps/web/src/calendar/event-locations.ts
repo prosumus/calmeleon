@@ -12,9 +12,13 @@ export interface LocatedEvent extends CalendarEntry {
 /** Somewhere on the map, with everything that takes place there. */
 export interface EventLocation {
   id: string;
-  /** What the address belongs to. That of an organisation stands in for an unknown venue. */
-  kind: "place" | "organisation";
-  name: string;
+  /**
+   * What the position belongs to: a managed place, only the event itself, or its organisation,
+   * which stands in for an unknown venue.
+   */
+  kind: "place" | "position" | "organisation";
+  /** `null` if a source gives only coordinates. */
+  name: string | null;
   address: string | null;
   latitude: number;
   longitude: number;
@@ -29,8 +33,8 @@ export interface EventLocations {
 }
 
 /**
- * Says where events are on the map: at their place, or else at the address of their organisation or
- * of the nearest one above it that has coordinates. Takes dates by start, and has each event once.
+ * Says where events are on the map: at their place, or else at the coordinates from their source, or
+ * else at the address of their organisation or of the nearest one above it that has coordinates. Takes dates by start, and has each event once.
  */
 export function locateEvents(
   dates: readonly CalendarEntry[],
@@ -54,13 +58,17 @@ export function locateEvents(
 }
 
 function findLocation(
-  { place, unitId }: PublicEvent,
+  { id: eventId, place, where, position: own, unitId }: PublicEvent,
   units: ReadonlyMap<string, OrgUnit>,
 ): Omit<EventLocation, "events"> | null {
   const position = place && toPosition(place);
   if (position) {
     const { id, label, address } = place;
     return { id, kind: "place", name: label, address, ...position };
+  }
+  // Each such event is a location of its own. Markers join those with the same position.
+  if (own) {
+    return { id: `event-${eventId}`, kind: "position", name: where, address: null, ...own };
   }
   const unit = nearestPosition(unitId, units);
   if (!unit) return null;

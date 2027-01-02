@@ -58,6 +58,8 @@ async function publish({ from = ["open"], dates, ...changes }: Setup = {}): Prom
     url: null,
     organizerName: null,
     categories: [],
+    latitude: null,
+    longitude: null,
     startsAt,
     endsAt: new Date(startsAt.getTime() + 3_600_000),
     allDay: false,

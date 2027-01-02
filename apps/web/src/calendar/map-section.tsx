@@ -36,11 +36,11 @@ export function MapSection({ content, isFiltered }: { content: MapContent; isFil
               id,
               <section key={id} aria-labelledby={`location-${id}`}>
                 <h2 id={`location-${id}`} className="text-lg font-semibold">
-                  {name}
+                  {name ?? t("position")}
                 </h2>
                 {address !== null && <p className="whitespace-pre-line">{address}</p>}
                 {kind === "organisation" && <p className="text-muted">{t("organisation")}</p>}
-                <EventRows events={events} />
+                <EventRows events={events} at={name} />
               </section>,
             ]),
           )}
@@ -59,19 +59,20 @@ export function MapSection({ content, isFiltered }: { content: MapContent; isFil
   );
 }
 
-function EventRows({ events }: { events: LocatedEvent[] }) {
+/** @param at what the heading above says already */
+function EventRows({ events, at = null }: { events: LocatedEvent[]; at?: string | null }) {
   return (
     <ul className="mt-2 grid gap-2">
       {events.map((event) => (
         <li key={event.event.id} className="min-w-0 break-words">
-          <EventRow {...event} />
+          <EventRow {...event} at={at} />
         </li>
       ))}
     </ul>
   );
 }
 
-function EventRow({ event, occurrence, more }: LocatedEvent) {
+function EventRow({ event, occurrence, more, at }: LocatedEvent & { at: string | null }) {
   const t = useTranslations("calendar");
   const time = useTranslations("calendar.times");
   const { key, day, start, end } = shownTime(occurrence);
@@ -89,7 +90,9 @@ function EventRow({ event, occurrence, more }: LocatedEvent) {
         {t("event.date", { day, time: time(key, { start, end }) })}
         {more > 0 && ` ${t("map.more", { count: more })}`}
       </p>
-      {event.where !== null && event.where !== event.place?.label && <p>{event.where}</p>}
+      {event.where !== null && event.where !== event.place?.label && event.where !== at && (
+        <p>{event.where}</p>
+      )}
     </>
   );
 }

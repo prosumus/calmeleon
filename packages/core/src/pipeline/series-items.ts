@@ -1,6 +1,7 @@
 import type { Candidate } from "../duplicates/compare.ts";
 import { comparableText } from "../duplicates/similarity.ts";
 import type { EventDate, SourceEvent } from "../events/source-event.ts";
+import type { Position } from "../places/address.ts";
 import type { RuleOutcome } from "../rules/engine.ts";
 import type { PipelineEvent, PipelineSource } from "./pipeline.ts";
 
@@ -11,6 +12,10 @@ export interface RuledEvent {
   outcome: RuleOutcome;
   /** ID of the place, as far as it is certain. */
   placeId: string | null;
+  /** Whether it says where it is. Otherwise `placeId` is that of its source. */
+  namesPlace: boolean;
+  /** Where it is exactly, if the source knows that. */
+  position: Position | null;
 }
 
 /** What is published as one: a single event, or a series with its changed occurrences. */
